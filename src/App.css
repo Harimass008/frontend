@@ -1,0 +1,135 @@
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100%;
+  background: #07140d;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+.lemora-page {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow: hidden;
+  background: #07140d;
+}
+
+/* Background Image */
+
+.background-layer {
+  position: fixed;
+  inset: -5%;
+  z-index: 0;
+  will-change: transform;
+}
+
+.background-image {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+}
+
+/* Cinematic Overlay */
+
+.background-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.08),
+      transparent 50%,
+      rgba(0, 15, 8, 0.25)
+    );
+}
+
+/* Golden Ambient Light */
+
+.ambient-light {
+  position: fixed;
+  top: 10%;
+  right: 10%;
+  z-index: 2;
+
+  width: 250px;
+  height: 250px;
+
+  border-radius: 50%;
+  background: rgba(255, 198, 90, 0.3);
+  filter: blur(100px);
+
+  pointer-events: none;
+}
+
+/* Floating Particles */
+
+.particles {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.particle {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+
+  background: #ffe4a2;
+
+  box-shadow:
+    0 0 8px #e9b957,
+    0 0 15px rgba(255, 199, 90, 0.7);
+}
+
+/* Scroll Progress */
+
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+
+  width: 100%;
+  height: 3px;
+
+  transform-origin: left;
+
+  background: linear-gradient(
+    90deg,
+    #9c6e28,
+    #ffe29b,
+    #c28b36
+  );
+}
+
+/* Reduced Motion */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
