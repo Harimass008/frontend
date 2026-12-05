@@ -495,9 +495,8 @@ export default function Home() {
 
         {/* dark overlay: always darker on the text side */}
         <div
-          className={`pointer-events-none absolute inset-0 ${
-            SIDE === "right" ? "bg-gradient-to-l" : "bg-gradient-to-r"
-          } from-black/90 via-black/65 to-black/20`}
+          className={`pointer-events-none absolute inset-0 ${SIDE === "right" ? "bg-gradient-to-l" : "bg-gradient-to-r"
+            } from-black/90 via-black/65 to-black/20`}
         />
 
         {/* mist (once) */}
