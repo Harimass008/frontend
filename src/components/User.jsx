@@ -1,6 +1,6 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import background from "../assets/main.png";
+import loginBackground from "../assets/login.png";
 
 // Page that opens after a successful login / signup. Change to your route.
 const NEXT_PAGE = "/dashboard";
@@ -87,6 +87,12 @@ const css = `
 @keyframes ripple  { from { transform: translate(-50%,-50%) scale(0); opacity: .6 } to { transform: translate(-50%,-50%) scale(1); opacity: 0 } }
 @keyframes glowpulse { 0%,100% { box-shadow: 0 0 0 rgba(223,183,109,0) } 50% { box-shadow: 0 0 22px rgba(223,183,109,.45) } }
 
+/* moving background orbs */
+@keyframes drift1 { 0% { transform: translate(0,0) scale(1) }   50% { transform: translate(22vw,14vh) scale(1.25) } 100% { transform: translate(6vw,30vh) scale(.9) } }
+@keyframes drift2 { 0% { transform: translate(0,0) scale(1) }   50% { transform: translate(-24vw,-12vh) scale(1.2) } 100% { transform: translate(-8vw,-28vh) scale(.9) } }
+@keyframes drift3 { 0% { transform: translate(0,0) scale(.9) }  50% { transform: translate(16vw,-20vh) scale(1.3) } 100% { transform: translate(-14vw,-6vh) scale(1) } }
+@keyframes drift4 { 0% { transform: translate(0,0) scale(1) }   50% { transform: translate(-18vw,18vh) scale(1.15) } 100% { transform: translate(12vw,8vh) scale(1.3) } }
+
 @media (prefers-reduced-motion: reduce) {
   .fx, .fx *, .fx *::before, .fx *::after {
     animation-duration: .01ms !important;
@@ -100,6 +106,15 @@ const css = `
    animation – otherwise the finished animation keeps overriding hover transforms. */
 const rise = (delay) => ({ animation: `rise .7s ease ${delay}s backwards` });
 const BG_ANIM = { animation: `bg-zoom ${ZOOM_TIME} ease-in-out infinite alternate` };
+
+/* Background without an image: dark green gradient + slowly drifting glow orbs */
+const BG_IMAGE = loginBackground;
+const ORBS = [
+  { left: "-8%", top: "-10%", size: 620, color: "rgba(223,183,109,.22)", anim: "drift1", dur: 22 },
+  { left: "55%", top: "-5%", size: 560, color: "rgba(46,125,100,.32)", anim: "drift2", dur: 26 },
+  { left: "10%", top: "55%", size: 600, color: "rgba(46,125,100,.28)", anim: "drift3", dur: 30 },
+  { left: "60%", top: "58%", size: 520, color: "rgba(241,214,157,.18)", anim: "drift4", dur: 24 },
+];
 
 const PARTICLES = Array.from({ length: 24 }, (_, i) => ({
   left: (i * 37) % 100,
@@ -398,7 +413,14 @@ export default function User() {
   usePointerFx(mainRef, bgRef, cardRef, glowRef);
 
   const [activeTab, setActiveTab] = useState("login");
-  const [formData, setFormData] = useState({ name: "", email: "", phone: "", password: "", confirmPassword: "" });
+  // Predefined demo credentials are pre-filled only while USE_MOCK is true
+  const [formData, setFormData] = useState({
+    name: "",
+    email: USE_MOCK ? MOCK_LOGIN.email : "",
+    phone: "",
+    password: USE_MOCK ? MOCK_LOGIN.password : "",
+    confirmPassword: "",
+  });
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [status, setStatus] = useState("idle"); // idle | loading | done
@@ -456,7 +478,11 @@ export default function User() {
     setStatus("idle");
     setShowPw(false);
     setApiError("");
-    setFormData((d) => ({ ...d, password: "", confirmPassword: "" }));
+    setFormData((d) => ({
+      ...d,
+      password: tab === "login" && USE_MOCK ? MOCK_LOGIN.password : "",
+      confirmPassword: "",
+    }));
   }, []);
 
   const onTabKey = (e) => {
@@ -534,20 +560,42 @@ export default function User() {
     >
       <style>{css}</style>
 
-      {/* Background: OUTER = cursor zoom + pan, INNER = auto zoom */}
+      {/* Background (no image): OUTER = cursor zoom + pan, INNER = gradient auto zoom + drifting orbs */}
       <div
         ref={bgRef}
-        className="pointer-events-none absolute inset-0 -z-20 will-change-transform"
+        className="pointer-events-none absolute inset-0 -z-20 overflow-hidden will-change-transform"
         style={{ transform: `scale(${BASE_SCALE})` }}
+        aria-hidden="true"
       >
         <div
-          className="h-full w-full bg-cover bg-center bg-no-repeat will-change-transform"
-          style={{ backgroundImage: `url(${background})`, ...BG_ANIM }}
+          className="h-full w-full will-change-transform"
+          style={{
+            backgroundImage: `linear-gradient(rgba(5, 13, 11, 0.35), rgba(5, 13, 11, 0.55)), url(${BG_IMAGE})`,
+            backgroundSize: "cover",
+            backgroundPosition: "center center",
+            backgroundRepeat: "no-repeat",
+            ...BG_ANIM,
+          }}
         />
+
+        {ORBS.map((o, i) => (
+          <span
+            key={i}
+            className="absolute rounded-full will-change-transform"
+            style={{
+              left: o.left,
+              top: o.top,
+              width: o.size,
+              height: o.size,
+              background: `radial-gradient(circle, ${o.color}, transparent 68%)`,
+              animation: `${o.anim} ${o.dur}s ease-in-out infinite alternate`,
+            }}
+          />
+        ))}
       </div>
 
-      {/* plain dark overlay (the old full-screen backdrop-blur re-blurred the animating image every frame) */}
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-black/65" />
+      {/* lighter dark overlay so the moving background stays visible */}
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-black/15" />
 
       {/* Floating particles (play once) */}
       <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
@@ -665,7 +713,7 @@ export default function User() {
                 >
                   <span
                     aria-hidden="true"
-                    className="absolute bottom-1 left-1 top-1 w-[calc(50%-4px)] bg-gradient-to-r from-[#d5ad68] to-[#f1d69d] transition-transform duration-500 ease-[cubic-bezier(.65,0,.35,1)]"
+                    className="absolute bottom-1 left-1 top-1 w-[calc(50%-4px)] bg-gradient-to-r from-[#e8b84a] to-[#ffe29a] transition-transform duration-500 ease-[cubic-bezier(.65,0,.35,1)]"
                     style={{ transform: activeTab === "register" ? "translateX(100%)" : "translateX(0)" }}
                   />
                   {TABS.map((tab) => (
@@ -678,7 +726,7 @@ export default function User() {
                       type="button"
                       onClick={() => switchTab(tab)}
                       className={`relative z-10 py-3 text-xs tracking-[2px] transition-colors duration-300 ${FOCUS} ${
-                        activeTab === tab ? "font-semibold text-[#18241c]" : "text-amber-100 hover:text-white"
+                        activeTab === tab ? "font-bold text-[#1a1305]" : "text-amber-100 hover:text-white"
                       }`}
                     >
                       {tab.toUpperCase()}
@@ -765,7 +813,7 @@ export default function User() {
                   </p>
                 )}
 
-                {/* Submit: magnetic wrapper + glow, ripple, spinner, success tick */}
+                {/* Submit: magnetic wrapper + glow, ripple, spinner, success tick (no arrow icon) */}
                 <div
                   ref={magnet.ref}
                   onPointerMove={magnet.onPointerMove}
@@ -779,7 +827,7 @@ export default function User() {
                     disabled={status === "loading"}
                     aria-busy={status === "loading"}
                     onPointerDown={onButtonDown}
-                    className={`group relative flex h-[52px] w-full items-center justify-center gap-4 overflow-hidden border border-amber-200 bg-gradient-to-r from-[#d5ad68] via-[#f1d69d] to-[#c69a51] text-xs font-semibold tracking-[2px] text-[#18241c] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_25px_rgba(223,183,109,0.35)] active:translate-y-0 active:scale-[0.98] disabled:cursor-wait ${FOCUS}`}
+                    className={`group relative flex h-[52px] w-full items-center justify-center gap-4 overflow-hidden border border-amber-100/70 bg-gradient-to-r from-[#e8b84a] via-[#ffe29a] to-[#d99a2b] text-xs font-bold tracking-[2px] text-[#1a1305] shadow-[0_4px_18px_rgba(232,184,74,0.35)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_30px_rgba(255,200,90,0.55)] active:translate-y-0 active:scale-[0.98] disabled:cursor-wait ${FOCUS}`}
                   >
                     <span
                       aria-hidden="true"
@@ -797,7 +845,7 @@ export default function User() {
 
                     {status === "loading" && (
                       <span
-                        className="relative h-5 w-5 rounded-full border-2 border-[#18241c]/30 border-t-[#18241c]"
+                        className="relative h-5 w-5 rounded-full border-2 border-[#1a1305]/30 border-t-[#1a1305]"
                         style={{ animation: "spin .7s linear infinite" }}
                       />
                     )}
@@ -806,7 +854,7 @@ export default function User() {
                       <svg
                         className="relative"
                         width="22" height="22" viewBox="0 0 24 24" fill="none"
-                        stroke="#18241c" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"
+                        stroke="#1a1305" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"
                         style={{ animation: "pop .4s ease backwards" }}
                       >
                         <path d="M5 12.5l4.5 4.5L19 7.5" style={{ strokeDasharray: 30, animation: "draw .5s ease .1s backwards" }} />
@@ -814,10 +862,7 @@ export default function User() {
                     )}
 
                     {status === "idle" && (
-                      <>
-                        <span className="relative">{CONTENT[activeTab].button}</span>
-                        <span className="relative text-lg transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1">↗</span>
-                      </>
+                      <span className="relative">{CONTENT[activeTab].button}</span>
                     )}
                   </button>
                 </div>
@@ -855,6 +900,7 @@ export default function User() {
               </footer>
             </section>
           </div>
+
         </div>
       </div>
     </main>
