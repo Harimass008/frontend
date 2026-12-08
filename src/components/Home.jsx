@@ -50,6 +50,9 @@ const css = `
                        54%,100%{ opacity: 1; transform: scaleX(1) } }
 @keyframes lv-tag    { 0%,52%  { opacity: 0; transform: translateY(40%) }
                        68%,100%{ opacity: 1; transform: none } }
+@keyframes lv-frame  { 0%,16%  { opacity: 0; clip-path: inset(10% 9% 10% 9%); transform: scale(1.06) }
+                       54%,100%{ opacity: 1; clip-path: inset(0 0 0 0); transform: none } }
+@keyframes lv-sheen  { 0%,60% { opacity: 0 } 78%,100% { opacity: .7 } }
 
 /* Ambient motion that starts after the intro (applied inline, because
    ".lv *" forces one iteration on everything inside screen 1) */

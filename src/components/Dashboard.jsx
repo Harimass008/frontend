@@ -9,7 +9,9 @@ import React, {
 } from "react";
 
 import { useNavigate } from "react-router-dom";
+import { Check, ChevronDown, Copy, UserRound, X } from "lucide-react";
 import dashboard from "../assets/dashboard.png";
+import { formatAddress, loadAddresses } from "../data/delivery";
 
 /* =====================================================
    SETTINGS
@@ -22,6 +24,20 @@ const PLAN = {
 };
 
 const REFERRAL_PAGE = "/referral";
+const ACCOUNT_PAGE = "/account";
+
+/* Lightweight profile data for the dashboard header menu.
+   Swap these values for the signed-in user when the API is ready. */
+const PROFILE = {
+  name: "Demo Member",
+  email: "demo@lemoravanam.com",
+  initials: "DM",
+  memberId: "LV-2026-0421",
+  joined: "12 Feb 2026",
+  renews: "12 Feb 2027",
+  referralCode: "LEMORA2026",
+  status: "Active",
+};
 
 const BASE_SCALE = 1.1;
 const ZOOM_RANGE = 0.1;
@@ -441,6 +457,9 @@ export default function Dashboard() {
   const timer = useRef(0);
   const shakeTimer = useRef(0);
   const navTimer = useRef(0);
+  const profileRef = useRef(null);
+  const profileBtnRef = useRef(null);
+  const profileTimer = useRef(0);
 
   const magnet = useMagnet();
   const navigate = useNavigate();
@@ -449,6 +468,12 @@ export default function Dashboard() {
   const [agreed, setAgreed] = useState(false);
   const [needAgree, setNeedAgree] = useState(false);
   const [shaking, setShaking] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [profileCopied, setProfileCopied] = useState(false);
+  const [delivery] = useState(() => {
+    const list = loadAddresses();
+    return list.find((a) => a.isDefault) ?? list[0];
+  });
 
   const [status, setStatus] = useState("idle");
   const [rip, setRip] = useState(null);
@@ -468,8 +493,50 @@ export default function Dashboard() {
       clearTimeout(timer.current);
       clearTimeout(shakeTimer.current);
       clearTimeout(navTimer.current);
+      clearTimeout(profileTimer.current);
     };
   }, []);
+
+  /* PROFILE MENU */
+
+  useEffect(() => {
+    if (!profileOpen) return;
+
+    const onPointerDown = (event) => {
+      if (profileRef.current && !profileRef.current.contains(event.target)) {
+        setProfileOpen(false);
+      }
+    };
+
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setProfileOpen(false);
+        profileBtnRef.current?.focus();
+      }
+    };
+
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [profileOpen]);
+
+  const copyProfileCode = async () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(PROFILE.referralCode);
+      }
+    } catch {
+      /* Clipboard may be blocked - the code is still visible. */
+    }
+
+    setProfileCopied(true);
+    clearTimeout(profileTimer.current);
+    profileTimer.current = setTimeout(() => setProfileCopied(false), 1800);
+  };
 
   /* PAYMENT */
 
@@ -1078,6 +1145,184 @@ export default function Dashboard() {
             </p>
           </div>
         </section>
+      </div>
+
+      {/* ==========================================
+          PROFILE MENU
+      ========================================== */}
+
+      <div
+        ref={profileRef}
+        className="absolute right-4 top-4 z-40 sm:right-6 sm:top-6"
+      >
+        <button
+          ref={profileBtnRef}
+          type="button"
+          onClick={() => setProfileOpen((open) => !open)}
+          aria-expanded={profileOpen}
+          aria-controls="dashboard-profile-menu"
+          aria-label="Profile details"
+          className={`group flex items-center gap-2 border border-amber-200/30 bg-black/40 p-1.5 pr-2.5 text-left backdrop-blur-[3px] transition-all duration-300 hover:border-amber-300/70 hover:bg-black/60 ${FOCUS}`}
+        >
+          <span className="flex h-9 w-9 items-center justify-center rounded-full border border-amber-300/60 bg-amber-300/10 font-cinzel text-xs font-bold text-amber-200 fx-box-glow">
+            {PROFILE.initials}
+          </span>
+
+          <span className="hidden sm:block">
+            <span className="block max-w-[9rem] truncate text-[11px] text-[#f5e7c8]">
+              {PROFILE.name}
+            </span>
+            <span className="block text-[9px] tracking-[1.5px] text-emerald-200">
+              {PROFILE.status.toUpperCase()} MEMBER
+            </span>
+          </span>
+
+          <ChevronDown
+            size={14}
+            aria-hidden="true"
+            className={`text-amber-200 transition-transform duration-300 ${
+              profileOpen ? "rotate-180" : ""
+            }`}
+          />
+        </button>
+
+        {profileOpen && (
+          <div
+            id="dashboard-profile-menu"
+            role="dialog"
+            aria-label="Profile details"
+            className="mt-2 max-h-[calc(100vh-7rem)] w-[min(20rem,calc(100vw-2rem))] animate-rise overflow-y-auto border border-amber-200/30 bg-[#0b1f1b]/95 shadow-[0_20px_60px_rgba(0,0,0,0.65)] backdrop-blur-md"
+          >
+            {/* HEADER */}
+
+            <div className="flex items-start gap-3 border-b border-amber-200/15 p-4">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-amber-300/60 bg-amber-300/10 font-cinzel text-sm font-bold text-amber-200">
+                {PROFILE.initials}
+              </span>
+
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-cinzel text-base font-bold text-[#f5e7c8] fx-text-glow">
+                  {PROFILE.name}
+                </p>
+                <p className="truncate text-[11px] text-stone-300">
+                  {PROFILE.email}
+                </p>
+
+                <span className="mt-1.5 inline-flex items-center gap-1 border border-emerald-300/40 bg-emerald-400/10 px-2 py-0.5 text-[8px] tracking-[1.5px] text-emerald-200">
+                  <Check size={9} aria-hidden="true" />
+                  {PROFILE.status.toUpperCase()}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setProfileOpen(false)}
+                aria-label="Close profile"
+                className={`shrink-0 text-stone-400 transition-colors duration-300 hover:text-amber-200 ${FOCUS}`}
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+
+            {/* DETAILS */}
+
+            <dl className="divide-y divide-amber-200/10 px-4">
+              {[
+                ["Member ID", PROFILE.memberId],
+                ["Plan", PLAN.name],
+                [
+                  "Amount",
+                  `₹${PLAN.amount.toLocaleString("en-IN")} ${PLAN.period}`,
+                ],
+                ["Joined", PROFILE.joined],
+                ["Renews", PROFILE.renews],
+              ].map(([label, value]) => (
+                <div
+                  key={label}
+                  className="flex items-start justify-between gap-3 py-2.5"
+                >
+                  <dt className="text-[9px] tracking-[2px] text-amber-200">
+                    {label.toUpperCase()}
+                  </dt>
+                  <dd className="max-w-[62%] text-right text-[11px] leading-5 text-stone-200">
+                    {value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+
+            {/* DELIVERY */}
+
+            <div className="border-t border-amber-200/15 px-4 py-2.5">
+              <div className="flex items-start gap-2">
+                <span className="mt-0.5 text-amber-300" aria-hidden="true">
+                  ⌖
+                </span>
+
+                <div className="min-w-0">
+                  <p className="text-[9px] tracking-[2px] text-amber-200">
+                    DELIVERY
+                  </p>
+                  <p className="mt-1 break-words text-[11px] leading-5 text-stone-300">
+                    {formatAddress(delivery)}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* REFERRAL CODE + LINK */}
+
+            <div className="border-t border-amber-200/15 p-4">
+              <p className="text-[9px] tracking-[2px] text-amber-200">
+                REFERRAL CODE
+              </p>
+
+              <div className="mt-2 flex items-stretch gap-2">
+                <span className="flex min-w-0 flex-1 items-center border border-amber-200/25 bg-black/35 px-3 py-2 font-cinzel text-sm font-bold tracking-[2px] text-amber-200">
+                  {PROFILE.referralCode}
+                </span>
+
+                <button
+                  type="button"
+                  onClick={copyProfileCode}
+                  aria-label="Copy referral code"
+                  className={`flex w-10 shrink-0 items-center justify-center border transition-all duration-300 ${FOCUS} ${
+                    profileCopied
+                      ? "border-emerald-300/70 bg-emerald-400/15 text-emerald-200"
+                      : "border-amber-200/30 bg-black/25 text-amber-200 hover:border-amber-300/70 hover:bg-black/45"
+                  }`}
+                >
+                  {profileCopied ? (
+                    <Check size={14} aria-hidden="true" />
+                  ) : (
+                    <Copy size={14} aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+
+              <p
+                aria-live="polite"
+                className="mt-1.5 h-4 text-[10px] text-stone-400"
+              >
+                {profileCopied
+                  ? "Copied to clipboard."
+                  : "Share this code to earn rewards."}
+              </p>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setProfileOpen(false);
+                  navigate(ACCOUNT_PAGE);
+                }}
+                className={`mt-2 flex w-full items-center justify-center gap-2 border border-amber-300/70 bg-amber-300 px-4 py-2.5 text-[10px] font-semibold tracking-[2px] text-[#18241c] transition-all duration-300 hover:bg-amber-200 hover:shadow-[0_0_24px_rgba(223,183,109,0.35)] ${FOCUS}`}
+              >
+                <UserRound size={13} aria-hidden="true" />
+                VIEW FULL PROFILE
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </main>
   );
