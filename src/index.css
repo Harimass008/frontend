@@ -1,125 +1,567 @@
 @import "tailwindcss";
 
-html {
-  scroll-behavior: smooth;
+/* =====================================================
+   LEMORA VANAM - TAILWIND CSS V4 THEME
+===================================================== */
+
+@theme {
+  --font-cinzel: "Cinzel", serif;
+
+  /* Background */
+  --animate-bg-zoom: bg-zoom 10s ease-in-out infinite alternate;
+  --animate-bg-in: bg-in 1.2s ease backwards;
+
+  /* Entrance animations */
+  --animate-rise: rise .7s ease backwards;
+  --animate-field-in: field-in .55s ease backwards;
+  --animate-slide-in: slide-in .9s cubic-bezier(.2, .8, .2, 1) backwards;
+  --animate-letter: letter .6s cubic-bezier(.2, .8, .2, 1) backwards;
+
+  /* Decorative animations */
+  --animate-emblem: emblem 6s ease-in-out infinite;
+  --animate-emblem-glow: emblem-glow 6s ease-in-out infinite;
+  --animate-sweep: sweep 4s ease-in-out 1s infinite;
+  --animate-float: float 10s linear infinite;
+  --animate-twinkle: twinkle 3s ease-in-out infinite;
+
+  /* Interaction animations */
+  --animate-shake: shake .45s ease;
+  --animate-pop: pop .4s ease backwards;
+  --animate-spin: spin .7s linear infinite;
+  --animate-ripple: ripple .7s ease-out both;
+  --animate-draw: draw .5s ease .1s backwards;
+
+  /* Effects */
+  --animate-glow-pulse: glowpulse 3s ease-in-out 1.5s infinite;
+  --animate-panel-glow: panelglow 1.6s ease-in-out 1;
+  --animate-grow: grow .8s ease backwards;
+  --animate-shimmer: shimmer 4s linear infinite;
+
+  /* Ambient background orbs */
+  --animate-drift1: drift1 22s ease-in-out infinite alternate;
+  --animate-drift2: drift2 26s ease-in-out infinite alternate;
+  --animate-drift3: drift3 30s ease-in-out infinite alternate;
+  --animate-drift4: drift4 24s ease-in-out infinite alternate;
 }
 
-* {
-  box-sizing: border-box;
+/* =====================================================
+   KEYFRAMES
+   These stay at the top level (outside @theme) so they are
+   always emitted. Several components apply these via inline
+   `style={{ animation: ... }}` rather than an `animate-*`
+   utility, and Tailwind v4 only keeps @theme keyframes that
+   are referenced by a used utility - which dropped them.
+===================================================== */
+
+@keyframes bg-zoom {
+  from {
+    transform: scale(1);
+  }
+
+  to {
+    transform: scale(1.15);
+  }
 }
 
-html,
-body,
-#root {
-  margin: 0;
-  min-height: 100%;
-  width: 100%;
+@keyframes bg-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
-:root {
-  --cursor-ring-size: 40px;
-  --cursor-ring-offset: -20px;
-  --cursor-dot-size: 6px;
-  --cursor-dot-offset: -3px;
+@keyframes float {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+
+  20% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translateY(-110vh);
+    opacity: 0;
+  }
 }
 
-@keyframes cur-spin {
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes field-in {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes emblem {
+  0%,
+  100% {
+    transform: rotate(0) scale(1);
+  }
+
+  50% {
+    transform: rotate(180deg) scale(1.2);
+  }
+}
+
+@keyframes emblem-glow {
+  0%,
+  100% {
+    opacity: .25;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes sweep {
+  from {
+    transform: translateX(-120%);
+  }
+
+  to {
+    transform: translateX(320%);
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  20% {
+    transform: translateX(-7px);
+  }
+
+  40% {
+    transform: translateX(7px);
+  }
+
+  60% {
+    transform: translateX(-4px);
+  }
+
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(.85);
+  }
+
+  60% {
+    transform: scale(1.05);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes spin {
   to {
     transform: rotate(360deg);
   }
 }
 
-html.cur-on,
-html.cur-on * {
-  cursor: none !important;
-}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(.4);
+  }
 
-.cur-root {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 9999;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.25s ease;
-  will-change: transform;
-}
-
-.cur-root.cur-show {
-  opacity: 1;
-}
-
-.cur-dot {
-  position: absolute;
-  left: var(--cursor-dot-offset);
-  top: var(--cursor-dot-offset);
-  width: var(--cursor-dot-size);
-  height: var(--cursor-dot-size);
-  border-radius: 9999px;
-  background: #ffe39a;
-  box-shadow: 0 0 10px 2px rgba(255, 201, 77, 0.75);
-  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.25s;
-}
-
-.cur-ring {
-  position: absolute;
-  left: var(--cursor-ring-offset);
-  top: var(--cursor-ring-offset);
-  width: var(--cursor-ring-size);
-  height: var(--cursor-ring-size);
-  border-radius: 9999px;
-  border: 1px solid rgba(242, 198, 109, 0.85);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.3s, border-color 0.3s;
-}
-
-.cur-ring::after {
-  content: "";
-  position: absolute;
-  inset: -6px;
-  border-radius: inherit;
-  border: 1px dashed rgba(242, 198, 109, 0.4);
-  animation: cur-spin 12s linear infinite;
-}
-
-.cur-label {
-  font: 600 6px/1 "Cinzel", serif;
-  letter-spacing: 0.18em;
-  color: #fff1cf;
-  opacity: 0;
-  transition: opacity 0.25s;
-  text-indent: 0.18em;
-}
-
-.cur-link .cur-ring {
-  transform: scale(1.9);
-  background: rgba(242, 198, 109, 0.14);
-  border-color: #f2c66d;
-}
-
-.cur-link .cur-dot {
-  transform: scale(0.4);
-}
-
-.cur-link .cur-label {
-  opacity: 1;
-}
-
-.cur-down .cur-ring {
-  transform: scale(0.7);
-  background: rgba(242, 198, 109, 0.25);
-}
-
-.cur-down.cur-link .cur-ring {
-  transform: scale(1.55);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cur-ring::after {
-    animation: none;
+  50% {
+    opacity: 1;
+    transform: scale(1);
   }
 }
 
+@keyframes draw {
+  from {
+    stroke-dashoffset: 30;
+  }
 
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes glowpulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 rgba(223, 183, 109, 0);
+  }
+
+  50% {
+    box-shadow: 0 0 22px rgba(223, 183, 109, .45);
+  }
+}
+
+@keyframes panelglow {
+  0%,
+  100% {
+    box-shadow:
+      -25px 0 80px rgba(0, 0, 0, .5),
+      inset 0 0 0 rgba(223, 183, 109, 0);
+  }
+
+  50% {
+    box-shadow:
+      -25px 0 80px rgba(0, 0, 0, .5),
+      inset 0 0 60px rgba(223, 183, 109, .22);
+  }
+}
+
+@keyframes letter {
+  from {
+    opacity: 0;
+    transform: translateY(18px) rotateX(70deg);
+    filter: blur(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
+@keyframes ripple {
+  from {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: .6;
+  }
+
+  to {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+@keyframes drift1 {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+
+  50% {
+    transform: translate(22vw, 14vh) scale(1.25);
+  }
+
+  100% {
+    transform: translate(6vw, 30vh) scale(.9);
+  }
+}
+
+@keyframes drift2 {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+
+  50% {
+    transform: translate(-24vw, -12vh) scale(1.2);
+  }
+
+  100% {
+    transform: translate(-8vw, -28vh) scale(.9);
+  }
+}
+
+@keyframes drift3 {
+  0% {
+    transform: translate(0, 0) scale(.9);
+  }
+
+  50% {
+    transform: translate(16vw, -20vh) scale(1.3);
+  }
+
+  100% {
+    transform: translate(-14vw, -6vh) scale(1);
+  }
+}
+
+@keyframes drift4 {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+
+  50% {
+    transform: translate(-18vw, 18vh) scale(1.15);
+  }
+
+  100% {
+    transform: translate(12vw, 8vh) scale(1.3);
+  }
+}
+
+/* =====================================================
+   BASE WIDTH / OVERFLOW GUARD
+   Restores the guard that used to live in App.css
+   (which is no longer imported). This keeps the page
+   exactly 100% wide so nothing can create a horizontal
+   scrollbar. It does not affect layout, design, or any
+   animation/motion. `clip` is used (not `hidden`) so it
+   does not create a scroll container or break sticky.
+===================================================== */
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  html,
+  body {
+    overflow-x: clip;
+  }
+}
+
+/* =====================================================
+   TEXT MOTION / GLOW EFFECTS
+   Reusable effect layer added across all components.
+   These only animate text-shadow / transform / background,
+   so they do not change layout, colours or existing motion.
+===================================================== */
+
+@keyframes fx-text-glow {
+  0%,
+  100% {
+    text-shadow:
+      0 1px 2px rgba(0, 0, 0, .55),
+      0 0 6px rgba(241, 214, 157, .10);
+  }
+
+  50% {
+    text-shadow:
+      0 1px 2px rgba(0, 0, 0, .55),
+      0 0 16px rgba(241, 214, 157, .45),
+      0 0 34px rgba(241, 214, 157, .20);
+  }
+}
+
+@keyframes fx-text-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes fx-text-shimmer {
+  to {
+    background-position: 200% center;
+  }
+}
+
+@keyframes fx-box-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 rgba(223, 183, 109, 0);
+  }
+
+  50% {
+    box-shadow:
+      0 0 22px rgba(223, 183, 109, .16),
+      inset 0 0 22px rgba(223, 183, 109, .05);
+  }
+}
+
+@layer utilities {
+  /* Soft animated gold text shadow */
+  .fx-text-glow {
+    animation: fx-text-glow 5s ease-in-out infinite;
+    will-change: text-shadow;
+  }
+
+  /* Subtle floating text motion */
+  .fx-text-float {
+    animation: fx-text-float 8s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  /* Hero titles: glow + float together */
+  .fx-text-hero {
+    animation:
+      fx-text-glow 5s ease-in-out infinite,
+      fx-text-float 8s ease-in-out infinite;
+    will-change: text-shadow, transform;
+  }
+
+  /* Static depth shadow (safe on elements that already animate) */
+  .fx-text-shadow {
+    text-shadow:
+      0 1px 2px rgba(0, 0, 0, .5),
+      0 0 14px rgba(241, 214, 157, .14);
+  }
+
+  /* Moving gold gradient text */
+  .fx-text-shimmer {
+    background-image: linear-gradient(100deg,
+        #f2c66d 0%,
+        #fff6d6 25%,
+        #f2c66d 50%,
+        #d99a2b 75%,
+        #f2c66d 100%);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    animation: fx-text-shimmer 6s linear infinite;
+  }
+
+  /* Gentle breathing glow for cards / panels */
+  .fx-box-glow {
+    animation: fx-box-glow 4.5s ease-in-out infinite;
+  }
+
+  /* Hover lift + gold glow */
+  .fx-hover-lift {
+    transition:
+      transform .35s ease,
+      box-shadow .35s ease;
+  }
+
+  .fx-hover-lift:hover {
+    transform: translateY(-4px);
+    box-shadow:
+      0 14px 34px rgba(0, 0, 0, .45),
+      0 0 22px rgba(241, 214, 157, .16);
+  }
+}
+
+/* Subtle depth on every heading, across all pages */
+#root :is(h1, h2, h3) {
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, .45),
+    0 0 16px rgba(241, 214, 157, .10);
+}
+
+/* =====================================================
+   GLOBAL ACCESSIBILITY
+===================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .fx,
+  .fx *,
+  .fx *::before,
+  .fx *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .amb {
+    animation: none !important;
+  }
+
+  .amb-hide {
+    display: none !important;
+  }
+
+  .fx-text-glow,
+  .fx-text-float,
+  .fx-text-hero,
+  .fx-text-shimmer,
+  .fx-box-glow {
+    animation: none !important;
+  }
+
+  .fx-hover-lift:hover {
+    transform: none !important;
+  }
+}
+
+/* Keep the dashboard within the viewport without changing its layout or spacing. */
+main.fx:has(> .grid) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+main.fx:has(> .grid) > .grid {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  main.fx:has(> .grid) > .grid {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+}
+
+main.fx:has(> .grid) > .grid > section {
+  min-width: 0;
+  max-width: 100%;
+}

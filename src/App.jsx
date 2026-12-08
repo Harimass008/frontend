@@ -1,9 +1,15 @@
-import react from 'react';
 import { Route, Routes } from 'react-router-dom';
 // import './App.css';
 import User from './components/User';
 import Home, { Cursor } from './components/Home';
 import Dashboard from './components/Dashboard';
+import Refferal from './components/Refferal';
+// import WellnessGoals from './components/WellnessGoals';
+// import PurchaseCode from './components/PurchaseCode';
+import AccessCodeVerification from './components/AccessCodeVerification';
+import ProductDetail from './components/productDetail';
+
+
 
 function App() {
   return (
@@ -12,7 +18,12 @@ function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/user" element={<User />} />
-        <Route path ="/dashboard" element ={<Dashboard/>}/>
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/referral" element={<Refferal />} />
+        <Route path="/product-detail" element={<ProductDetail />} />
+        {/* <Route path="/wellness-needs" element={<WellnessGoals />} /> */}
+        {/* <Route path="/recommendation" element={<PurchaseCode />} /> */}
+        <Route path="/access-code-verification" element={<AccessCodeVerification />} />
       </Routes>
     </div>
   );
