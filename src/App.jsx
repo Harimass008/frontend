@@ -3,7 +3,7 @@ import { Route, Routes } from 'react-router-dom';
 import User from './components/User';
 import Home, { Cursor } from './components/Home';
 import Dashboard from './components/Dashboard';
-import Refferal from './components/Refferal';
+import Referral from './components/Referral';
 import WellnessGoals from './components/WellnessGoals';
 import PurchaseCode from './components/PurchaseCode';
 // import AccessCodeVerification from './components/AccessCodeVerification';
@@ -21,7 +21,7 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/user" element={<User />} />
         <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/referral" element={<Refferal />} />
+        <Route path="/referral" element={<Referral />} />
         <Route path="/product-detail" element={<ProductDetail />} />
         <Route path="/wellness-needs" element={<WellnessGoals />} />
         <Route path="/recommendation" element={<PurchaseCode />} />
