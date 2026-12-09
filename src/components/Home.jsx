@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import background from "../assets/main.png";
 import second from "../assets/second.png";
+import logo from "../assets/Logo-mark.png";
 
 /* ============================ Settings ============================ */
 
 const DURATION = "1.62s";   // intro length (once). Bigger = slower
+const LOGO_DURATION = "2.6s"; // logo zoom-in / zoom-out (slow, but no mid-animation pause)
 const NEXT_PAGE = "/user";  // page opened by the button
 const SIDE = "left";        // screen 2 content side: "left" | "right"
 const REVEAL_GAP = 0.18;    // seconds between each text block
@@ -42,8 +44,10 @@ const css = `
                        38%     { stroke-dashoffset: 0; opacity: 1 }
                        52%     { opacity: .7 }
                        68%,100%{ stroke-dashoffset: -40; opacity: 0 } }
-@keyframes lv-emblem { 0%,18%  { opacity: 0; transform: translateY(20%) scale(.6) }
-                       36%,100%{ opacity: 1; transform: none } }
+/* Logo starts big behind the title, then slowly settles into its original size */
+@keyframes lv-emblem { 0%     { opacity: 0; transform: scale(2.8) }
+                       25%    { opacity: 1; transform: scale(2.6) }
+                       100%   { opacity: 1; transform: none } }
 @keyframes lv-title  { 0%,30%  { opacity: 0; transform: scale(.94); filter: blur(4px) }
                        58%,100%{ opacity: 1; transform: none; filter: blur(0) } }
 @keyframes lv-line   { 0%,36%  { opacity: 0; transform: scaleX(0) }
@@ -59,6 +63,9 @@ const css = `
 @keyframes bg-zoom   { from { transform: scale(${ZOOM_MIN}) } to { transform: scale(${ZOOM_MAX}) } }
 @keyframes lv-float  { 0%,100% { transform: translateY(0) rotate(0deg) }
                        50%     { transform: translateY(-3%) rotate(1.2deg) } }
+@keyframes lv-flip   { 0%,60%  { transform: perspective(700px) rotateY(0deg) }
+                       82%     { transform: perspective(700px) rotateY(180deg) }
+                       100%    { transform: perspective(700px) rotateY(360deg) } }
 @keyframes lv-glow   { 0%,100% { opacity: .35; transform: scale(.96) }
                        50%     { opacity: .8;  transform: scale(1.04) } }
 @keyframes cue-bob   { 0%,100% { transform: translateY(0) }
@@ -105,7 +112,8 @@ const css = `
 // Inline so these beat the ".lv *" rule (which forces 1 iteration)
 const BG_ANIM = { animation: `bg-zoom ${ZOOM_TIME} ease-in-out infinite alternate` };
 const AMBIENT_AFTER_INTRO = `calc(${DURATION} + 0.4s)`;
-const FLOAT_ANIM = { animation: `lv-float 7s ease-in-out ${AMBIENT_AFTER_INTRO} infinite` };
+const FLOAT_ANIM = { animation: `lv-float 7s ease-in-out calc(${LOGO_DURATION} + 0.15s) infinite` };
+const FLIP_ANIM = { animation: `lv-flip 5s ease-in-out calc(${LOGO_DURATION} + 1.5s) infinite both` };
 const GLOW_ANIM = { animation: `lv-glow 5s ease-in-out ${AMBIENT_AFTER_INTRO} infinite both` };
 const CUE_ANIM = { animation: `cue-bob 1.8s ease-in-out ${AMBIENT_AFTER_INTRO} infinite` };
 
@@ -427,16 +435,6 @@ function Divider({ children }) {
   );
 }
 
-function Petals({ className }) {
-  return (
-    <svg viewBox="0 0 100 70" className={className} fill="url(#lv-gold)" aria-hidden="true">
-      <path d="M50 0 C66 20 66 45 50 66 C34 45 34 20 50 0Z" />
-      <path d="M12 22 C36 24 48 42 49 66 C28 62 15 46 12 22Z" />
-      <path d="M88 22 C64 24 52 42 51 66 C72 62 85 46 88 22Z" />
-    </svg>
-  );
-}
-
 /* ============================== Page =============================== */
 
 export default function Home() {
@@ -519,28 +517,49 @@ export default function Home() {
               style={GLOW_ANIM}
             />
 
-            <div className="flex flex-col items-center [animation-name:lv-emblem]">
-              {/* gentle float (after the intro) */}
-              <div className="ambient" style={FLOAT_ANIM}>
-                <Petals className="w-[10cqw] drop-shadow-[0_0_6px_#ffbf3f]" />
-              </div>
-            </div>
-
-            <Divider />
-
-            <h1 className="mt-[0.8cqw] whitespace-nowrap drop-shadow-[0_2px_3px_rgba(0,0,0,0.9)] fx-text-shadow [animation-name:lv-title]">
+            <h1 className="relative z-10 mt-[0.8cqw] whitespace-nowrap drop-shadow-[0_2px_3px_rgba(0,0,0,0.9)] fx-text-shadow [animation-name:lv-title]">
               <span className={`${GOLD_TEXT} font-['Cinzel',serif] text-[5.6cqw] font-bold leading-none`}>
                 LEMORA VANAM
               </span>
             </h1>
 
-            <div className="my-[0.8cqw]">
+            {/* logo sits centred between the title and the tagline */}
+            <div className="relative z-0 my-[0.8cqw]">
               <Divider>
-                <Petals className="w-[5cqw]" />
+                <div
+                  className="relative z-10 flex items-center justify-center will-change-transform [animation-name:lv-emblem]"
+                  style={{ animationDuration: LOGO_DURATION, animationTimingFunction: "ease-out" }}
+                >
+                  {/* gentle float (after the intro) */}
+                  <div className="ambient relative" style={FLOAT_ANIM}>
+                    {/* two faces keep the logo looking correct through the flip */}
+                    <div
+                      className="ambient relative w-fit [transform-style:preserve-3d]"
+                      style={FLIP_ANIM}
+                    >
+                      <img
+                        src={logo}
+                        alt=""
+                        aria-hidden="true"
+                        draggable={false}
+                        decoding="async"
+                        className="block h-[7cqw] max-h-[120px] w-auto select-none drop-shadow-[0_0_24px_rgba(255,201,77,0.55)] [backface-visibility:hidden]"
+                      />
+                      <img
+                        src={logo}
+                        alt=""
+                        aria-hidden="true"
+                        draggable={false}
+                        decoding="async"
+                        className="absolute inset-0 h-full w-full select-none object-contain drop-shadow-[0_0_24px_rgba(255,201,77,0.55)] [backface-visibility:hidden] [transform:rotateY(180deg)]"
+                      />
+                    </div>
+                  </div>
+                </div>
               </Divider>
             </div>
 
-            <p className="whitespace-nowrap font-['Cormorant_Garamond',serif] text-[3cqw] font-semibold italic text-[#fff1cf] drop-shadow-[0_2px_3px_rgba(0,0,0,0.9)] fx-text-shadow [animation-name:lv-tag]">
+            <p className="relative z-10 whitespace-nowrap font-['Cormorant_Garamond',serif] text-[3cqw] font-semibold italic text-[#fff1cf] drop-shadow-[0_2px_3px_rgba(0,0,0,0.9)] fx-text-shadow [animation-name:lv-tag]">
               Nourishment for Every Generation
             </p>
           </div>

@@ -86,7 +86,7 @@ const TABS = [
 ===================================================== */
 
 const PANEL =
-  "relative overflow-hidden border border-amber-200/25 bg-[#0b1f1b]/75 shadow-[0_20px_60px_rgba(0,0,0,0.45)] backdrop-blur-[3px]";
+  "relative overflow-hidden border border-amber-200/25 bg-[#0b1f1b]/35 shadow-[0_20px_60px_rgba(0,0,0,0.45)] backdrop-blur-xl";
 
 const LABEL = "text-[10px] tracking-[3px] text-amber-200";
 

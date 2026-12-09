@@ -140,7 +140,7 @@ export default function AccessCodeVerification({
       </div>
 
       <section
-        className={`relative z-10 mx-auto w-full min-w-0 max-w-[26rem] rounded-3xl border border-amber-100/20 bg-slate-950/70 px-6 py-9 shadow-[0_30px_90px_rgba(0,0,0,0.55)] backdrop-blur-2xl transition-all duration-1000 ease-out sm:px-10 ${
+        className={`relative z-10 mx-auto w-full min-w-0 max-w-[26rem] rounded-3xl border border-amber-100/20 bg-slate-950/40 px-6 py-9 shadow-[0_30px_90px_rgba(0,0,0,0.55)] backdrop-blur-2xl transition-all duration-1000 ease-out sm:px-10 ${
           mounted ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"
         }`}
         aria-labelledby="otp-heading"

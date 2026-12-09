@@ -30,7 +30,7 @@ const css = `
 @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
 @keyframes drawLine { from { transform: scaleX(0) } to { transform: scaleX(1) } }
 @keyframes shimmer { 0% { background-position: -200% 0 } 100% { background-position: 200% 0 } }
-@keyframes pulseGlow { 0%,100% { box-shadow: 0 0 0 rgba(96,165,250,0) } 50% { box-shadow: 0 0 24px rgba(56,189,248,.5) } }
+@keyframes pulseGlow { 0%,100% { box-shadow: 0 0 0 rgba(251,191,36,0) } 50% { box-shadow: 0 0 24px rgba(251,191,36,.45) } }
 @keyframes floatOrb { 0%,100% { transform: translate(0,0) scale(1) } 50% { transform: translate(18px,-22px) scale(1.08) } }
 @keyframes spinSlow { to { transform: rotate(360deg) } }
 @keyframes pendingPulse { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
@@ -50,8 +50,8 @@ const css = `
 .pc-reveal.in { opacity: 1; transform: none; filter: blur(0); }
 /* Desktop / landscape: columns slide in sideways (horizontal motion) */
 @media (min-width: 1024px) {
-  .pc-reveal[data-from="left"] { --x: -48px; }
-  .pc-reveal[data-from="right"] { --x: 48px; }
+  .pc-reveal[data-from="left"] { --x: -28px; }
+  .pc-reveal[data-from="right"] { --x: 28px; }
 }
 
 /* 3D tilt card with cursor spotlight */
@@ -61,12 +61,12 @@ const css = `
 .pc-card:hover::before { opacity: 1; }
 
 /* Title */
-.pc-word { display: inline-block; opacity: 0; animation: wordUp .8s cubic-bezier(.2,.8,.2,1) both; }
-.pc-title-grad { background: linear-gradient(100deg, #f1f5f9 20%, #fcd34d 45%, #7dd3fc 60%, #f1f5f9 80%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: gradientMove 6s linear infinite; }
+.pc-word { display: inline-block; opacity: 0; animation: wordUp .8s cubic-bezier(.2,.8,.2,1) both, gradientMove 6s linear infinite; }
+.pc-title-grad { background: linear-gradient(100deg, #fffaf0 15%, #ffe9a8 40%, #e8bd63 58%, #fffaf0 84%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
 
 /* Step progress */
-.pc-seg { height: 3px; border-radius: 9999px; background: rgba(148,163,184,.25); overflow: hidden; }
-.pc-seg > span { display: block; height: 100%; transform-origin: left; background: linear-gradient(90deg, #fbbf24, #38bdf8); animation: barFill .6s ease both; }
+.pc-seg { height: 3px; border-radius: 9999px; background: rgba(245,231,200,.12); overflow: hidden; }
+.pc-seg > span { display: block; height: 100%; transform-origin: left; background: linear-gradient(90deg, #d9a441, #f6d98a); animation: barFill .6s ease both; }
 
 /* Inputs & buttons */
 .pc-input { transition: border-color .3s ease, box-shadow .3s ease, transform .3s ease; }
@@ -81,13 +81,13 @@ const css = `
 
 /* Highlight list */
 .pc-li { transition: transform .3s ease, color .3s ease; }
-.pc-li:hover { transform: translateX(6px); color: #f8fafc; }
+.pc-li:hover { transform: translateX(6px); color: #fbf5e6; }
 .pc-li .pc-dash { transition: width .3s ease; }
 .pc-li:hover .pc-dash { width: 1.25rem; }
 
 /* Info rows */
-.pc-info { transition: transform .3s ease, background .3s ease; border-radius: .6rem; padding: .35rem .5rem; margin: 0 -.5rem; }
-.pc-info:hover { transform: translateX(4px); background: rgba(251,191,36,.06); }
+.pc-info { transition: transform .3s ease, background .3s ease; border-radius: .55rem; }
+.pc-info:hover { transform: translateX(3px); background: rgba(251,191,36,.05); }
 
 /* Decorative */
 .pc-line { transform-origin: left; animation: drawLine 1s ease both; }
@@ -96,9 +96,15 @@ const css = `
 .pc-pending { animation: pendingPulse 2.4s ease-in-out infinite; }
 .pc-particle { position: absolute; bottom: -10px; border-radius: 9999px; background: radial-gradient(circle, rgba(252,211,77,.95), rgba(252,211,77,0) 70%); animation: particleRise linear infinite; }
 
-/* Animated gradient border for purchase card */
-.pc-glow-wrap { position: relative; border-radius: 1rem; padding: 1px; overflow: hidden; }
-.pc-glow-wrap::before { content: ""; position: absolute; inset: -60%; background: conic-gradient(from 0deg, transparent 0 60%, rgba(251,191,36,.9) 80%, rgba(56,189,248,.9) 92%, transparent 100%); animation: borderFlow 5s linear infinite; }
+/* Animated gradient border for purchase card.
+   Masked to the 1px edge so the light cannot shine through the glass card. */
+.pc-glow-wrap { position: relative; border-radius: 1rem; padding: 1px; }
+.pc-glow-ring { position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude; }
+.pc-glow-ring::before { content: ""; position: absolute; inset: -60%; background: conic-gradient(from 0deg, transparent 0 58%, rgba(251,191,36,.9) 78%, rgba(52,211,153,.8) 90%, transparent 100%); animation: borderFlow 6s linear infinite; }
 .pc-glow-inner { position: relative; border-radius: calc(1rem - 1px); }
 
 /* Success check */
@@ -111,7 +117,7 @@ const css = `
 @media (prefers-reduced-motion: reduce) {
   .pc-reveal { opacity: 1; transform: none; filter: none; transition: none; }
   .pc-card, .pc-word, .pc-title-grad, .pc-seg > span, .pc-line, .pc-orb, .pc-spin, .pc-pending, .pc-btn, .pc-btn::after,
-  .pc-particle, .pc-glow-wrap::before, .pc-shake, .pc-check-circle, .pc-check-path, .pc-ping::after { animation: none !important; transition: none !important; }
+  .pc-particle, .pc-glow-ring::before, .pc-shake, .pc-check-circle, .pc-check-path, .pc-ping::after { animation: none !important; transition: none !important; }
   .pc-word { opacity: 1; }
   .pc-check-path { stroke-dashoffset: 0; }
   .pc-card { transform: none; }
@@ -241,25 +247,26 @@ export default function PurchaseCode() {
                 src={Background}
                 alt=""
                 aria-hidden="true"
-                className="pointer-events-none fixed inset-0 -z-20 h-full w-full object-cover opacity-70"
+                className="pointer-events-none fixed inset-0 -z-20 h-full w-full object-cover opacity-50"
+            />
+            <div
+                aria-hidden="true"
+                className="pointer-events-none fixed inset-0 -z-20 bg-[linear-gradient(180deg,rgba(5,11,9,0.84)_0%,rgba(5,11,9,0.56)_32%,rgba(5,11,9,0.8)_100%)]"
             />
 
             {/* Ambient background */}
             <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-                <div className="pc-orb absolute -left-24 top-10 h-72 w-72 rounded-full bg-sky-500/20 blur-3xl" />
-                <div className="pc-orb absolute -right-24 top-1/2 h-80 w-80 rounded-full bg-amber-400/10 blur-3xl" style={{ animationDelay: "-4s" }} />
-                <div className="pc-orb absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-cyan-400/15 blur-3xl" style={{ animationDelay: "-8s" }} />
+                <div className="pc-orb absolute -left-24 top-10 h-72 w-72 rounded-full bg-amber-400/15 blur-3xl" />
+                <div className="pc-orb absolute -right-24 top-1/2 h-80 w-80 rounded-full bg-emerald-400/10 blur-3xl" style={{ animationDelay: "-4s" }} />
+                <div className="pc-orb absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-amber-300/10 blur-3xl" style={{ animationDelay: "-8s" }} />
                 <Particles />
             </div>
 
-            <div className="mx-auto w-full min-w-0 max-w-md px-5 py-8 sm:max-w-2xl sm:py-12 lg:max-w-6xl lg:px-8">
+            <div className="mx-auto w-full min-w-0 max-w-md px-4 py-8 sm:max-w-2xl sm:px-5 sm:py-12 lg:max-w-6xl lg:px-8">
                 {/* Top bar */}
                 <header style={{ animation: "fadeIn .6s ease both" }}>
-                    <div className="flex items-center justify-between text-[10px] tracking-[3px] text-amber-300">
+                    <div className="flex items-center text-[10px] tracking-[3px] text-amber-300">
                         <span>LEMORA VANAM</span>
-                        <span className="text-slate-400">
-                            {String(CURRENT_STEP).padStart(2, "0")} / {String(TOTAL_STEPS).padStart(2, "0")}
-                        </span>
                     </div>
                     <div className="mt-3 flex gap-1.5" role="progressbar" aria-valuemin={0} aria-valuemax={TOTAL_STEPS} aria-valuenow={CURRENT_STEP}>
                         {Array.from({ length: TOTAL_STEPS }, (_, i) => (
@@ -271,40 +278,44 @@ export default function PurchaseCode() {
                 </header>
 
                 {/* Title */}
-                <h1 className="mt-6 font-serif text-3xl font-semibold leading-tight sm:text-4xl lg:text-5xl fx-text-float" style={{ perspective: "600px" }}>
+                <h1 className="mt-7 max-w-3xl font-['Cinzel',serif] text-3xl font-semibold leading-[1.18] drop-shadow-[0_3px_12px_rgba(0,0,0,0.65)] sm:text-4xl lg:text-5xl fx-text-float fx-text-shadow" style={{ perspective: "600px" }}>
                     {TITLE_WORDS.map((w, i) => (
                         <span key={i} className="pc-word pc-title-grad mr-[.28em]" style={{ animationDelay: `${0.15 + i * 0.12}s, 0s` }}>
                             {w}
                         </span>
                     ))}
                 </h1>
-                <div className="pc-line mt-4 h-px w-24 bg-gradient-to-r from-amber-300 to-transparent" style={{ animationDelay: ".6s" }} />
+                <div className="mt-5 flex items-center gap-3 text-amber-300" style={{ animation: "fadeIn .8s ease .6s both" }} aria-hidden="true">
+                    <span className="h-px w-16 bg-gradient-to-r from-transparent to-amber-300/70" />
+                    <span className="text-xs">✧</span>
+                    <span className="h-px w-16 bg-gradient-to-l from-transparent to-amber-300/70" />
+                </div>
 
                 {/* Product card */}
                 {/* Vertical stack on mobile/portrait, two columns on desktop/landscape */}
                 <div className="mt-7 grid min-w-0 items-start gap-5 lg:grid-cols-2 lg:gap-8">
-                <div className="min-w-0 space-y-5">
-                <Reveal delay={0.1} from="left">
-                    <TiltCard className="rounded-2xl border border-sky-400/20 bg-slate-900/70 p-5 backdrop-blur">
+                <div className="contents min-w-0 lg:block lg:space-y-5">
+                <Reveal delay={0.1} from="left" className="order-2">
+                    <TiltCard className="rounded-2xl border border-amber-200/15 bg-black/40 p-5 shadow-[0_18px_50px_rgba(0,0,0,0.35)] backdrop-blur-xl sm:p-6">
                         <p className="text-[10px] tracking-[3px] text-amber-300">PRODUCT NAME</p>
-                        <h2 className="mt-2 font-serif text-2xl text-slate-100 fx-text-glow">{PRODUCT_NAME}</h2>
-                        <span className="mt-3 inline-block rounded-full border border-amber-300/50 bg-amber-300/5 px-3 py-1 text-[11px] text-amber-200">
+                        <h2 className="mt-2 font-['Cinzel',serif] text-2xl text-[#f5e7c8] fx-text-glow sm:text-3xl">{PRODUCT_NAME}</h2>
+                        <span className="mt-3 inline-block rounded-full border border-amber-300/40 bg-amber-300/10 px-3 py-1 text-[11px] text-amber-200">
                             {PRODUCT_TYPE}
                         </span>
-                        <p className="mt-4 text-sm leading-6 text-slate-400">
+                        <p className="mt-4 text-sm leading-7 text-stone-300">
                             A convenient nutritional addition to everyday life, designed to complement different lifestyle and dietary needs.
                         </p>
                     </TiltCard>
                 </Reveal>
 
                 {/* Highlights */}
-                <Reveal delay={0.05} from="left">
-                    <TiltCard className="rounded-2xl border border-sky-400/20 bg-slate-900/70 p-5 backdrop-blur">
+                <Reveal delay={0.05} from="left" className="order-3">
+                    <TiltCard className="rounded-2xl border border-amber-200/15 bg-black/40 p-5 shadow-[0_18px_50px_rgba(0,0,0,0.35)] backdrop-blur-xl sm:p-6">
                         <p className="text-[10px] tracking-[3px] text-amber-300">PRODUCT HIGHLIGHTS</p>
-                        <ul className="mt-4 space-y-3">
+                        <ul className="mt-4 space-y-3.5">
                             {HIGHLIGHTS.map((h, i) => (
-                                <Reveal as="li" key={i} delay={0.1 + i * 0.09} className="pc-li flex gap-3 text-sm leading-6 text-slate-300">
-                                    <span className="pc-dash mt-3 h-px w-3 shrink-0 bg-amber-300" />
+                                <Reveal as="li" key={i} delay={0.1 + i * 0.09} className="pc-li flex gap-3 text-sm leading-7 text-stone-300">
+                                    <span className="pc-dash mt-3 h-px w-3 shrink-0 bg-amber-300/80" />
                                     <span>{h}</span>
                                 </Reveal>
                             ))}
@@ -313,14 +324,14 @@ export default function PurchaseCode() {
                 </Reveal>
 
                 {/* Product information */}
-                <Reveal delay={0.05} from="left">
-                    <TiltCard className="rounded-2xl border border-sky-400/20 bg-slate-900/70 p-5 backdrop-blur">
+                <Reveal delay={0.05} from="left" className="order-4">
+                    <TiltCard className="rounded-2xl border border-amber-200/15 bg-black/40 p-5 shadow-[0_18px_50px_rgba(0,0,0,0.35)] backdrop-blur-xl sm:p-6">
                         <p className="text-[10px] tracking-[3px] text-amber-300">PRODUCT INFORMATION</p>
-                        <dl className="mt-4 space-y-2 text-sm">
+                        <dl className="mt-4 divide-y divide-amber-200/10">
                             {INFO.map(([k, v], i) => (
-                                <Reveal key={k} delay={0.08 * i} className="pc-info">
-                                    <dt className="font-semibold text-slate-200">{k}:</dt>
-                                    <dd className="text-slate-400">{v}</dd>
+                                <Reveal key={k} delay={0.08 * i} className="pc-info flex flex-col gap-0.5 px-2 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-5">
+                                    <dt className="text-[10px] uppercase tracking-[2px] text-amber-200/80">{k}</dt>
+                                    <dd className="text-sm text-stone-300 sm:text-right">{v}</dd>
                                 </Reveal>
                             ))}
                         </dl>
@@ -330,15 +341,16 @@ export default function PurchaseCode() {
                 {/* Purchase code */}
                 </div>
 
-                <div className="min-w-0 space-y-5 lg:sticky lg:top-8">
-                <Reveal delay={0.05} from="right">
+                <div className="contents min-w-0 lg:block lg:space-y-5">
+                <Reveal delay={0.05} from="right" className="order-1">
                     <div className="pc-glow-wrap">
-                        <TiltCard max={3} className="pc-glow-inner overflow-hidden bg-slate-900/90 p-5 backdrop-blur">
-                            <div className="pc-spin pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full border border-amber-300/20" aria-hidden="true" />
-                            <div className="pc-spin pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full border border-dashed border-sky-300/20" aria-hidden="true" style={{ animationDirection: "reverse" }} />
+                        <span className="pc-glow-ring" aria-hidden="true" />
+                        <TiltCard max={3} className="pc-glow-inner overflow-hidden bg-black/45 p-5 shadow-[0_18px_50px_rgba(0,0,0,0.4)] backdrop-blur-xl sm:p-6">
+                            <div className="pc-spin pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full border border-amber-300/15" aria-hidden="true" />
+                            <div className="pc-spin pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full border border-dashed border-emerald-300/15" aria-hidden="true" style={{ animationDirection: "reverse" }} />
                             <p className="text-[10px] tracking-[3px] text-amber-300">PURCHASE CODE</p>
-                            <h2 className="mt-2 font-serif text-2xl text-slate-100 fx-text-glow">Have a Purchase Code?</h2>
-                            <p className="mt-2 text-sm text-slate-400">Enter your approved purchase code below to continue.</p>
+                            <h2 className="mt-2 font-['Cinzel',serif] text-2xl text-[#f5e7c8] fx-text-glow">Have a Purchase Code?</h2>
+                            <p className="mt-2 text-sm leading-6 text-stone-300">Enter your approved purchase code below to continue.</p>
 
                             {submitted ? (
                                 <div
@@ -360,12 +372,12 @@ export default function PurchaseCode() {
                                         value={code}
                                         onChange={(e) => setCode(e.target.value)}
                                         placeholder="Enter Your Purchase Code"
-                                        className={`pc-input w-full rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-sm text-slate-100 placeholder:text-slate-500 ${shake ? "pc-shake" : ""}`}
+                                        className={`pc-input w-full rounded-xl border border-amber-200/25 bg-black/40 px-4 py-3 font-['Cinzel',serif] text-base tracking-[2px] text-amber-100 placeholder:font-sans placeholder:text-sm placeholder:tracking-normal placeholder:text-stone-500 ${shake ? "pc-shake" : ""}`}
                                     />
                                     <button
                                         type="submit"
                                         onClick={addRipple}
-                                        className="pc-btn w-full rounded-xl bg-gradient-to-r from-sky-500 to-cyan-400 px-4 py-3 text-sm font-semibold text-slate-950"
+                                        className="pc-btn w-full rounded-xl border border-amber-100/60 bg-gradient-to-r from-[#e8b84a] via-[#ffe29a] to-[#d99a2b] px-4 py-3 text-sm font-bold tracking-[1px] text-[#1a1305] shadow-[0_6px_20px_rgba(232,184,74,0.3)]"
                                     >
                                         Submit Purchase Code
                                         {ripples.map((r) => (
@@ -379,32 +391,32 @@ export default function PurchaseCode() {
                 </Reveal>
 
                 {/* Pending approval */}
-                <Reveal delay={0.15} from="right">
-                    <TiltCard className="rounded-2xl border border-slate-700/60 bg-slate-900/60 p-5 backdrop-blur">
-                        <span className="pc-pending inline-flex items-center gap-2 rounded-full border border-slate-600 px-3 py-1 text-[10px] tracking-[2px] text-slate-300">
+                <Reveal delay={0.15} from="right" className="order-5">
+                    <TiltCard className="rounded-2xl border border-emerald-300/15 bg-black/40 p-5 shadow-[0_18px_50px_rgba(0,0,0,0.35)] backdrop-blur-xl sm:p-6">
+                        <span className="pc-pending inline-flex items-center gap-2 rounded-full border border-emerald-300/30 bg-emerald-300/[0.06] px-3 py-1 text-[10px] tracking-[2px] text-emerald-200">
                             <span className="pc-ping relative inline-block h-1.5 w-1.5 rounded-full bg-amber-300" />
                             PENDING ADMIN APPROVAL
                         </span>
-                        <h2 className="mt-4 font-serif text-2xl text-slate-100 fx-text-glow">Your Purchase Code Is on Its Way!</h2>
-                        <p className="mt-3 text-sm leading-6 text-slate-400">Thank you for choosing Lemora Vanam.</p>
-                        <p className="mt-2 text-sm leading-6 text-slate-400">
+                        <h2 className="mt-4 font-['Cinzel',serif] text-2xl text-[#f5e7c8] fx-text-glow">Your Purchase Code Is on Its Way!</h2>
+                        <p className="mt-3 text-sm leading-7 text-stone-300">Thank you for choosing Lemora Vanam.</p>
+                        <p className="mt-2 text-sm leading-7 text-stone-300">
                             Your request is currently awaiting admin approval. Our team will review your details and send your purchase code to your
                             registered WhatsApp number and email address within approximately 48 hours.
                         </p>
-                        <p className="mt-2 text-sm leading-6 text-slate-400">Please keep an eye on your registered contact details.</p>
+                        <p className="mt-2 text-sm leading-7 text-stone-300">Please keep an eye on your registered contact details.</p>
 
-                        <div className="mt-5 space-y-3 border-t border-slate-700/60 pt-4 text-sm">
-                            <div>
-                                <p className="text-[10px] tracking-[2px] text-amber-300">STATUS</p>
-                                <p className="pc-pending mt-1 text-slate-300">Waiting for Admin Approval</p>
+                        <div className="mt-5 grid gap-3 border-t border-amber-200/10 pt-4 sm:grid-cols-2">
+                            <div className="rounded-xl border border-amber-200/10 bg-amber-200/[0.04] px-3 py-2.5">
+                                <p className="text-[9px] tracking-[2px] text-amber-300">STATUS</p>
+                                <p className="pc-pending mt-1 text-sm text-stone-200">Waiting for Admin Approval</p>
                             </div>
-                            <div>
-                                <p className="text-[10px] tracking-[2px] text-amber-300">EXPECTED PROCESSING TIME</p>
-                                <p className="mt-1 text-slate-300">Up to 48 Hours</p>
+                            <div className="rounded-xl border border-amber-200/10 bg-amber-200/[0.04] px-3 py-2.5">
+                                <p className="text-[9px] tracking-[2px] text-amber-300">EXPECTED PROCESSING TIME</p>
+                                <p className="mt-1 text-sm text-stone-200">Up to 48 Hours</p>
                             </div>
                         </div>
 
-                        <p className="mt-5 text-center text-xs italic text-slate-500">Thank you for being a part of Lemora Vanam!</p>
+                        <p className="mt-5 text-center text-xs italic text-stone-400">Thank you for being a part of Lemora Vanam!</p>
                     </TiltCard>
                 </Reveal>
                 </div>

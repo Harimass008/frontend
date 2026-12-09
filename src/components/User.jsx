@@ -684,20 +684,41 @@ export default function User() {
             className="relative overflow-hidden rounded-sm p-px"
             style={{ animation: "reveal .9s cubic-bezier(.2,.8,.2,1) backwards" }}
           >
-            {/* rotating gold light border */}
+            {/* glass frame: soft gold edge instead of the rotating light */}
             <span
               aria-hidden="true"
-              className="amb pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[250%] -translate-x-1/2 -translate-y-1/2 will-change-transform"
+              className="amb pointer-events-none absolute inset-0"
               style={{
-                background: "conic-gradient(from 0deg, transparent 0 70%, rgba(241,214,157,.9) 85%, transparent 100%)",
-                animation: "spin 6s linear infinite",
+                background:
+                  "linear-gradient(145deg, rgba(241,214,157,.65) 0%, rgba(241,214,157,.10) 30%, rgba(241,214,157,.06) 68%, rgba(241,214,157,.55) 100%)",
               }}
             />
 
             <section
-              className="group/card relative overflow-hidden rounded-sm bg-[#0c201c] px-6 py-9 shadow-[0_25px_80px_rgba(0,0,0,0.5)] sm:px-10"
+              className="group/card relative overflow-hidden rounded-sm bg-[linear-gradient(160deg,rgba(10,28,24,0.55)_0%,rgba(8,20,17,0.30)_45%,rgba(10,28,24,0.55)_100%)] px-6 py-9 shadow-[0_25px_80px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:px-10"
               style={status === "done" ? { animation: "glowpulse 1.4s ease-in-out 1" } : undefined}
             >
+              {/* glass highlights + corner brackets */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-200/70 to-transparent"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-3 h-5 w-5 border-l border-t border-amber-300/60"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute right-3 top-3 h-5 w-5 border-r border-t border-amber-300/60"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-3 left-3 h-5 w-5 border-b border-l border-amber-300/60"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-3 right-3 h-5 w-5 border-b border-r border-amber-300/60"
+              />
               {/* spotlight that follows the cursor inside the card */}
               <span
                 aria-hidden="true"

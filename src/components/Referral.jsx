@@ -39,9 +39,9 @@ const FOCUS =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300";
 
 const STEP_CLS =
-  "group/item flex items-center gap-3 border border-amber-200/15 bg-black/30 px-4 py-2.5 text-sm text-[#f5e7c8] transition-all duration-300 hover:translate-x-2 hover:border-amber-300/60 hover:bg-black/50 hover:shadow-[0_0_18px_rgba(223,183,109,0.18)]";
+  "group/item relative flex items-center gap-3 rounded-lg border border-amber-200/15 bg-black/30 px-4 py-2 text-sm text-[#f5e7c8] transition-all duration-300 hover:translate-x-2 hover:border-amber-300/60 hover:bg-black/50 hover:shadow-[0_0_18px_rgba(223,183,109,0.18)]";
 const TICK_CLS =
-  "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-amber-300/60 text-[10px] text-amber-300 transition-all duration-300 group-hover/item:scale-110 group-hover/item:bg-amber-300 group-hover/item:text-[#18241c]";
+  "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-amber-300/60 bg-[#0a1712] text-[10px] text-amber-300 transition-all duration-300 group-hover/item:scale-110 group-hover/item:bg-amber-300 group-hover/item:text-[#18241c]";
 
 /* .amb = looping / ambient animation (off for reduced motion)
    .amb-hide = decorative effect (hidden for reduced motion) */
@@ -64,6 +64,7 @@ const css = `
 @keyframes draw    { from { stroke-dashoffset: 30 } to { stroke-dashoffset: 0 } }
 @keyframes ripple  { from { transform: translate(-50%,-50%) scale(0); opacity: .6 } to { transform: translate(-50%,-50%) scale(1); opacity: 0 } }
 @keyframes glowpulse { 0%,100% { box-shadow: 0 0 0 rgba(223,183,109,0) } 50% { box-shadow: 0 0 22px rgba(223,183,109,.45) } }
+@keyframes lineDown { from { transform: scaleY(0); opacity: 0 } to { transform: scaleY(1); opacity: 1 } }
 
 /* moving background orbs */
 @keyframes drift1 { 0% { transform: translate(0,0) scale(1) }   50% { transform: translate(22vw,14vh) scale(1.25) } 100% { transform: translate(6vw,30vh) scale(.9) } }
@@ -338,7 +339,7 @@ export default function Referral() {
   return (
     <main
       ref={mainRef}
-      className="fx relative isolate flex min-h-screen w-full max-w-full items-center justify-center overflow-hidden bg-black px-4 py-10"
+      className="fx relative isolate flex min-h-screen w-full max-w-full items-center justify-center overflow-hidden bg-black px-4 py-8"
     >
       {STYLE_TAG}
 
@@ -398,23 +399,35 @@ export default function Referral() {
       />
 
       {/* tilt wrapper (JS) -> bob wrapper (CSS) -> card (entry animation) */}
-      <div ref={cardRef} className="mx-auto w-full min-w-0 max-w-[460px] will-change-transform">
+      <div ref={cardRef} className="mx-auto w-full min-w-0 max-w-[480px] will-change-transform">
         <div className="amb" style={{ animation: "bob 7s ease-in-out 1.5s infinite" }}>
           <div
-            className="relative overflow-hidden rounded-sm p-px"
+            className="relative overflow-hidden rounded-2xl p-px"
             style={{ animation: "reveal .9s cubic-bezier(.2,.8,.2,1) backwards" }}
           >
-            {/* rotating gold light border */}
+            {/* rotating gold light border - masked to the 1px edge so it can't
+                shine through the transparent card */}
             <span
               aria-hidden="true"
-              className="amb pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[250%] -translate-x-1/2 -translate-y-1/2 will-change-transform"
+              className="pointer-events-none absolute inset-0 rounded-2xl"
               style={{
-                background: "conic-gradient(from 0deg, transparent 0 70%, rgba(241,214,157,.9) 85%, transparent 100%)",
-                animation: "spin 6s linear infinite",
+                padding: 1,
+                WebkitMask: "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
+                WebkitMaskComposite: "xor",
+                mask: "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
+                maskComposite: "exclude",
               }}
-            />
+            >
+              <span
+                className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[250%] -translate-x-1/2 -translate-y-1/2 will-change-transform"
+                style={{
+                  background: "conic-gradient(from 0deg, transparent 0 70%, rgba(241,214,157,.9) 85%, transparent 100%)",
+                  animation: "spin 6s linear infinite",
+                }}
+              />
+            </span>
 
-            <section className="group/card relative overflow-hidden rounded-sm bg-[#0c201c] px-6 py-9 shadow-[0_25px_80px_rgba(0,0,0,0.5)] sm:px-10">
+            <section className="group/card relative overflow-hidden rounded-2xl bg-[linear-gradient(160deg,rgba(10,28,24,0.55)_0%,rgba(8,20,17,0.30)_45%,rgba(10,28,24,0.55)_100%)] px-5 py-7 shadow-[0_25px_80px_rgba(0,0,0,0.5)] backdrop-blur-xl sm:px-10 sm:py-8">
               {/* spotlight that follows the cursor inside the card */}
               <span
                 aria-hidden="true"
@@ -443,49 +456,65 @@ export default function Referral() {
               />
 
               {/* Header */}
-              <header className="relative mb-7 text-center">
-                <span
-                  aria-hidden="true"
-                  className="amb relative mb-3 inline-block text-3xl text-amber-300"
-                  style={{ animation: "emblem 6s ease-in-out infinite" }}
-                >
-                  ✦
+              <header className="relative mb-6 text-center">
+                <div className="relative mx-auto mb-3 flex h-14 w-14 items-center justify-center" aria-hidden="true">
                   <span
-                    className="amb absolute inset-0 text-amber-300 blur-[6px]"
+                    className="amb absolute inset-0 rounded-full border border-amber-300/25"
                     style={{ animation: "emblem-glow 6s ease-in-out infinite" }}
+                  />
+                  <span
+                    className="amb absolute inset-2 rounded-full bg-amber-300/10 blur-md"
+                    style={{ animation: "emblem-glow 6s ease-in-out infinite" }}
+                  />
+                  <span
+                    className="amb relative text-3xl leading-none text-amber-300"
+                    style={{ animation: "emblem 6s ease-in-out infinite", textShadow: "0 0 18px rgba(241,214,157,.65)" }}
                   >
                     ✦
                   </span>
-                </span>
+                </div>
 
                 <p className="text-[10px] tracking-[5px] text-amber-200" style={rise(0.25)}>
                   LEMORA VANAM
                 </p>
 
-                <h1 className="mt-4 font-['Cinzel',serif] text-3xl font-bold text-[#f5e7c8] sm:text-4xl fx-text-hero" style={{ perspective: 600 }}>
+                <h1 className="mt-3 font-['Cinzel',serif] text-3xl font-bold leading-tight text-[#f5e7c8] sm:text-4xl fx-text-hero" style={{ perspective: 600 }}>
                   <span className="sr-only">Verify Your Code</span>
                   <span aria-hidden="true">
                     <AnimatedTitle text="Verify Your Code" />
                   </span>
                 </h1>
 
-                <p className="mt-3 text-xs leading-6 text-stone-300" style={rise(0.8)}>
+                <p className="mx-auto mt-3 text-xs leading-6 text-stone-300" style={rise(0.8)}>
                   Enter your referral code to continue and earn rewards!
                 </p>
 
-                <div className="mt-6 flex items-center justify-center gap-4 text-amber-300" aria-hidden="true">
-                  <span className="h-px w-16 origin-right bg-amber-300/50" style={{ animation: "grow .8s ease .6s backwards" }} />
+                <div className="mt-5 flex items-center justify-center gap-4 text-amber-300" aria-hidden="true">
+                  <span className="h-px w-16 origin-right bg-gradient-to-r from-transparent to-amber-300/60" style={{ animation: "grow .8s ease .6s backwards" }} />
                   <span style={{ animation: "pop .6s ease .8s backwards" }}>✧</span>
-                  <span className="h-px w-16 origin-left bg-amber-300/50" style={{ animation: "grow .8s ease .6s backwards" }} />
+                  <span className="h-px w-16 origin-left bg-gradient-to-l from-transparent to-amber-300/60" style={{ animation: "grow .8s ease .6s backwards" }} />
                 </div>
               </header>
 
               {/* Referral code (typed manually) */}
               <div className="relative" style={rise(0.9)}>
-                <label htmlFor="referral-code" className="mb-2 block text-xs tracking-wider text-amber-100">
-                  Enter Referral Code
-                </label>
-                <div className="border border-amber-200/30 bg-white/[0.06] px-4 py-3 transition-all duration-300 focus-within:border-amber-300 hover:border-amber-300/70 hover:shadow-[0_10px_30px_rgba(223,183,109,0.15)]">
+                <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                  <label htmlFor="referral-code" className="text-xs tracking-wider text-amber-100">
+                    Enter Referral Code
+                  </label>
+                  <span id="referral-code-hint" className="text-[10px] tracking-[1px] text-stone-500">
+                    4–20 characters
+                  </span>
+                </div>
+                <div className={`relative flex items-center gap-2.5 rounded-xl border bg-white/[0.06] px-3.5 py-2 transition-all duration-300 focus-within:border-amber-300 focus-within:shadow-[0_0_0_3px_rgba(251,191,36,0.14)] hover:border-amber-300/70 hover:shadow-[0_10px_30px_rgba(223,183,109,0.15)] ${
+                  notice && !notice.error
+                    ? "border-emerald-400/60 shadow-[0_0_0_3px_rgba(52,211,153,0.12)]"
+                    : "border-amber-200/30"
+                }`}>
+                  <svg className="h-5 w-5 shrink-0 text-amber-300/80" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                    <path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6Z" strokeLinejoin="round" />
+                    <path d="M14 5v14" strokeDasharray="2 3" />
+                  </svg>
                   <input
                     ref={inputRef}
                     id="referral-code"
@@ -503,17 +532,40 @@ export default function Referral() {
                     autoComplete="off"
                     autoCapitalize="characters"
                     spellCheck={false}
-                    className="w-full bg-transparent font-['Cinzel',serif] text-xl font-bold tracking-[3px] text-amber-200 outline-none placeholder:text-sm placeholder:font-normal placeholder:tracking-[3px] placeholder:text-stone-500 sm:text-2xl"
+                    aria-describedby="referral-code-hint"
+                    aria-invalid={notice?.error ? true : undefined}
+                    className="min-w-0 w-full bg-transparent font-['Cinzel',serif] text-lg font-bold tracking-[2px] text-amber-200 outline-none placeholder:text-sm placeholder:font-normal placeholder:tracking-[2px] placeholder:text-stone-500 sm:text-2xl sm:tracking-[3px] sm:placeholder:tracking-[3px]"
                   />
+                  {code && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCode("");
+                        setNotice(null);
+                        inputRef.current?.focus();
+                      }}
+                      aria-label="Clear referral code"
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-amber-200/25 text-amber-200/80 transition hover:border-amber-300 hover:bg-amber-300/10 hover:text-amber-100 ${FOCUS}`}
+                    >
+                      <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                        <path d="M6 6l12 12M18 6L6 18" />
+                      </svg>
+                    </button>
+                  )}
                 </div>
               </div>
 
               {/* How it works */}
-              <div className="relative mt-7">
-                <h2 className="mb-3 text-xs tracking-[3px] text-amber-300 fx-text-shadow" style={rise(1)}>
+              <div className="relative mt-6">
+                <h2 className="mb-3 text-center text-[10px] tracking-[4px] text-amber-300 fx-text-shadow" style={rise(1)}>
                   HOW IT WORKS
                 </h2>
-                <ol className="space-y-2.5">
+                <ol className="relative space-y-2">
+                  <span
+                    aria-hidden="true"
+                    className="amb pointer-events-none absolute bottom-5 left-[27px] top-5 w-px origin-top bg-gradient-to-b from-amber-300/60 via-amber-300/20 to-transparent"
+                    style={{ animation: "lineDown .9s ease 1.1s backwards" }}
+                  />
                   {STEPS.map((text, i) => {
                     const delay = 1.1 + i * 0.12;
                     return (
@@ -525,7 +577,7 @@ export default function Referral() {
                         >
                           {i + 1}
                         </span>
-                        {text}
+                        <span className="min-w-0">{text}</span>
                       </li>
                     );
                   })}
@@ -533,15 +585,29 @@ export default function Referral() {
               </div>
 
               {/* Messages (verify result) */}
-              <div aria-live="polite" className="relative mt-4 min-h-[1.25rem]">
+              <div aria-live="polite" className="relative mt-3 flex min-h-[1.75rem] items-center justify-center">
                 {notice && (
                   <p
                     key={notice.text}
                     role={notice.error ? "alert" : "status"}
-                    className={`text-center text-xs leading-6 ${notice.error ? "text-red-300" : "text-green-300"}`}
+                    className={`flex max-w-full items-center gap-2 rounded-full border px-3.5 py-1.5 text-center text-[11px] leading-5 ${
+                      notice.error
+                        ? "border-red-400/35 bg-red-500/10 text-red-200"
+                        : "border-emerald-400/40 bg-emerald-400/10 text-emerald-200"
+                    }`}
                     style={{ animation: "pop .5s ease backwards" }}
                   >
-                    {notice.text}
+                    {notice.error ? (
+                      <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 8v5M12 16.5v.01" />
+                      </svg>
+                    ) : (
+                      <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M5 12.5l4.5 4.5L19 7.5" />
+                      </svg>
+                    )}
+                    <span>{notice.text}</span>
                   </p>
                 )}
               </div>
@@ -561,7 +627,7 @@ export default function Referral() {
                     onPointerDown={onButtonDown}
                     disabled={status !== "idle"}
                     aria-busy={status === "loading"}
-                    className={`group relative flex h-[52px] w-full items-center justify-center gap-4 overflow-hidden border border-amber-100/70 bg-gradient-to-r from-[#e8b84a] via-[#ffe29a] to-[#d99a2b] text-xs font-bold tracking-[2px] text-[#1a1305] shadow-[0_4px_18px_rgba(232,184,74,0.35)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_30px_rgba(255,200,90,0.55)] active:translate-y-0 active:scale-[0.98] disabled:cursor-wait ${FOCUS}`}
+                    className={`group relative flex h-[52px] w-full items-center justify-center gap-4 overflow-hidden rounded-xl border border-amber-100/70 bg-gradient-to-r from-[#e8b84a] via-[#ffe29a] to-[#d99a2b] text-xs font-bold tracking-[2px] text-[#1a1305] shadow-[0_4px_18px_rgba(232,184,74,0.35)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_30px_rgba(255,200,90,0.55)] active:translate-y-0 active:scale-[0.98] disabled:cursor-wait ${FOCUS}`}
                   >
                     <span
                       aria-hidden="true"
@@ -597,7 +663,15 @@ export default function Referral() {
                       </svg>
                     )}
                     {status === "idle" ? (
-                      <span className="relative">VERIFY &amp; CONTINUE</span>
+                      <span className="relative flex items-center gap-2">
+                        VERIFY &amp; CONTINUE
+                        <svg
+                          className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1"
+                          viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+                        >
+                          <path d="M5 12h13M13 6l6 6-6 6" />
+                        </svg>
+                      </span>
                     ) : (
                       <span className="sr-only">{status === "loading" ? "Verifying" : "Verified"}</span>
                     )}
@@ -606,7 +680,7 @@ export default function Referral() {
               </div>
 
               {/* Back link */}
-              <div className="relative mt-7 text-center text-xs" style={rise(1.6)}>
+              <div className="relative mt-6 text-center text-xs" style={rise(1.6)}>
                 <button
                   type="button"
                   onClick={() => navigate(BACK_PAGE)}
@@ -616,7 +690,7 @@ export default function Referral() {
                 </button>
               </div>
 
-              <footer className="relative mt-8 flex items-center justify-center gap-3 text-[9px] tracking-[2px] text-amber-100/70" style={rise(1.7)}>
+              <footer className="relative mt-6 flex items-center justify-center gap-3 border-t border-amber-200/10 pt-4 text-[9px] tracking-[2px] text-amber-100/70" style={rise(1.7)}>
                 <span className="text-amber-300" aria-hidden="true">✧</span>
                 YOUR JOURNEY BEGINS HERE
                 <span className="text-amber-300" aria-hidden="true">✧</span>

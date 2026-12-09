@@ -252,7 +252,7 @@ function QuestionCard({ index, question, answered, invalid, delay, children }) {
         ref={ref}
         onPointerMove={onMove}
         aria-labelledby={`q-${index}`}
-        className={`group/q relative overflow-hidden border bg-[#0c201c]/85 p-5 backdrop-blur-sm transition-all duration-500 ${
+        className={`group/q relative overflow-hidden border bg-[#0c201c]/40 p-5 backdrop-blur-lg transition-all duration-500 ${
           invalid
             ? "border-red-400/70"
             : answered

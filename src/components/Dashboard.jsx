@@ -604,7 +604,7 @@ export default function Dashboard() {
   return (
     <main
       ref={mainRef}
-      className={`fx relative isolate h-screen min-h-[640px] w-full max-w-full overflow-hidden bg-black transition-opacity duration-500 ease-in ${
+      className={`fx relative isolate min-h-screen w-full max-w-full bg-black transition-opacity duration-500 ease-in lg:h-screen lg:min-h-[640px] lg:overflow-hidden ${
         leaving
           ? "pointer-events-none opacity-0"
           : "opacity-100"
@@ -617,7 +617,7 @@ export default function Dashboard() {
       <div
         ref={bgRef}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-20 overflow-hidden will-change-transform scale-[1.1]"
+        className="pointer-events-none fixed inset-0 -z-20 overflow-hidden will-change-transform scale-[1.1] lg:absolute"
       >
         <div className="amb h-full w-full animate-bg-zoom will-change-transform">
           <img
@@ -701,13 +701,13 @@ export default function Dashboard() {
           MAIN GRID
       ========================================== */}
 
-      <div className="grid h-full w-full min-w-0 grid-cols-1 overflow-x-hidden overflow-y-auto lg:grid-cols-[1.1fr_1fr]">
+      <div className="grid w-full min-w-0 grid-cols-1 overflow-x-clip lg:h-full lg:overflow-y-auto lg:grid-cols-[1.1fr_1fr]">
 
         {/* ========================================
             LEFT SECTION
         ======================================== */}
 
-        <section className="flex min-w-0 flex-col justify-center px-8 py-10 lg:px-14 xl:px-24">
+        <section className="flex min-w-0 flex-col justify-start px-8 py-10 lg:justify-center lg:px-14 xl:px-24">
 
           {/* EMBLEM */}
 
@@ -810,7 +810,7 @@ export default function Dashboard() {
 
         <section
           ref={panelRef}
-          className="group/card relative flex min-w-0 flex-col justify-center overflow-hidden bg-[#0c201c]/80 px-8 py-10 shadow-[-25px_0_80px_rgba(0,0,0,0.5)] backdrop-blur-[2px] lg:px-12 xl:px-16"
+          className="group/card relative flex min-w-0 flex-col justify-start overflow-clip bg-[#0c201c]/35 px-8 py-10 shadow-[-25px_0_80px_rgba(0,0,0,0.5)] backdrop-blur-xl lg:justify-center lg:overflow-clip lg:px-12 xl:px-16"
           style={{
             animation:
               status === "done"
@@ -1191,7 +1191,7 @@ export default function Dashboard() {
             id="dashboard-profile-menu"
             role="dialog"
             aria-label="Profile details"
-            className="mt-2 max-h-[calc(100vh-7rem)] w-[min(20rem,calc(100vw-2rem))] animate-rise overflow-y-auto border border-amber-200/30 bg-[#0b1f1b]/95 shadow-[0_20px_60px_rgba(0,0,0,0.65)] backdrop-blur-md"
+            className="absolute right-0 top-full z-50 mt-2 max-h-[calc(100vh-7rem)] w-[min(20rem,calc(100vw-2.5rem))] origin-top-right animate-rise overflow-y-auto border border-amber-200/30 bg-[#0b1f1b]/95 shadow-[0_20px_60px_rgba(0,0,0,0.65)] backdrop-blur-md"
           >
             {/* HEADER */}
 
