@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import background from "../assets/main.png";
 import second from "../assets/second.png";
-import logo from "../assets/Logo-mark.png";
+import logo from "../assets/Logo.png";
 
 /* ============================ Settings ============================ */
 
