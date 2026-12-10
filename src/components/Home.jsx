@@ -1,736 +1,663 @@
 import React, { useEffect, useRef, useState } from "react";
-import background from "../assets/main.png";
-import second from "../assets/second.png";
-import logo from "../assets/Logo.png";
+import Lenis from "lenis"; // npm i lenis
+import { motion, useScroll, useTransform, useMotionValue, useSpring, MotionConfig } from "motion/react"; // npm i motion
+import background from "../assets/main.png"; // unchanged
+import second from "../assets/second.png";   // unchanged
+import logo from "../assets/Logo-mark.png";
 
 /* ============================ Settings ============================ */
+const NEXT_PAGE = "/user";
+const ZOOM_MIN = 1, ZOOM_MAX = 1.12, ZOOM_TIME = "14s"; // auto zoom (same as before)
+const BASE_SCALE = 1.05, ZOOM_RANGE = 0.05, PAN = 1.5, SMOOTH = 0.08; // cursor zoom (same as before)
 
-const DURATION = "1.62s";   // intro length (once). Bigger = slower
-const LOGO_DURATION = "2.6s"; // logo zoom-in / zoom-out (slow, but no mid-animation pause)
-const NEXT_PAGE = "/user";  // page opened by the button
-const SIDE = "left";        // screen 2 content side: "left" | "right"
-const REVEAL_GAP = 0.18;    // seconds between each text block
+const STATEMENT =
+  "Good nutrition is an essential part of everyday wellness. Every person has different needs, so we make nutrition accessible and convenient for every stage of life.";
 
-// Auto zoom (works without a cursor)
-const ZOOM_MIN = 1;
-const ZOOM_MAX = 1.12;
-const ZOOM_TIME = "14s";    // one direction. Bigger = slower
+const STAGES = [
+  ["01 / Growing children", "Strong beginnings.", "Thoughtfully developed nutrition for growing bodies and curious minds."],
+  ["02 / Active adults", "Energy for every day.", "Support for busy routines and the pace of modern life."],
+  ["03 / Senior citizens", "Wellness, unhurried.", "Gentle, dependable daily nutrition for the years that matter most."],
+  ["04 / Whole family", "One table, every age.", "A trusted name in everyday nutrition for every generation."],
+];
 
-// Cursor zoom + pan (runs on top of the auto zoom)
-const BASE_SCALE = 1.05;    // keep >= 1 + 2 * PAN / 100 so edges never show
-const ZOOM_RANGE = 0.05;    // extra zoom when the cursor is at the center
-const PAN = 1.5;            // max pan in %
-const SMOOTH = 0.08;        // 0.04 = very smooth/slow, 0.2 = fast
+const LIST = [
+  ["01", "Our mission: better nutritional habits"],
+  ["02", "Our vision: a trusted name in everyday nutrition"],
+  ["03", "Nutrition for every life stage"],
+  ["04", "Simple, accessible and convenient for families"],
+];
 
-// Custom cursor
-const RING_SMOOTH = 0.18;   // 0.1 = lazy ring, 0.4 = snappy ring
-const TRAIL_GAP = 30;       // px of mouse movement between sparkles
-const MAX_SPARKLES = 24;    // cap on sparkles alive at once
-
-/* ============================== Styles ============================= */
+/* ===================== Hero motion (motion/react) ===================== */
+const EASE = [0.2, 0.8, 0.2, 1];
+const heroContainer = { hidden: {}, show: { transition: { delayChildren: 0.5, staggerChildren: 0.18 } } };
+const lineVariant = { hidden: {}, show: { transition: { staggerChildren: 0.06 } } };
+const letterVariant = {
+  hidden: { y: "110%", rotateX: -90, opacity: 0 },
+  show: { y: 0, rotateX: 0, opacity: 1, transition: { duration: 1, ease: EASE } },
+};
+const Letters = ({ text, className = "" }) =>
+  text.split("").map((ch, i) => (
+    <motion.span
+      key={i} variants={letterVariant}
+      whileHover={{ y: -10, scale: 1.06, transition: { type: "spring", stiffness: 300, damping: 14 } }}
+      className={`inline-block ${className}`} style={{ transformOrigin: "50% 100%" }}
+    >
+      {ch}
+    </motion.span>
+  ));
 
 const css = `
-@media (prefers-reduced-motion: no-preference) {
-  html { scroll-behavior: smooth; }
-}
-
-/* Screen 1: every intro animation plays ONCE and holds its final frame */
-.lv * { animation-duration: var(--d); animation-iteration-count: 1;
-        animation-timing-function: linear; animation-fill-mode: both; }
-
-@keyframes lv-shade  { 0%,20% { opacity: 0 } 60%,100% { opacity: 1 } }
-@keyframes lv-ring   { 0%,8%   { stroke-dashoffset: 100; opacity: 0 }
-                       12%     { opacity: 1 }
-                       38%     { stroke-dashoffset: 0; opacity: 1 }
-                       52%     { opacity: .7 }
-                       68%,100%{ stroke-dashoffset: -40; opacity: 0 } }
-/* Logo starts big behind the title, then slowly settles into its original size */
-@keyframes lv-emblem { 0%     { opacity: 0; transform: scale(2.8) }
-                       25%    { opacity: 1; transform: scale(2.6) }
-                       100%   { opacity: 1; transform: none } }
-@keyframes lv-title  { 0%,30%  { opacity: 0; transform: scale(.94); filter: blur(4px) }
-                       58%,100%{ opacity: 1; transform: none; filter: blur(0) } }
-@keyframes lv-line   { 0%,36%  { opacity: 0; transform: scaleX(0) }
-                       54%,100%{ opacity: 1; transform: scaleX(1) } }
-@keyframes lv-tag    { 0%,52%  { opacity: 0; transform: translateY(40%) }
-                       68%,100%{ opacity: 1; transform: none } }
-@keyframes lv-frame  { 0%,16%  { opacity: 0; clip-path: inset(10% 9% 10% 9%); transform: scale(1.06) }
-                       54%,100%{ opacity: 1; clip-path: inset(0 0 0 0); transform: none } }
-@keyframes lv-sheen  { 0%,60% { opacity: 0 } 78%,100% { opacity: .7 } }
-
-/* Ambient motion that starts after the intro (applied inline, because
-   ".lv *" forces one iteration on everything inside screen 1) */
-@keyframes bg-zoom   { from { transform: scale(${ZOOM_MIN}) } to { transform: scale(${ZOOM_MAX}) } }
-@keyframes lv-float  { 0%,100% { transform: translateY(0) rotate(0deg) }
-                       50%     { transform: translateY(-3%) rotate(1.2deg) } }
-@keyframes lv-flip   { 0%,60%  { transform: perspective(700px) rotateY(0deg) }
-                       82%     { transform: perspective(700px) rotateY(180deg) }
-                       100%    { transform: perspective(700px) rotateY(360deg) } }
-@keyframes lv-glow   { 0%,100% { opacity: .35; transform: scale(.96) }
-                       50%     { opacity: .8;  transform: scale(1.04) } }
-@keyframes cue-bob   { 0%,100% { transform: translateY(0) }
-                       50%     { transform: translateY(4px) } }
-
-.bgz { will-change: transform; }
-
-/* Screen 2: play once (starts when the section scrolls into view) */
-@keyframes fx-mist     { 0% { opacity: 0; transform: translateX(-15%) }
-                         30% { opacity: 1 }
-                         100% { opacity: .7; transform: translateX(15%) } }
-@keyframes fx-ripple   { 0% { opacity: 0; transform: scale(.3) } 40% { opacity: .7 }
-                         100% { opacity: 0; transform: scale(1.8) } }
-@keyframes fx-particle { 0% { opacity: 0; transform: translateY(0) } 20%,80% { opacity: 1 }
-                         100% { opacity: 0; transform: translateY(-100vh) } }
-@keyframes fx-sun      { from { opacity: 0 } to { opacity: .7 } }
-.fx { will-change: transform, opacity; }
-
-/* Screen 2 text: slide in from the side */
-@keyframes tx-left  { from { opacity: 0; transform: translateX(-90px); filter: blur(6px) }
-                      to   { opacity: 1; transform: none; filter: blur(0) } }
-@keyframes tx-right { from { opacity: 0; transform: translateX(90px);  filter: blur(6px) }
-                      to   { opacity: 1; transform: none; filter: blur(0) } }
-@keyframes tx-shine { from { background-position: 0% 50% } to { background-position: 200% 50% } }
-.rv { will-change: transform, opacity; }
-.shine { background-size: 200% auto; animation: tx-shine 4s linear infinite; }
-
-/* Looping animations pause while their section is off screen */
-[data-paused="true"] .bgz,
-[data-paused="true"] .ambient,
-[data-paused="true"] .shine { animation-play-state: paused !important; }
-
-/* Keyboard focus */
-.gold-focus:focus-visible { outline: 2px solid #f2c66d; outline-offset: 4px; border-radius: 9999px; }
-
+@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Cormorant+Garamond:ital,wght@1,500;1,600&display=swap");
+html.lenis, html.lenis body { height: auto }
+.lenis.lenis-smooth { scroll-behavior: auto !important }
+.lenis.lenis-stopped { overflow: hidden }
+@keyframes lv-in   { from { opacity:0; transform: translateY(40px); filter: blur(6px) } to { opacity:1; transform:none; filter:blur(0) } }
+@keyframes bg-zoom { from { transform: scale(${ZOOM_MIN}) } to { transform: scale(${ZOOM_MAX}) } }
+@keyframes mq      { to { transform: translateX(-50%) } }
+@keyframes cue     { 0% { transform: scaleY(0) } 50%,100% { transform: scaleY(1) } 100% { opacity: 0 } }
+.in   { animation: lv-in 1.2s cubic-bezier(.2,.8,.2,1) both }
+.bgz  { animation: bg-zoom ${ZOOM_TIME} ease-in-out infinite alternate; will-change: transform }
+.mq   { animation: mq 40s linear infinite }
+.cue  { transform-origin: top; animation: cue 2s ease-in-out infinite }
+.outline { -webkit-text-stroke: 1px #f2c66d; color: transparent }
+.word { opacity: .15; transition: opacity .3s }
+.word.on { opacity: 1 }
+.step { opacity: 0; filter: blur(6px); transform: translateX(-28px); transition: opacity 1.2s cubic-bezier(.2,.8,.2,1), transform 1.2s cubic-bezier(.2,.8,.2,1), filter 1.2s ease }
+.step.on { opacity: 1; filter: none; transform: none }
+.step .dot { transition: background .8s, box-shadow .8s }
+.step.on .dot { background: #f2c66d; box-shadow: 0 0 14px 3px rgba(242,198,109,.6) }
+.step .dot { position: absolute }
+.step.on .dot::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; border: 1px solid #f2c66d; animation: ping 2.4s ease-out infinite }
+@keyframes ping { from { transform: scale(.6); opacity: .9 } to { transform: scale(1.9); opacity: 0 } }
+@keyframes rise { 0% { transform: translateY(0); opacity: 0 } 15%,80% { opacity: .9 } 100% { transform: translateY(-100vh); opacity: 0 } }
+.rise { opacity: 0; animation: rise linear infinite }
+@keyframes spin { to { transform: rotate(360deg) } }
+@keyframes beam { from { opacity: .2 } to { opacity: 1 } }
+.spin { animation: spin 26s linear infinite; will-change: transform }
+.beam { animation: beam 6s ease-in-out infinite alternate; will-change: opacity }
+.paused .bgz, .paused .rise, .paused .cue, .paused .spin, .paused .beam { animation-play-state: paused }
+html.rv-ready [data-rv] { opacity: 0; transition: opacity 1.1s cubic-bezier(.2,.8,.2,1), transform 1.1s cubic-bezier(.2,.8,.2,1), filter 1.1s ease, clip-path 1.2s cubic-bezier(.2,.8,.2,1); transition-delay: calc(var(--i,0) * .12s) }
+html.rv-ready [data-rv="up"]    { transform: perspective(900px) rotateX(-70deg); transform-origin: 50% 0; filter: blur(6px) }
+html.rv-ready [data-rv="left"]  { transform: translateX(-90px); filter: blur(4px) }
+html.rv-ready [data-rv="right"] { transform: translateX(90px);  filter: blur(4px) }
+html.rv-ready [data-rv="mask"]  { opacity: 1; clip-path: inset(0 100% 0 0) }
+html.rv-ready [data-rv="zoom"]  { opacity: 1; clip-path: circle(0% at 50% 50%) }
+html.rv-ready [data-rv].on      { opacity: 1; transform: none; filter: none }
+html.rv-ready [data-rv="mask"].on { clip-path: inset(-20% -20% -20% -20%) }
+html.rv-ready [data-rv="zoom"].on { clip-path: circle(150% at 50% 50%) }
+/* pinned life stages */
+.stg { position: absolute; left: 0; top: 0; width: 100%; opacity: 0; transform: translateY(60px) rotateX(-25deg); transform-origin: top; filter: blur(8px); pointer-events: none; transition: opacity 1s cubic-bezier(.2,.8,.2,1), transform 1s cubic-bezier(.2,.8,.2,1), filter 1s ease }
+.stg.on { opacity: 1; transform: none; filter: none; pointer-events: auto }
+.stg.past { transform: translateY(-60px) rotateX(25deg) }
+.node { transition: background .6s, border-color .6s, box-shadow .6s }
+.node.on { background: #f2c66d; border-color: #f2c66d; box-shadow: 0 0 14px 3px rgba(242,198,109,.6) }
+.tab { opacity: .35; transition: opacity .6s, color .6s }
+.tab.on { opacity: 1; color: #f2c66d }
+.gold-focus:focus-visible { outline: 2px solid #f2c66d; outline-offset: 4px; border-radius: 9999px }
 @media (prefers-reduced-motion: reduce) {
-  .fx { display: none !important; }
-  .bgz, .ambient, .shine { animation: none !important; }
-  .lv * { animation-duration: 1ms !important; animation-delay: 0s !important; }
-  .rv { animation: none !important; opacity: 1 !important; transform: none !important; filter: none !important; }
+  .in, .bgz, .mq, .cue, .spin, .beam { animation: none !important }
+  .word { opacity: 1 }
+  .step { opacity: 1; filter: none; transform: none; transition: none }
+  html.rv-ready [data-rv] { opacity: 1 !important; transform: none !important; filter: none !important; clip-path: none !important; transition: none !important }
+  .rise, .step.on .dot::after { display: none }
+  .stg, .tab, .node { transition: none }
 }
 `;
 
-// Inline so these beat the ".lv *" rule (which forces 1 iteration)
-const BG_ANIM = { animation: `bg-zoom ${ZOOM_TIME} ease-in-out infinite alternate` };
-const AMBIENT_AFTER_INTRO = `calc(${DURATION} + 0.4s)`;
-const FLOAT_ANIM = { animation: `lv-float 7s ease-in-out calc(${LOGO_DURATION} + 0.15s) infinite` };
-const FLIP_ANIM = { animation: `lv-flip 5s ease-in-out calc(${LOGO_DURATION} + 1.5s) infinite both` };
-const GLOW_ANIM = { animation: `lv-glow 5s ease-in-out ${AMBIENT_AFTER_INTRO} infinite both` };
-const CUE_ANIM = { animation: `cue-bob 1.8s ease-in-out ${AMBIENT_AFTER_INTRO} infinite` };
-
-// Stable style objects (so React never resets the transform the hook writes)
-const LAYER_STYLE = { transform: `scale(${BASE_SCALE})` };
-
-const GOLD_TEXT =
-  "bg-gradient-to-b from-[#fff3c4] via-[#e9b95a] to-[#a86f1f] bg-clip-text text-transparent";
-const LABEL = "mt-10 text-sm tracking-[0.35em] text-[#f2c66d]";
-const BODY = "mt-4 font-['Cormorant_Garamond',serif] text-xl italic text-[#fff1cf]";
-
-/* ============================ Static data ========================== */
-
-const MIST = [
-  { top: "top-[30%]", dur: 12, delay: 0 },
-  { top: "top-[50%]", dur: 16, delay: 1 },
-  { top: "top-[68%]", dur: 20, delay: 2 },
-];
-// Extra items are hidden on small screens to keep phones smooth
-const RIPPLES = Array.from({ length: 10 }, (_, i) => ({
-  left: (i * 17) % 100,
-  top: (i * 23) % 90,
-  delay: i * 0.4,
-  extra: i >= 5,
-}));
-const PARTICLES = Array.from({ length: 24 }, (_, i) => ({
-  left: (i * 37) % 100,
-  dur: 8 + (i % 7),
-  delay: (i % 10) * 0.6,
-  extra: i >= 12,
-}));
-
 /* ============================== Hooks ============================== */
+const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const finePointer = () => !reduced() && !matchMedia("(pointer: coarse)").matches;
 
-const prefersReducedMotion = () =>
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-// Cursor-follow zoom + pan. Writes straight to the DOM (no re-renders) and
-// the animation loop stops itself once the movement settles.
+// Same cursor zoom + pan as before (writes straight to the DOM)
 function useCursorZoom() {
-  const sectionRef = useRef(null);
-  const layerRef = useRef(null);
-
+  const sectionRef = useRef(null), layerRef = useRef(null);
   useEffect(() => {
-    const section = sectionRef.current;
-    const layer = layerRef.current;
-    if (!section || !layer) return;
-    if (prefersReducedMotion() || window.matchMedia("(pointer: coarse)").matches) return;
-
-    let tx = 0, ty = 0, ts = BASE_SCALE; // target
-    let x = 0, y = 0, s = BASE_SCALE;    // current
-    let raf = 0;
-    let rect = null;                     // cached, so moving never forces layout
-
+    const section = sectionRef.current, layer = layerRef.current;
+    if (!section || !layer || reduced() || matchMedia("(pointer: coarse)").matches) return;
+    let tx = 0, ty = 0, ts = BASE_SCALE, x = 0, y = 0, s = BASE_SCALE, raf = 0, rect = null;
     const tick = () => {
-      x += (tx - x) * SMOOTH;
-      y += (ty - y) * SMOOTH;
-      s += (ts - s) * SMOOTH;
+      x += (tx - x) * SMOOTH; y += (ty - y) * SMOOTH; s += (ts - s) * SMOOTH;
       layer.style.transform = `translate3d(${x}%, ${y}%, 0) scale(${s})`;
-      const settled =
-        Math.abs(tx - x) < 0.001 && Math.abs(ty - y) < 0.001 && Math.abs(ts - s) < 0.0001;
-      raf = settled ? 0 : requestAnimationFrame(tick);
+      const done = Math.abs(tx - x) < 0.001 && Math.abs(ty - y) < 0.001 && Math.abs(ts - s) < 0.0001;
+      raf = done ? 0 : requestAnimationFrame(tick);
     };
-    const start = () => { if (!raf) raf = requestAnimationFrame(tick); };
-    const invalidate = () => { rect = null; };
-
-    const onMove = (e) => {
+    const go = () => { if (!raf) raf = requestAnimationFrame(tick); };
+    const inv = () => { rect = null; };
+    const move = (e) => {
       rect ||= section.getBoundingClientRect();
-      const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;  // -1 .. 1
-      const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;  // -1 .. 1
-      const d = Math.min(1, Math.hypot(nx, ny));                    // 0 center, 1 edge
-      tx = -nx * PAN;
-      ty = -ny * PAN;
-      ts = BASE_SCALE + ZOOM_RANGE * (1 - d); // center = zoom in, edge = zoom out
-      start();
+      const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+      const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+      tx = -nx * PAN; ty = -ny * PAN;
+      ts = BASE_SCALE + ZOOM_RANGE * (1 - Math.min(1, Math.hypot(nx, ny)));
+      go();
     };
-    const onLeave = () => {
-      tx = 0; ty = 0; ts = BASE_SCALE;
-      start();
-    };
-
-    section.addEventListener("mousemove", onMove, { passive: true });
-    section.addEventListener("mouseleave", onLeave);
-    window.addEventListener("scroll", invalidate, { passive: true });
-    window.addEventListener("resize", invalidate, { passive: true });
+    const leave = () => { tx = 0; ty = 0; ts = BASE_SCALE; go(); };
+    section.addEventListener("mousemove", move, { passive: true });
+    section.addEventListener("mouseleave", leave);
+    addEventListener("scroll", inv, { passive: true });
+    addEventListener("resize", inv, { passive: true });
     return () => {
-      section.removeEventListener("mousemove", onMove);
-      section.removeEventListener("mouseleave", onLeave);
-      window.removeEventListener("scroll", invalidate);
-      window.removeEventListener("resize", invalidate);
+      section.removeEventListener("mousemove", move);
+      section.removeEventListener("mouseleave", leave);
+      removeEventListener("scroll", inv); removeEventListener("resize", inv);
       cancelAnimationFrame(raf);
     };
   }, []);
-
   return [sectionRef, layerRef];
 }
 
-// Becomes true the first time the element is visible, then stays true.
-function useInView(ref, threshold = 0.25) {
-  const [inView, setInView] = useState(false);
+// Lenis smooth scroll + anchor jumps
+function useLenis() {
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (!("IntersectionObserver" in window)) {
-      setInView(true);
-      return;
-    }
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setInView(true);
-          io.disconnect();
-        }
-      },
-      { threshold }
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [ref, threshold]);
-  return inView;
+    if (reduced()) return;
+    const lenis = new Lenis({ lerp: 0.06, smoothWheel: true });
+    let raf = 0;
+    const loop = (t) => { lenis.raf(t); raf = requestAnimationFrame(loop); };
+    raf = requestAnimationFrame(loop);
+    const onClick = (e) => {
+      const a = e.target.closest?.('a[href^="#"]');
+      if (!a || a.getAttribute("href").length < 2) return;
+      e.preventDefault();
+      lenis.scrollTo(a.getAttribute("href"), { duration: 1.4 });
+    };
+    document.addEventListener("click", onClick);
+    return () => { cancelAnimationFrame(raf); document.removeEventListener("click", onClick); lenis.destroy(); };
+  }, []);
 }
 
-// Pauses looping animations while the section is off screen (DOM only, no re-render).
+// Elements with data-rv fade / slide / flip in once they reach the screen.
+// Uses scroll position (not IntersectionObserver), so clipped elements still show.
+function useReveal() {
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add("rv-ready");
+    let pending = [...document.querySelectorAll("[data-rv]")];
+    let ready = false;
+    const check = () => {
+      const vh = innerHeight;
+      pending = pending.filter((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.top < vh * 0.9 && r.bottom > 0) {
+          el.classList.add("on");
+          if (ready) dispatchEvent(new CustomEvent("lv-sfx", { detail: "whoosh" }));
+          return false;
+        }
+        return true;
+      });
+      if (!pending.length) stop(); // everything revealed: stop listening
+    };
+    let timer = 0;
+    const stop = () => {
+      clearInterval(timer);
+      removeEventListener("scroll", check);
+      removeEventListener("resize", check);
+    };
+    check();
+    ready = true;
+    addEventListener("scroll", check, { passive: true });
+    addEventListener("resize", check);
+    timer = setInterval(check, 400); // safety net
+    return () => { stop(); root.classList.remove("rv-ready"); };
+  }, []);
+}
+
+// Top progress bar + headings skew a little with scroll speed
+function useScrollFx(barRef) {
+  useEffect(() => {
+    const noMotion = reduced();
+    const els = [...document.querySelectorAll("[data-skew]")];
+    let last = scrollY, skew = 0, raf = 0;
+    const loop = () => {
+      // reads first, writes after (no layout thrash)
+      const y = scrollY;
+      const max = document.documentElement.scrollHeight - innerHeight;
+      const target = noMotion ? 0 : Math.max(-6, Math.min(6, (y - last) * 0.25));
+      skew += (target - skew) * 0.1;
+      last = y;
+      if (!noMotion) els.forEach((e) => { e.style.transform = `skewY(${skew.toFixed(2)}deg)`; });
+      if (barRef.current) barRef.current.style.transform = `scaleX(${max > 0 ? y / max : 0})`;
+      // keep looping only while there is still motion to settle
+      raf = Math.abs(skew) > 0.01 || target !== 0 ? requestAnimationFrame(loop) : 0;
+    };
+    const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
+    addEventListener("scroll", kick, { passive: true });
+    addEventListener("resize", kick, { passive: true });
+    kick();
+    return () => { removeEventListener("scroll", kick); removeEventListener("resize", kick); cancelAnimationFrame(raf); };
+  }, [barRef]);
+}
+
+// Sound effects (made with Web Audio, no files) + click burst + magnetic button
+function useSfx() {
+  const [muted, setMuted] = useState(false);
+  const mutedRef = useRef(false);
+  const playRef = useRef(() => {});
+
+  useEffect(() => {
+    let ctx = null;
+    const last = {};
+    const ac = () => {
+      if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; if (C) ctx = new C(); }
+      if (ctx && ctx.state === "suspended") ctx.resume();
+      return ctx;
+    };
+    const tone = (f, d = 0.12, type = "sine", v = 0.08, to = f, delay = 0) => {
+      const c = ac();
+      if (!c || mutedRef.current) return;
+      const t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f, t);
+      o.frequency.exponentialRampToValueAtTime(Math.max(30, to), t + d);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(v, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g).connect(c.destination);
+      o.start(t); o.stop(t + d + 0.02);
+    };
+    const whoosh = () => {
+      const c = ac();
+      if (!c || mutedRef.current) return;
+      const len = Math.floor(c.sampleRate * 0.4), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const src = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime;
+      src.buffer = buf; bp.type = "bandpass"; bp.Q.value = 1.2;
+      bp.frequency.setValueAtTime(400, t); bp.frequency.exponentialRampToValueAtTime(2400, t + 0.35);
+      g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+      src.connect(bp).connect(g).connect(c.destination);
+      src.start(t);
+    };
+    const play = (name) => {
+      const now = performance.now(), gap = name === "hover" ? 120 : name === "whoosh" ? 700 : 50;
+      if (now - (last[name] || 0) < gap) return;
+      last[name] = now;
+      if (name === "click") { tone(900, 0.07, "triangle", 0.09, 500); tone(450, 0.12, "sine", 0.06, 300, 0.03); }
+      else if (name === "hover") tone(1400, 0.035, "sine", 0.025);
+      else if (name === "whoosh") whoosh();
+      else if (name === "chime") { tone(660, 0.5, "sine", 0.06); tone(990, 0.6, "sine", 0.04, 990, 0.08); }
+    };
+    playRef.current = play;
+
+    // gold ring + petals where you click
+    const burst = (x, y) => {
+      if (reduced()) return;
+      const ring = document.createElement("span");
+      Object.assign(ring.style, { position: "fixed", left: x - 8 + "px", top: y - 8 + "px", width: "16px", height: "16px", borderRadius: "9999px", border: "1.5px solid #f2c66d", pointerEvents: "none", zIndex: "9998" });
+      document.body.appendChild(ring);
+      ring.animate([{ transform: "scale(.3)", opacity: 0.9 }, { transform: "scale(4.5)", opacity: 0 }], { duration: 650, easing: "cubic-bezier(.2,.8,.2,1)" }).onfinish = () => ring.remove();
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2, dist = 34 + Math.random() * 16, el = document.createElement("span");
+        Object.assign(el.style, { position: "fixed", left: x - 2 + "px", top: y - 5 + "px", width: "4px", height: "10px", borderRadius: "50% 50% 50% 50% / 70% 70% 30% 30%", background: "linear-gradient(#fff3c4,#c58a2c)", pointerEvents: "none", zIndex: "9998" });
+        document.body.appendChild(el);
+        const rot = (a * 180) / Math.PI + 90;
+        el.animate([{ transform: `rotate(${rot}deg) translate(0,0)`, opacity: 1 }, { transform: `translate(${Math.cos(a) * dist}px,${Math.sin(a) * dist}px) rotate(${rot}deg) scale(.3)`, opacity: 0 }], { duration: 560, easing: "cubic-bezier(.2,.8,.2,1)" }).onfinish = () => el.remove();
+      }
+    };
+
+    let lastEl = null;
+    const onDown = () => ac(); // browsers only allow sound after a first tap / click
+    const onClick = (e) => { play("click"); burst(e.clientX, e.clientY); };
+    const onOver = (e) => {
+      const el = e.target.closest?.("a, button");
+      if (el && el !== lastEl) play("hover");
+      lastEl = el || null;
+    };
+    const onSfx = (e) => play(e.detail);
+    document.addEventListener("pointerdown", onDown, { passive: true });
+    document.addEventListener("click", onClick);
+    document.addEventListener("pointerover", onOver, { passive: true });
+    addEventListener("lv-sfx", onSfx);
+
+    // magnetic pull on [data-magnet] buttons
+    const magnets = [...document.querySelectorAll("[data-magnet]")].map((el) => {
+      el.style.transition = "transform .25s ease-out, color .3s, background-color .3s";
+      const move = (e) => {
+        if (reduced()) return;
+        const r = el.getBoundingClientRect();
+        el.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * 0.2}px, ${(e.clientY - r.top - r.height / 2) * 0.3}px)`;
+      };
+      const out = () => { el.style.transform = ""; };
+      el.addEventListener("pointermove", move);
+      el.addEventListener("pointerleave", out);
+      return () => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerleave", out); };
+    });
+
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("click", onClick);
+      document.removeEventListener("pointerover", onOver);
+      removeEventListener("lv-sfx", onSfx);
+      magnets.forEach((off) => off());
+      ctx && ctx.close();
+    };
+  }, []);
+
+  const toggle = () => { mutedRef.current = !mutedRef.current; setMuted(mutedRef.current); };
+  return [muted, toggle];
+}
+
+// Word-by-word reveal + timeline (both driven by scroll)
+function useScrollLinked(textRef, stackRef) {
+  useEffect(() => {
+    const clamp = (v) => Math.min(1, Math.max(0, v));
+    const update = () => {
+      const vh = innerHeight;
+      const t = textRef.current;
+      if (t) {
+        const r = t.getBoundingClientRect();
+        const p = clamp((vh * 0.85 - r.top) / (vh * 0.6 + r.height * 0.5));
+        const words = t.children;
+        for (let i = 0; i < words.length; i++) words[i].classList.toggle("on", i / words.length < p * 1.05);
+      }
+      // pinned stages: the active stage swaps as you scroll
+      const st = stackRef.current;
+      if (st) {
+        const prog = clamp(-st.getBoundingClientRect().top / (st.offsetHeight - vh));
+        const idx = Math.min(STAGES.length - 1, Math.floor(prog * STAGES.length));
+        if (st.dataset.idx === undefined) st.dataset.idx = String(idx);
+        else if (st.dataset.idx !== String(idx)) { st.dataset.idx = String(idx); dispatchEvent(new CustomEvent("lv-sfx", { detail: "chime" })); }
+        st.querySelectorAll(".stg").forEach((el, i) => { el.classList.toggle("on", i === idx); el.classList.toggle("past", i < idx); });
+        st.querySelectorAll(".tab").forEach((el, i) => el.classList.toggle("on", i === idx));
+        const c = st.querySelector("[data-count]"); if (c) c.textContent = String(idx + 1).padStart(2, "0");
+        const bar = st.querySelector("[data-bar]"); if (bar) bar.style.transform = `scaleY(${prog})`;
+        st.querySelectorAll(".node").forEach((el, i) => el.classList.toggle("on", i <= idx));
+      }
+    };
+    update();
+    addEventListener("scroll", update, { passive: true });
+    addEventListener("resize", update);
+    return () => { removeEventListener("scroll", update); removeEventListener("resize", update); };
+  }, [textRef, stackRef]);
+}
+
+// Pauses the hero's infinite CSS animations while it is off screen
 function usePauseOffscreen(ref) {
   useEffect(() => {
     const el = ref.current;
     if (!el || !("IntersectionObserver" in window)) return;
-    const io = new IntersectionObserver(([entry]) => {
-      el.dataset.paused = String(!entry.isIntersecting);
-    });
+    const io = new IntersectionObserver(([e]) => el.classList.toggle("paused", !e.isIntersecting));
     io.observe(el);
     return () => io.disconnect();
   }, [ref]);
 }
 
-/* ============================== Cursor ============================= */
-
-/* Custom cursor: gold dot + trailing ring.
-   - ring grows and shows a label over links / buttons (data-cursor="LABEL")
-   - ring shrinks when pressed, and a petal burst plays on click
-   - gold sparkles trail behind the mouse
-   Only active on mouse / trackpad devices. Updated directly in the DOM,
-   so React never re-renders while the mouse moves. */
-export function Cursor() {
-  const dotRef = useRef(null);
-  const ringRef = useRef(null);
-  const labelRef = useRef(null);
-  const [enabled, setEnabled] = useState(false);
-
-  useEffect(() => {
-    setEnabled(window.matchMedia("(hover: hover) and (pointer: fine)").matches);
-  }, []);
-
-  useEffect(() => {
-    if (!enabled) return;
-    const dot = dotRef.current, ring = ringRef.current, label = labelRef.current;
-    if (!dot || !ring || !label) return;
-
-    const reduced = prefersReducedMotion();
-    const html = document.documentElement;
-    html.classList.add("cur-on");
-
-    const p = { x: 0, y: 0 };  // pointer
-    const r = { x: 0, y: 0 };  // ring (smoothed)
-    let seen = false, raf = 0, lastX = 0, lastY = 0, alive = 0, lastTarget = null;
-    const both = [dot, ring];
-    const setClass = (name, on) => both.forEach((el) => el.classList.toggle(name, on));
-
-    const tick = () => {
-      r.x += (p.x - r.x) * (reduced ? 1 : RING_SMOOTH);
-      r.y += (p.y - r.y) * (reduced ? 1 : RING_SMOOTH);
-      ring.style.transform = `translate3d(${r.x.toFixed(1)}px, ${r.y.toFixed(1)}px, 0)`;
-      raf = Math.abs(p.x - r.x) > 0.1 || Math.abs(p.y - r.y) > 0.1 ? requestAnimationFrame(tick) : 0;
-    };
-
-    // Small gold dot that drifts down and fades
-    const sparkle = (x, y) => {
-      if (alive >= MAX_SPARKLES) return;
-      alive++;
-      const s = document.createElement("span");
-      const size = 2 + Math.random() * 3;
-      Object.assign(s.style, {
-        position: "fixed", left: "0", top: "0", zIndex: "9998", pointerEvents: "none",
-        width: `${size}px`, height: `${size}px`, borderRadius: "9999px",
-        background: "#ffe39a", boxShadow: "0 0 8px 2px rgba(255,201,77,.6)",
-      });
-      document.body.appendChild(s);
-      const dx = (Math.random() - 0.5) * 24, dy = 12 + Math.random() * 20;
-      s.animate(
-        [
-          { opacity: 0.9, transform: `translate3d(${x}px, ${y}px, 0) scale(1)` },
-          { opacity: 0, transform: `translate3d(${x + dx}px, ${y + dy}px, 0) scale(.2)` },
-        ],
-        { duration: 700 + Math.random() * 400, easing: "ease-out" }
-      ).onfinish = () => { s.remove(); alive--; };
-    };
-
-    // Petals fly outward on click
-    const burst = (x, y) => {
-      const frag = document.createDocumentFragment();
-      const petals = [];
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2;
-        const el = document.createElement("span");
-        Object.assign(el.style, {
-          position: "fixed", left: "0", top: "0", zIndex: "9998", pointerEvents: "none",
-          width: "4px", height: "10px", borderRadius: "50% 50% 50% 50% / 70% 70% 30% 30%",
-          background: "linear-gradient(#fff3c4,#c58a2c)",
-        });
-        frag.appendChild(el);
-        petals.push({ el, a });
-      }
-      document.body.appendChild(frag);
-      petals.forEach(({ el, a }) => {
-        const d = 30 + Math.random() * 14;
-        const rot = (a * 180) / Math.PI + 90;
-        el.animate(
-          [
-            { opacity: 1, transform: `translate3d(${x}px, ${y}px, 0) rotate(${rot}deg) scale(1)` },
-            { opacity: 0, transform: `translate3d(${x + Math.cos(a) * d}px, ${y + Math.sin(a) * d}px, 0) rotate(${rot}deg) scale(.3)` },
-          ],
-          { duration: 520, easing: "cubic-bezier(.2,.8,.2,1)" }
-        ).onfinish = () => el.remove();
-      });
-    };
-
-    const onMove = (e) => {
-      if (e.pointerType === "touch") return;
-      p.x = e.clientX;
-      p.y = e.clientY;
-      if (!seen) {
-        seen = true;
-        r.x = p.x; r.y = p.y; lastX = p.x; lastY = p.y;
-        setClass("cur-show", true);
-      }
-      dot.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`;
-      if (!raf) raf = requestAnimationFrame(tick);
-
-      if (!reduced && Math.hypot(p.x - lastX, p.y - lastY) > TRAIL_GAP) {
-        lastX = p.x; lastY = p.y;
-        sparkle(p.x, p.y);
-      }
-    };
-
-    const onOver = (e) => {
-      if (e.target === lastTarget) return; // skip repeated work on the same element
-      lastTarget = e.target;
-      const el = e.target instanceof Element ? e.target.closest("a, button, [data-cursor]") : null;
-      setClass("cur-link", !!el);
-      label.textContent = el ? el.dataset.cursor || "" : "";
-    };
-    const onDown = () => setClass("cur-down", true);
-    const onUp = () => setClass("cur-down", false);
-    const onClick = (e) => { if (!reduced) burst(e.clientX, e.clientY); };
-    const onLeave = () => setClass("cur-show", false);
-    const onEnter = () => { if (seen) setClass("cur-show", true); };
-
-    const passive = { passive: true };
-    window.addEventListener("pointermove", onMove, passive);
-    window.addEventListener("pointerover", onOver, passive);
-    window.addEventListener("pointerdown", onDown, passive);
-    window.addEventListener("pointerup", onUp, passive);
-    window.addEventListener("click", onClick, passive);
-    document.addEventListener("mouseleave", onLeave);
-    document.addEventListener("mouseenter", onEnter);
-
-    return () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerover", onOver);
-      window.removeEventListener("pointerdown", onDown);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("click", onClick);
-      document.removeEventListener("mouseleave", onLeave);
-      document.removeEventListener("mouseenter", onEnter);
-      cancelAnimationFrame(raf);
-      html.classList.remove("cur-on");
-    };
-  }, [enabled]);
-
-  if (!enabled) return null;
-  return (
-    <div aria-hidden="true">
-      <div ref={ringRef} className="cur-root">
-        <div className="cur-ring">
-          <span ref={labelRef} className="cur-label" />
-        </div>
-      </div>
-      <div ref={dotRef} className="cur-root">
-        <div className="cur-dot" />
-      </div>
-    </div>
-  );
-}
-
-/* ============================ Components =========================== */
-
-// Slides a block in from the side. i = order number (for the stagger).
-function Reveal({ i = 0, run, as: Tag = "div", className = "", children }) {
-  return (
-    <Tag
-      className={`rv ${className}`}
-      style={{
-        animation: `tx-${SIDE} 1.1s cubic-bezier(.2,.8,.2,1) ${(i * REVEAL_GAP + 0.3).toFixed(2)}s 1 both`,
-        animationPlayState: run,
-      }}
-    >
-      {children}
-    </Tag>
-  );
-}
-
-function Divider({ children }) {
-  return (
-    <div className="relative flex w-[48cqw] items-center justify-center [animation-name:lv-line]">
-      <span className="h-[0.25cqw] flex-1 bg-gradient-to-r from-transparent to-[#f2c66d]" />
-      <span className="mx-[0.5cqw] flex justify-center">{children}</span>
-      <span className="h-[0.25cqw] flex-1 bg-gradient-to-l from-transparent to-[#f2c66d]" />
-    </div>
-  );
-}
-
 /* ============================== Page =============================== */
+const PAD = "px-5 md:px-12";
+const MONO = "text-[11px] uppercase tracking-[0.3em]";
 
 export default function Home() {
   const [homeRef, homeLayer] = useCursorZoom();
-  const [exploreRef, exploreLayer] = useCursorZoom();
-  const inView = useInView(exploreRef);
-  const state = inView ? "running" : "paused";
+  const textRef = useRef(null), stackRef = useRef(null), barRef = useRef(null);
+  useLenis();
+  useReveal();
+  const [muted, toggleSound] = useSfx();
+  useScrollFx(barRef);
+  useScrollLinked(textRef, stackRef);
   usePauseOffscreen(homeRef);
-  usePauseOffscreen(exploreRef);
+
+  // Hero scroll parallax (motion/react)
+  const { scrollYProgress } = useScroll({ target: homeRef, offset: ["start start", "end start"] });
+  const bgY = useTransform(scrollYProgress, [0, 1], ["0%", "15%"]);
+  const textY = useTransform(scrollYProgress, [0, 1], ["0%", "-25%"]);
+  const textFade = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
+
+  // Hero pointer effects: spotlight follows the cursor, title tilts a little
+  const mx = useMotionValue(0), my = useMotionValue(0);       // -0.5 .. 0.5
+  const gx = useMotionValue(0), gy = useMotionValue(0);       // px inside hero
+  const glowOn = useMotionValue(0);
+  const spring = { stiffness: 80, damping: 20, mass: 0.6 };
+  const sx = useSpring(mx, spring), sy = useSpring(my, spring);
+  const sgx = useSpring(gx, { stiffness: 120, damping: 22 }), sgy = useSpring(gy, { stiffness: 120, damping: 22 });
+  const sGlow = useSpring(glowOn, { stiffness: 60, damping: 20 });
+  const tiltY = useTransform(sx, [-0.5, 0.5], [7, -7]);
+  const tiltX = useTransform(sy, [-0.5, 0.5], [-5, 5]);
+  const shiftX = useTransform(sx, [-0.5, 0.5], [16, -16]);
+  const onHeroMove = (e) => {
+    if (!finePointer()) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const px = e.clientX - r.left, py = e.clientY - r.top;
+    mx.set(px / r.width - 0.5); my.set(py / r.height - 0.5);
+    gx.set(px); gy.set(py); glowOn.set(1);
+  };
+  const onHeroLeave = () => { mx.set(0); my.set(0); glowOn.set(0); };
+
+  const marquee = [0, 1].flatMap((copy) =>
+    ["Nourishment for every generation", "Ancient", "Mystery", "Nature"].map((w) => (
+      <span key={copy + w} className="flex shrink-0 items-center gap-12 pr-12">
+        <span className="font-['Cormorant_Garamond',serif] text-3xl italic text-[#fff1cf] md:text-5xl">{w}</span>
+        <span className="text-[#f2c66d]">✦</span>
+      </span>
+    ))
+  );
 
   return (
-    <main className="w-full max-w-full overflow-x-hidden bg-black">
+    <MotionConfig reducedMotion="user">
+    <main className="w-full max-w-full bg-black text-[#fff1cf]" style={{ overflowX: "clip" }}>
       <style>{css}</style>
+      <div ref={barRef} aria-hidden="true" className="fixed left-0 top-0 z-[60] h-[2px] w-full origin-left bg-[#f2c66d]" style={{ transform: "scaleX(0)" }} />
 
-      {/* ===== Screen 1: intro animation (plays once) ===== */}
-      <section
-        ref={homeRef}
-        aria-label="Lemora Vanam"
-        className="lv relative flex h-screen w-full items-center justify-center overflow-hidden bg-black"
-        style={{ "--d": DURATION }}
-      >
-        {/* shared gold gradient */}
-        <svg width="0" height="0" className="absolute" aria-hidden="true">
-          <defs>
-            <linearGradient id="lv-gold" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#fff3c4" />
-              <stop offset="1" stopColor="#c58a2c" />
-            </linearGradient>
-          </defs>
-        </svg>
+      {/* Header (blends with whatever is behind it) */}
+      <header className={`fixed inset-x-0 top-0 z-50 flex items-center justify-between py-5 mix-blend-difference text-white ${PAD}`}>
+        <a href="#top" className={`${MONO} gold-focus`}>Lemora Vanam</a>
+        <nav className={`flex gap-6 md:gap-9 ${MONO}`}>
+          <a href="#why" className="hover:opacity-60">Why</a>
+          <a href="#journey" className="hidden sm:block hover:opacity-60">Journey</a>
+          <a href="#vision" className="hidden sm:block hover:opacity-60">Vision</a>
+          <a href="#join" className="hover:opacity-60">Join</a>
+          <button type="button" onClick={toggleSound} aria-pressed={!muted} aria-label="Toggle sound effects" className="gold-focus uppercase tracking-[0.3em] hover:opacity-60">Sound {muted ? "off" : "on"}</button>
+        </nav>
+      </header>
 
-        {/* OUTER: cursor zoom + pan */}
-        <div ref={homeLayer} className="absolute inset-0 will-change-transform" style={LAYER_STYLE}>
-          {/* INNER: auto zoom in / out */}
-          <div className="bgz h-full w-full" style={BG_ANIM}>
-            <img
-              src={background}
-              alt=""
-              decoding="async"
-              fetchPriority="high"
-              draggable={false}
-              className="h-full w-full object-cover"
-            />
-          </div>
-        </div>
-
-        <div
-          className="pointer-events-none absolute inset-0 [animation-name:lv-shade]"
-          style={{
-            background:
-              "radial-gradient(ellipse 38% 36% at 54% 45%, rgba(0,15,20,0.7), transparent), linear-gradient(180deg, rgba(0,0,0,0.35) 0%, rgba(0,10,8,0.18) 45%, rgba(0,10,8,0.6) 100%)",
-          }}
-        />
-
-        <div className="pointer-events-none relative aspect-[553/308] w-[min(100%,179vh)] shrink-0 [container-type:inline-size]">
-          {/* golden light ring */}
-          <svg
-            viewBox="0 0 553 308"
-            className="absolute inset-0 h-full w-full drop-shadow-[0_0_6px_#ffc94d]"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M255 245 C340 262 418 190 416 125 C414 65 375 35 305 48"
-              pathLength="100"
-              strokeDasharray="100 100"
-              stroke="#ffe39a"
-              strokeWidth="3"
-              strokeLinecap="round"
-              className="[animation-name:lv-ring]"
-            />
-          </svg>
-
-          {/* logo + text */}
-          <div className="absolute left-[54%] top-[21%] flex w-[60cqw] -translate-x-1/2 flex-col items-center fx-text-glow">
-            {/* soft breathing glow behind the title (after the intro) */}
-            <span
-              aria-hidden="true"
-              className="ambient absolute inset-x-[8%] top-[22%] h-[55%] rounded-full bg-[radial-gradient(ellipse,rgba(255,201,77,0.22),transparent_70%)] blur-xl"
-              style={GLOW_ANIM}
-            />
-
-            <h1 className="relative z-10 mt-[0.8cqw] whitespace-nowrap drop-shadow-[0_2px_3px_rgba(0,0,0,0.9)] fx-text-shadow [animation-name:lv-title]">
-              <span className={`${GOLD_TEXT} font-['Cinzel',serif] text-[5.6cqw] font-bold leading-none`}>
-                LEMORA VANAM
-              </span>
-            </h1>
-
-            {/* logo sits centred between the title and the tagline */}
-            <div className="relative z-0 my-[0.8cqw]">
-              <Divider>
-                <div
-                  className="relative z-10 flex items-center justify-center will-change-transform [animation-name:lv-emblem]"
-                  style={{ animationDuration: LOGO_DURATION, animationTimingFunction: "ease-out" }}
-                >
-                  {/* gentle float (after the intro) */}
-                  <div className="ambient relative" style={FLOAT_ANIM}>
-                    {/* two faces keep the logo looking correct through the flip */}
-                    <div
-                      className="ambient relative w-fit [transform-style:preserve-3d]"
-                      style={FLIP_ANIM}
-                    >
-                      <img
-                        src={logo}
-                        alt=""
-                        aria-hidden="true"
-                        draggable={false}
-                        decoding="async"
-                        className="block h-[7cqw] max-h-[120px] w-auto select-none drop-shadow-[0_0_24px_rgba(255,201,77,0.55)] [backface-visibility:hidden]"
-                      />
-                      <img
-                        src={logo}
-                        alt=""
-                        aria-hidden="true"
-                        draggable={false}
-                        decoding="async"
-                        className="absolute inset-0 h-full w-full select-none object-contain drop-shadow-[0_0_24px_rgba(255,201,77,0.55)] [backface-visibility:hidden] [transform:rotateY(180deg)]"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </Divider>
+      {/* ===== Screen 1: hero (main.png, unchanged) ===== */}
+      <section ref={homeRef} onPointerMove={onHeroMove} onPointerLeave={onHeroLeave} id="top" aria-label="Lemora Vanam" className="relative flex h-screen w-full flex-col justify-end overflow-hidden bg-black">
+        {/* Background: parallax wrapper (cursor zoom layer unchanged inside) */}
+        <motion.div style={{ y: bgY }} className="absolute inset-0">
+          <div ref={homeLayer} className="absolute inset-0 will-change-transform" style={{ transform: `scale(${BASE_SCALE})` }}>
+            <div className="bgz h-full w-full">
+              <img src={background} alt="" decoding="async" fetchPriority="high" draggable={false} className="h-full w-full object-cover" />
             </div>
-
-            <p className="relative z-10 whitespace-nowrap font-['Cormorant_Garamond',serif] text-[3cqw] font-semibold italic text-[#fff1cf] drop-shadow-[0_2px_3px_rgba(0,0,0,0.9)] fx-text-shadow [animation-name:lv-tag]">
-              Nourishment for Every Generation
-            </p>
           </div>
+        </motion.div>
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,10,8,.15)_45%,rgba(0,10,8,.75))]" />
+
+        {/* Soft light beams (opacity-only animation) */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          <span className="beam absolute -top-1/4 left-[12%] h-[150%] w-24 origin-top rotate-[18deg] bg-gradient-to-b from-[#ffe39a]/25 to-transparent blur-md" />
+          <span className="beam absolute -top-1/4 left-[30%] h-[150%] w-14 origin-top rotate-[18deg] bg-gradient-to-b from-[#ffe39a]/15 to-transparent blur-md [animation-delay:-3s]" />
         </div>
 
-        <div className="absolute inset-x-0 bottom-0 flex flex-wrap justify-between gap-2 bg-gradient-to-t from-black/80 to-transparent px-6 py-5 text-xs tracking-[0.25em] text-[#fff1cf]">
-          <span>ANCIENT • MYSTERY • NATURE</span>
-          <a href="#explore" data-cursor="SCROLL" className="gold-focus">
-            SCROLL TO EXPLORE{" "}
-            <span aria-hidden="true" className="ambient inline-block" style={CUE_ANIM}>↓</span>
-          </a>
-        </div>
-      </section>
-
-      {/* ===== Screen 2: content (effects play once on scroll-in) ===== */}
-      <section
-        id="explore"
-        ref={exploreRef}
-        className="relative flex min-h-screen w-full min-w-0 items-center overflow-hidden px-6 py-20 md:px-20"
-      >
-        {/* OUTER: cursor zoom + pan */}
-        <div ref={exploreLayer} className="absolute inset-0 will-change-transform" style={LAYER_STYLE}>
-          {/* INNER: auto zoom in / out (lazy image = same look as bg-cover bg-center) */}
-          <div className="bgz h-full w-full" style={BG_ANIM}>
-            <img
-              src={second}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              draggable={false}
-              className="h-full w-full object-cover object-center"
-            />
-          </div>
-        </div>
-
-        {/* dark overlay: always darker on the text side */}
-        <div
-          className={`pointer-events-none absolute inset-0 ${
-            SIDE === "right" ? "bg-gradient-to-l" : "bg-gradient-to-r"
-          } from-black/90 via-black/65 to-black/20`}
+        {/* Cursor spotlight */}
+        <motion.div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-0 top-0 z-[5] -ml-[260px] -mt-[260px] h-[520px] w-[520px] rounded-full mix-blend-screen"
+          style={{ x: sgx, y: sgy, opacity: sGlow, background: "radial-gradient(circle, rgba(242,198,109,.22), transparent 65%)" }}
         />
 
-        {/* decorative effects (hidden from assistive tech) */}
-        <div aria-hidden="true">
-          {/* mist (once) */}
-          {MIST.map(({ top, dur, delay }) => (
-            <div
-              key={top}
-              className={`fx pointer-events-none absolute inset-x-0 ${top} h-32 rounded-full bg-white/10 blur-3xl`}
-              style={{
-                animation: `fx-mist ${dur}s ease-in-out ${delay}s 1 both`,
-                animationPlayState: state,
+        {/* Rotating badge */}
+        <motion.div
+          aria-hidden="true"
+          className="absolute right-5 top-24 z-10 hidden h-28 w-28 md:right-12 md:block md:h-36 md:w-36"
+          initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 1.2, delay: 2.4, ease: EASE }}
+        >
+          <svg viewBox="0 0 120 120" className="spin h-full w-full">
+            <defs><path id="lv-circle" d="M60,60 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0" /></defs>
+            <text fill="#f2c66d" fontSize="8" textLength="272" lengthAdjust="spacing" style={{ fontFamily: "Cinzel, serif" }}>
+              <textPath href="#lv-circle" textLength="272" lengthAdjust="spacing">NOURISHMENT • EVERY GENERATION • </textPath>
+            </text>
+          </svg>
+          <span className="absolute inset-0 grid place-items-center text-xl text-[#f2c66d]">✦</span>
+        </motion.div>
+
+        {/* Floating gold sparkles */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          {Array.from({ length: 10 }, (_, i) => (
+            <span key={i} className="rise absolute bottom-0 h-1 w-1 rounded-full bg-[#ffe39a] shadow-[0_0_8px_2px_#ffc94d]"
+              style={{ left: `${(i * 53 + 7) % 100}%`, animationDuration: `${8 + (i % 5) * 2}s`, animationDelay: `${1.5 + (i % 6) * 0.8}s` }} />
+          ))}
+        </div>
+
+        <motion.div style={{ y: textY, opacity: textFade }} className={`relative z-10 pb-[7vh] ${PAD}`}>
+          {/* Logo: pop-in, then float + glow */}
+          <div className="relative mb-6 inline-block">
+            <motion.span
+              aria-hidden="true"
+              className="absolute inset-0 rounded-full bg-[#ffc94d]/40 blur-2xl"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: [0.25, 0.8, 0.25], scale: [0.9, 1.2, 0.9] }}
+              transition={{ duration: 3, repeat: Infinity, ease: "easeInOut", delay: 1 }}
+            />
+            <motion.img
+              src={logo} alt="" aria-hidden="true" draggable={false}
+              className="relative h-14 w-auto md:h-20"
+              initial={{ opacity: 0, scale: 0.4, rotate: -25 }}
+              animate={{ opacity: 1, scale: 1, rotate: 0, y: [0, -8, 0] }}
+              transition={{
+                opacity: { duration: 0.8 }, scale: { duration: 1, ease: EASE }, rotate: { duration: 1, ease: EASE },
+                y: { duration: 4, repeat: Infinity, ease: "easeInOut", delay: 1 },
               }}
             />
-          ))}
-
-          {/* water ripples (once) */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5">
-            {RIPPLES.map(({ left, top, delay, extra }, i) => (
-              <span
-                key={i}
-                className={`fx absolute h-3 w-16 rounded-[50%] border border-cyan-100/60 opacity-0 ${
-                  extra ? "hidden sm:block" : ""
-                }`}
-                style={{
-                  left: `${left}%`,
-                  top: `${top}%`,
-                  animation: `fx-ripple 4s ease-out ${delay}s 1 both`,
-                  animationPlayState: state,
-                }}
-              />
-            ))}
           </div>
 
-          {/* gold particles (once) */}
-          <div className="pointer-events-none absolute inset-0 overflow-hidden">
-            {PARTICLES.map(({ left, dur, delay, extra }, i) => (
-              <span
-                key={i}
-                className={`fx absolute bottom-0 h-1 w-1 rounded-full bg-[#ffe39a] opacity-0 shadow-[0_0_8px_2px_#ffc94d] ${
-                  extra ? "hidden md:block" : ""
-                }`}
-                style={{
-                  left: `${left}%`,
-                  animation: `fx-particle ${dur}s linear ${delay}s 1 both`,
-                  animationPlayState: state,
-                }}
-              />
-            ))}
-          </div>
-
-          {/* sunlight (fades in once, then holds) */}
-          <div
-            className="fx pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_88%_8%,rgba(255,205,110,0.6),transparent_45%)]"
-            style={{ animation: "fx-sun 3s ease-out 1 both", animationPlayState: state }}
+          {/* Title: letter by letter */}
+          <motion.div
+            className="relative overflow-hidden"
+            style={{ x: shiftX, rotateX: tiltX, rotateY: tiltY, transformPerspective: 900 }}
+          >
+          <motion.h1
+            variants={heroContainer} initial="hidden" animate="show"
+            className="font-['Cinzel',serif] font-bold leading-[.86] tracking-[-0.03em]"
+            style={{ perspective: 800 }}
+          >
+            <motion.span variants={lineVariant} className="block overflow-hidden pb-[0.08em] pt-[0.12em] text-[clamp(3rem,13vw,13rem)]">
+              <Letters text="LEMORA" className="bg-gradient-to-b from-[#fff3c4] via-[#e9b95a] to-[#a86f1f] bg-clip-text text-transparent" />
+            </motion.span>
+            <motion.span variants={lineVariant} className="outline block overflow-hidden pb-[0.08em] pt-[0.12em] text-[clamp(3rem,13vw,13rem)]">
+              <Letters text="VANAM" />
+            </motion.span>
+          </motion.h1>
+          {/* Light streak sweeping across the title */}
+          <motion.span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-0 w-[12vw] -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent"
+            initial={{ x: "-20vw" }} animate={{ x: "110vw" }}
+            transition={{ duration: 1.6, ease: "easeInOut", delay: 3.2, repeat: 6, repeatDelay: 5 }}
           />
-        </div>
+          </motion.div>
 
-        {/* content: slides in from the side, one block after another */}
-        <div className={`relative max-w-2xl text-white ${SIDE === "right" ? "ml-auto" : ""}`}>
-          <Reveal i={0} run={state} as="span" className="block text-sm tracking-[0.35em] text-[#f2c66d]">
-            ✦ NOURISHMENT FOR EVERY GENERATION ✦
-          </Reveal>
+          {/* Gold line draw */}
+          <motion.div
+            className="mt-8 h-px w-full origin-left bg-[#f2c66d]/40"
+            initial={{ scaleX: 0 }} animate={{ scaleX: 1 }}
+            transition={{ duration: 1.6, delay: 1.4, ease: EASE }}
+          />
 
-          <Reveal i={1} run={state} as="h2" className="mt-6 font-['Cinzel',serif] text-5xl font-bold leading-tight md:text-7xl">
-            LEMORA
-            <br />
-            <span
-              className="shine bg-clip-text text-transparent"
-              style={{ backgroundImage: "linear-gradient(90deg,#a86f1f,#fff3c4,#e9b95a,#a86f1f)" }}
+          <div className="mt-5 flex flex-wrap items-end justify-between gap-6">
+            <motion.p
+              className="max-w-md font-['Cormorant_Garamond',serif] text-xl italic md:text-2xl"
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 1.1, delay: 1.8, ease: EASE }}
             >
-              VANAM
-            </span>
-          </Reveal>
-
-          <Reveal i={2} run={state} as="p" className="mt-6 max-w-lg font-['Cormorant_Garamond',serif] text-2xl italic text-[#fff1cf]">
-            A journey towards better everyday nutrition, wellness and healthy
-            living. Discover a nutritional experience designed around the
-            diverse needs of modern families.
-          </Reveal>
-
-          <Reveal i={3} run={state} as="h3" className={LABEL}>ABOUT US</Reveal>
-          <Reveal i={4} run={state} as="p" className={BODY}>
-            At Lemora Vanam, we believe that good nutrition is an essential part of everyday wellness. Every individual has different nutritional needs depending on their age, lifestyle and daily activities.
-          </Reveal>
-          <Reveal i={5} run={state} as="p" className={BODY}>
-            Our vision is to make nutritional wellness accessible and convenient for people across different stages of life, from growing children to active adults and senior citizens.
-          </Reveal>
-
-          <Reveal i={6} run={state} as="h3" className={LABEL}>OUR MISSION</Reveal>
-          <Reveal i={7} run={state} as="p" className={BODY}>
-            To encourage better nutritional habits through thoughtfully developed nutritional products.
-          </Reveal>
-
-          <Reveal i={8} run={state} as="h3" className={LABEL}>OUR VISION</Reveal>
-          <Reveal i={9} run={state} as="p" className={BODY}>
-            To become a trusted name in everyday nutrition.
-          </Reveal>
-
-          <Reveal i={10} run={state}>
-            <a
-              href={NEXT_PAGE}
-              data-cursor="GO"
-              className="gold-focus group relative mt-10 inline-block overflow-hidden rounded-full border border-[#f2c66d] px-8 py-4 text-[#fff1cf] transition duration-300 ease-out hover:-translate-y-1 hover:bg-[#f2c66d] hover:text-black hover:shadow-[0_8px_28px_-6px_rgba(242,198,109,0.6)] active:translate-y-0 active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+              Nourishment for Every Generation
+            </motion.p>
+            <motion.a
+              href="#why" data-cursor="SCROLL"
+              className={`gold-focus flex items-center gap-3 text-[#f2c66d] ${MONO}`}
+              initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 1, delay: 2.1, ease: EASE }}
+              whileHover={{ x: 6 }}
             >
-              {/* light sweep on hover */}
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 -left-full w-full bg-gradient-to-r from-transparent via-white/40 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-[200%] motion-reduce:hidden"
-              />
-              <span className="relative">
-                Begin Your Family Wellness{" "}
-                <span
-                  aria-hidden="true"
-                  className="inline-block transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-1 motion-reduce:transition-none"
-                >
-                  ↗
-                </span>
-              </span>
-            </a>
-          </Reveal>
-        </div>
-
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap justify-between gap-2 px-6 py-5 text-xs tracking-[0.25em] text-[#fff1cf] md:px-20"
-        >
-          <span>ANCIENT • MYSTERY • NATURE</span>
-          <span>SCROLL TO EXPLORE ↓</span>
-        </div>
+              <i className="cue block h-11 w-px bg-[#f2c66d]" aria-hidden="true" /> Scroll to explore
+            </motion.a>
+          </div>
+        </motion.div>
       </section>
+
+      {/* Marquee */}
+      <div aria-hidden="true" className="overflow-hidden border-y border-[#f2c66d]/25 bg-black py-5 whitespace-nowrap">
+        <div className="mq flex w-max">{marquee}</div>
+      </div>
+
+      {/* ===== Screen 2: everything below sits on second.png (unchanged) ===== */}
+      <div className="relative">
+        <div aria-hidden="true" className="sticky top-0 -mb-[100vh] h-screen w-full overflow-hidden">
+          <img src={second} alt="" loading="lazy" decoding="async" draggable={false} className="h-full w-full object-cover object-center" />
+          <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/70 to-black/40" />
+          {Array.from({ length: 14 }, (_, i) => (
+            <span key={i} className="rise absolute bottom-0 h-1 w-1 rounded-full bg-[#ffe39a] shadow-[0_0_8px_2px_#ffc94d]"
+              style={{ left: `${(i * 37) % 100}%`, animationDuration: `${9 + (i % 6) * 2}s`, animationDelay: `${(i % 7) * 0.9}s` }} />
+          ))}
+        </div>
+
+        {/* Statement: words light up as you scroll */}
+        <section id="why" className={`relative py-[20vh] ${PAD}`}>
+          <p data-rv="mask" className={`mb-8 text-[#f2c66d] ${MONO}`}>✦ About us</p>
+          <p ref={textRef} className="max-w-[30em] font-['Cinzel',serif] text-[clamp(1.05rem,2.2vw,1.8rem)] font-bold leading-[1.4] tracking-[0.01em]">
+            {STATEMENT.split(" ").map((w, i) => <span key={i} className="word">{w}{" "}</span>)}
+          </p>
+        </section>
+
+        {/* Pinned stages: progress ring + text that swaps as you scroll */}
+        <section ref={stackRef} id="journey" className="relative h-[420vh]">
+          <div className={`sticky top-0 flex h-screen flex-col justify-center ${PAD}`}>
+            <p data-rv="mask" className={`text-[#f2c66d] ${MONO}`}>✦ Life stages</p>
+            <div className="mt-10 grid items-center gap-10 md:grid-cols-[auto_1fr] md:gap-24">
+              <div className="mx-auto flex h-56 items-stretch gap-6 md:h-64 md:gap-8">
+                {/* vertical timeline: fills as you scroll, dots light up per stage */}
+                <div className="relative w-px bg-[#f2c66d]/20" aria-hidden="true">
+                  <div data-bar className="absolute inset-0 origin-top bg-[#f2c66d]" style={{ transform: "scaleY(0)" }} />
+                  {STAGES.map((_, i) => (
+                    <span key={i} className="node absolute -left-[5px] h-[11px] w-[11px] rounded-full border border-[#f2c66d]/60 bg-black"
+                      style={{ top: `calc(${(i / (STAGES.length - 1)) * 100}% - 5px)` }} />
+                  ))}
+                </div>
+                {/* big outlined counter */}
+                <div className="flex flex-col justify-center font-['Cinzel',serif] font-bold leading-none">
+                  <span data-count className="outline block text-[clamp(4.5rem,12vw,9rem)]">01</span>
+                  <span className={`mt-3 block text-[#f2c66d] ${MONO}`}>/ 0{STAGES.length}</span>
+                </div>
+              </div>
+              <div className="relative h-[230px] md:h-[250px]" style={{ perspective: 900 }}>
+                {STAGES.map(([k, h, p]) => (
+                  <div key={k} className="stg">
+                    <span className={`text-[#f2c66d] ${MONO}`}>{k.split(" / ")[1]}</span>
+                    <h3 className="mt-4 font-['Cinzel',serif] text-[clamp(1.2rem,2.6vw,2.2rem)] font-bold leading-tight">{h}</h3>
+                    <p className="mt-3 max-w-[40ch] font-['Cormorant_Garamond',serif] text-base italic leading-relaxed md:text-lg">{p}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className={`mt-10 flex flex-wrap gap-x-8 gap-y-2 ${MONO}`} aria-hidden="true">
+              {STAGES.map(([k]) => <span key={k} className="tab">{k.split(" / ")[1]}</span>)}
+            </div>
+          </div>
+        </section>
+
+        {/* Numbered list */}
+        <section id="vision" className={`relative py-[16vh] ${PAD}`}>
+          <h2 data-skew className="mb-10 origin-left font-['Cinzel',serif] text-[clamp(1.4rem,3vw,2.6rem)] font-bold leading-[.92] tracking-[-0.03em]">
+            <span data-rv="up" className="block">Built for <span className="outline">daily life</span></span>
+          </h2>
+          {LIST.map(([n, t], i) => (
+            <div key={n} data-rv={i % 2 ? "right" : "left"} style={{ "--i": i }}><a href="#join" className={`group grid grid-cols-[3.5rem_1fr_auto] items-baseline gap-4 border-t border-[#f2c66d]/25 py-5 text-[clamp(.95rem,1.4vw,1.2rem)] transition-[padding,color] duration-300 hover:pl-5 hover:text-[#f2c66d] ${i === LIST.length - 1 ? "border-b" : ""}`}>
+              <span className={`text-[#f2c66d] ${MONO}`}>{n}</span>
+              <span className="font-['Cormorant_Garamond',serif] italic">{t}</span>
+              <span aria-hidden="true" className={MONO}>→</span>
+            </a></div>
+          ))}
+        </section>
+
+        {/* CTA */}
+        <section id="join" className={`relative pb-10 pt-[14vh] text-center ${PAD}`}>
+          <div data-rv="zoom"><a href={NEXT_PAGE} data-magnet data-cursor="GO" className="gold-focus inline-block border-b-2 border-[#f2c66d] pb-2 font-['Cinzel',serif] text-[clamp(1.05rem,2.2vw,1.8rem)] font-bold leading-none transition-colors hover:text-[#f2c66d]">
+            Begin Your Family Wellness ↗
+          </a></div>
+          <div className={`mt-[12vh] flex flex-wrap justify-between gap-3 opacity-70 ${MONO}`}>
+            <span>© Lemora Vanam</span><span>Ancient • Mystery • Nature</span><a href="#top">Back to top ↑</a>
+          </div>
+        </section>
+      </div>
     </main>
+    </MotionConfig>
   );
 }
