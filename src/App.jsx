@@ -2,7 +2,7 @@ import { useLayoutEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 // import './App.css';
 import User from './components/User';
-import Home, { Cursor } from './components/Home';
+import Home from './components/Home';
 import Dashboard from './components/Dashboard';
 import Referral from './components/Referral';
 import WellnessGoals from './components/WellnessGoals';
@@ -30,7 +30,7 @@ function ScrollToTop() {
 function App() {
   return (
     <div>
-      <Cursor />
+      {/* <Cursor /> */}
       <ScrollToTop />
       <Routes>
         <Route path="/" element={<Home />} />
