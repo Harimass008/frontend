@@ -412,7 +412,7 @@ const Strength = memo(function Strength({ password }) {
         {RULES.map(([label], i) => (
           <span
             key={label}
-            className={`rounded-full border px-2 py-0.5 text-[10px] transition-all duration-300 ${
+            className={`rounded-full border px-2 py-0.5 text-xs transition-all duration-300 ${
               passed[i]
                 ? "border-emerald-400/50 bg-emerald-400/10 text-emerald-200"
                 : "border-white/10 text-stone-400"
@@ -422,7 +422,7 @@ const Strength = memo(function Strength({ password }) {
             {label}
           </span>
         ))}
-        <span className="ml-auto text-[10px] tracking-widest text-amber-100/70" aria-hidden="true">
+        <span className="ml-auto text-xs tracking-wider text-amber-100/70" aria-hidden="true">
           {STRENGTH_LABELS[score]}
         </span>
       </div>
@@ -458,7 +458,7 @@ const Answer = memo(function Answer({
           aria-invalid={!!error}
           aria-describedby={error ? errId : undefined}
           style={error ? { animation: "nudge .35s ease" } : undefined}
-          className="h-14 w-full rounded-none border-0 bg-transparent px-12 text-center text-xl text-white caret-amber-300 outline-none placeholder:text-stone-300/40 sm:text-2xl"
+          className="h-14 w-full rounded-none border-0 bg-transparent px-12 text-center text-xl text-white caret-amber-300 outline-none placeholder:text-stone-300/40 sm:text-3xl"
         />
         {isPw && (
           <button
@@ -466,7 +466,7 @@ const Answer = memo(function Answer({
             onClick={onTogglePw}
             aria-label={showPw ? "Hide password" : "Show password"}
             aria-pressed={showPw}
-            className={`absolute right-1 top-1/2 -translate-y-1/2 border-0 bg-transparent text-[10px] tracking-widest text-amber-200/80 transition hover:text-white ${FOCUS}`}
+            className={`absolute right-1 top-1/2 -translate-y-1/2 border-0 bg-transparent text-xs tracking-wider text-amber-200/80 transition hover:text-white ${FOCUS}`}
           >
             {showPw ? "HIDE" : "SHOW"}
           </button>
@@ -475,7 +475,7 @@ const Answer = memo(function Answer({
         <span className="absolute bottom-0 left-0 right-0 h-[2px] origin-center scale-x-0 bg-gradient-to-r from-transparent via-amber-300 to-transparent transition-transform duration-700 group-focus-within/field:scale-x-100" />
       </div>
 
-      <div aria-live="polite" className="min-h-[1.5rem] pt-2 text-xs">
+      <div aria-live="polite" className="min-h-[1.5rem] pt-2 text-sm">
         {error ? (
           <p id={errId} className="m-0 text-red-300" style={{ animation: "rise .3s ease backwards" }}>{error}</p>
         ) : capsOn && isPw ? (
@@ -775,7 +775,7 @@ export default function User() {
           >
             ✦
           </span>
-          <p className="kicker m-0 text-[10px] tracking-[5px] text-amber-200" style={{ fontFamily: FONT_HEAD, ...rise(0.25) }}>
+          <p className="kicker m-0 text-xs tracking-[4px] text-amber-200 sm:text-sm" style={{ fontFamily: FONT_HEAD, ...rise(0.25) }}>
             THE ANCIENT KINGDOM · {CONTENT[activeTab].title.toUpperCase()}
           </p>
 
@@ -828,88 +828,88 @@ export default function User() {
             </div>
 
             {activeTab === "login" && last && (
-              <label className="mt-1 inline-flex cursor-pointer select-none items-center gap-2 text-xs text-amber-100" style={rise(0.2)}>
+              <label className="mt-1 inline-flex cursor-pointer select-none items-center gap-2 text-sm text-amber-100" style={rise(0.2)}>
                 <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="accent-amber-300" />
                 Remember me
               </label>
             )}
 
             {apiError && (
-              <p role="alert" className="mb-0 mt-3 text-sm text-red-300" style={{ animation: "rise .3s ease backwards" }}>
+              <p role="alert" className="mb-0 mt-3 text-base text-red-300" style={{ animation: "rise .3s ease backwards" }}>
                 {apiError}
               </p>
             )}
             {success && (
-              <p key={success} role="status" className="mb-0 mt-3 text-sm text-green-300" style={{ animation: "pop .5s ease backwards" }}>
+              <p key={success} role="status" className="mb-0 mt-3 text-base text-green-300" style={{ animation: "pop .5s ease backwards" }}>
                 {success}
               </p>
             )}
 
             <div className="mx-auto mt-5 max-w-[300px]">
-                {/* Submit: magnetic wrapper + glow, ripple, spinner, success tick */}
-                <div
-                  ref={magnet.ref}
-                  onPointerMove={magnet.onPointerMove}
-                  onPointerLeave={magnet.onPointerLeave}
-                  className="submit transition-transform duration-200 ease-out"
-                  style={{ transform: "translate(var(--bx, 0px), var(--by, 0px))", ...rise(0.4) }}
+              {/* Submit: magnetic wrapper + glow, ripple, spinner, success tick */}
+              <div
+                ref={magnet.ref}
+                onPointerMove={magnet.onPointerMove}
+                onPointerLeave={magnet.onPointerLeave}
+                className="submit transition-transform duration-200 ease-out"
+                style={{ transform: "translate(var(--bx, 0px), var(--by, 0px))", ...rise(0.4) }}
+              >
+                <button
+                  key={`b-${activeTab}`}
+                  type="submit"
+                  disabled={status === "loading"}
+                  aria-busy={status === "loading"}
+                  onPointerDown={onButtonDown}
+                  className={`group relative flex h-[52px] w-full items-center justify-center gap-4 overflow-hidden rounded-full border border-amber-100/70 [text-shadow:none] bg-gradient-to-r from-[#e8b84a] via-[#ffe29a] to-[#d99a2b] text-sm font-bold tracking-[2px] text-[#1a1305] shadow-[0_4px_18px_rgba(232,184,74,0.35)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_30px_rgba(255,200,90,0.55)] active:translate-y-0 active:scale-[0.98] disabled:cursor-wait ${FOCUS}`}
                 >
-                  <button
-                    key={`b-${activeTab}`}
-                    type="submit"
-                    disabled={status === "loading"}
-                    aria-busy={status === "loading"}
-                    onPointerDown={onButtonDown}
-                    className={`group relative flex h-[52px] w-full items-center justify-center gap-4 overflow-hidden rounded-full border border-amber-100/70 [text-shadow:none] bg-gradient-to-r from-[#e8b84a] via-[#ffe29a] to-[#d99a2b] text-xs font-bold tracking-[2px] text-[#1a1305] shadow-[0_4px_18px_rgba(232,184,74,0.35)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_30px_rgba(255,200,90,0.55)] active:translate-y-0 active:scale-[0.98] disabled:cursor-wait ${FOCUS}`}
-                  >
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -translate-x-full skew-x-[-20deg] bg-white/50 blur-md transition-transform duration-700 group-hover:translate-x-[320%]"
+                  />
+
+                  <span
+                    aria-hidden="true"
+                    className="amb-hide pointer-events-none absolute inset-y-0 left-0 w-1/4 bg-white/35 blur-md"
+                    style={{ animation: "shine 3.5s ease-in-out 1.5s infinite both" }}
+                  />
+
+                  {rip && (
+                    <span
+                      key={rip.k}
+                      aria-hidden="true"
+                      onAnimationEnd={clearRipple}
+                      className="amb-hide pointer-events-none absolute h-72 w-72 rounded-full bg-white/60"
+                      style={{ left: rip.x, top: rip.y, animation: "ripple .7s ease-out both" }}
+                    />
+                  )}
+
+                  {status === "loading" && (
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -translate-x-full skew-x-[-20deg] bg-white/50 blur-md transition-transform duration-700 group-hover:translate-x-[320%]"
+                      className="relative h-5 w-5 rounded-full border-2 border-[#1a1305]/30 border-t-[#1a1305]"
+                      style={{ animation: "spin .7s linear infinite" }}
                     />
+                  )}
 
-                    <span
+                  {status === "done" && (
+                    <svg
+                      className="relative"
+                      width="22" height="22" viewBox="0 0 24 24" fill="none"
+                      stroke="#1a1305" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"
                       aria-hidden="true"
-                      className="amb-hide pointer-events-none absolute inset-y-0 left-0 w-1/4 bg-white/35 blur-md"
-                      style={{ animation: "shine 3.5s ease-in-out 1.5s infinite both" }}
-                    />
+                      style={{ animation: "pop .4s ease backwards" }}
+                    >
+                      <path d="M5 12.5l4.5 4.5L19 7.5" style={{ strokeDasharray: 30, animation: "draw .5s ease .1s backwards" }} />
+                    </svg>
+                  )}
 
-                    {rip && (
-                      <span
-                        key={rip.k}
-                        aria-hidden="true"
-                        onAnimationEnd={clearRipple}
-                        className="amb-hide pointer-events-none absolute h-72 w-72 rounded-full bg-white/60"
-                        style={{ left: rip.x, top: rip.y, animation: "ripple .7s ease-out both" }}
-                      />
-                    )}
-
-                    {status === "loading" && (
-                      <span
-                        aria-hidden="true"
-                        className="relative h-5 w-5 rounded-full border-2 border-[#1a1305]/30 border-t-[#1a1305]"
-                        style={{ animation: "spin .7s linear infinite" }}
-                      />
-                    )}
-
-                    {status === "done" && (
-                      <svg
-                        className="relative"
-                        width="22" height="22" viewBox="0 0 24 24" fill="none"
-                        stroke="#1a1305" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"
-                        aria-hidden="true"
-                        style={{ animation: "pop .4s ease backwards" }}
-                      >
-                        <path d="M5 12.5l4.5 4.5L19 7.5" style={{ strokeDasharray: 30, animation: "draw .5s ease .1s backwards" }} />
-                      </svg>
-                    )}
-
-                    {status === "idle" ? (
-                      <span className="relative">{last ? CONTENT[activeTab].button : "CONTINUE →"}</span>
-                    ) : (
-                      <span className="sr-only">{status === "loading" ? "Please wait" : "Done"}</span>
-                    )}
-                  </button>
-                </div>
+                  {status === "idle" ? (
+                    <span className="relative">{last ? CONTENT[activeTab].button : "CONTINUE →"}</span>
+                  ) : (
+                    <span className="sr-only">{status === "loading" ? "Please wait" : "Done"}</span>
+                  )}
+                </button>
+              </div>
             </div>
           </form>
 
@@ -922,7 +922,7 @@ export default function User() {
                 disabled={busy}
                 onClick={() => goTo(i)}
                 aria-label={`Change ${f.label}`}
-                className={`max-w-full truncate rounded-full border border-solid border-amber-200/30 bg-black/30 px-3 py-1 text-xs text-amber-100 transition hover:-translate-y-0.5 hover:border-amber-300 ${FOCUS}`}
+                className={`max-w-full truncate rounded-full border border-solid border-amber-200/30 bg-black/30 px-3 py-1 text-sm text-amber-100 transition hover:-translate-y-0.5 hover:border-amber-300 ${FOCUS}`}
                 style={{ animation: "pop .4s ease backwards" }}
               >
                 {f.type === "password" ? "••••••" : formData[f.name]} ✎
@@ -930,7 +930,7 @@ export default function User() {
             ))}
           </div>
 
-          <div key={`n-${activeTab}`} className="foot mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs" style={rise(0.5)}>
+          <div key={`n-${activeTab}`} className="foot mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm" style={rise(0.5)}>
             {(activeTab === "login"
               ? [["register", "New here? Create account"], ["forgot", "Forgot password?"]]
               : [["login", "← Back to login"]]
