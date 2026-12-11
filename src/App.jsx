@@ -2,7 +2,7 @@ import { useLayoutEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 // import './App.css';
 import User from './components/User';
-import Home  from './components/Home';
+import Home from './components/Home';
 import Dashboard from './components/Dashboard';
 import Referral from './components/Referral';
 import WellnessGoals from './components/WellnessGoals';
@@ -10,6 +10,7 @@ import WellnessGoals from './components/WellnessGoals';
 // import AccessCodeVerification from './components/AccessCodeVerification';
 import ProductDetail from './components/ProductDetail';
 import UserAccount from './components/UserAccount';
+import Gender from './components/Gender';
 // import Admin from './components/Admin';
 
 
@@ -34,6 +35,7 @@ function App() {
       <ScrollToTop />
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/gen" element={<Gender />} />
         <Route path="/user" element={<User />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/referral" element={<Referral />} />
@@ -41,8 +43,8 @@ function App() {
         <Route path="/wellness-needs" element={<WellnessGoals />} />
         {/* <Route path="/recommendation" element={<PurchaseCode />} /> */}
         {/* <Route path="/access-code-verification" element={<AccessCodeVerification />} />  */}
-        <Route path="/account" element={<UserAccount />} /> 
-         {/* <Route path="/admin" element={<Admin />} />  */}
+        <Route path="/account" element={<UserAccount />} />
+        {/* <Route path="/admin" element={<Admin />} />  */}
       </Routes>
     </div>
   );
