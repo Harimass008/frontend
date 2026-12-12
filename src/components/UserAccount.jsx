@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useMemo, useRef, useState } from "react";
+import React, { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -6,13 +6,15 @@ import {
   CalendarDays,
   Check,
   Copy,
+  Home,
   MapPin,
   PencilLine,
   Plus,
-  Sparkles,
+  ShieldCheck,
   Star,
   Trash2,
   Users,
+  Briefcase,
 } from "lucide-react";
 import dashboard from "../assets/dashboard.png";
 import {
@@ -47,31 +49,11 @@ const MEMBER = {
 };
 
 const ACTIVITY = [
-  {
-    title: "Membership activated",
-    meta: "Lemora Premium • 12 Feb 2026",
-    tone: "done",
-  },
-  {
-    title: "Referral reward credited",
-    meta: "FRIEND123 • 240 points",
-    tone: "done",
-  },
-  {
-    title: "Access code approved",
-    meta: "Purchase code • 18 Feb 2026",
-    tone: "done",
-  },
-  {
-    title: "Wellness profile completed",
-    meta: "Questionnaire • 20 Feb 2026",
-    tone: "done",
-  },
-  {
-    title: "Renewal reminder scheduled",
-    meta: "Next cycle • 12 Jan 2027",
-    tone: "pending",
-  },
+  { title: "Membership activated", meta: "Lemora Premium • 12 Feb 2026", tone: "done" },
+  { title: "Referral credited", meta: "FRIEND123", tone: "done" },
+  { title: "Access code approved", meta: "Purchase code • 18 Feb 2026", tone: "done" },
+  { title: "Wellness profile completed", meta: "Questionnaire • 20 Feb 2026", tone: "done" },
+  { title: "Renewal reminder scheduled", meta: "Next cycle • 12 Jan 2027", tone: "pending" },
 ];
 
 const TABS = [
@@ -81,66 +63,130 @@ const TABS = [
   { id: "security", label: "Security" },
 ];
 
+const ADDRESS_LABELS = [
+  { id: "Home", icon: Home },
+  { id: "Work", icon: Briefcase },
+  { id: "Other", icon: MapPin },
+];
+
 /* =====================================================
-   SHARED CLASSES (same tokens as Dashboard)
+   STYLES, ANIMATION & MOTION
 ===================================================== */
 
-const PANEL =
-  "relative overflow-hidden border border-amber-200/25 bg-[#0b1f1b]/35 shadow-[0_20px_60px_rgba(0,0,0,0.45)] backdrop-blur-xl";
+const UA_CSS = `
+@property --ua-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg }
 
-const LABEL = "text-[10px] tracking-[3px] text-amber-200";
+@keyframes ua-grow   { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+@keyframes ua-growY  { from { transform: scaleY(0) } to { transform: scaleY(1) } }
+@keyframes ua-spin   { to { transform: rotate(360deg) } }
+@keyframes ua-angle  { to { --ua-angle: 360deg } }
+@keyframes ua-rise   { 0% { transform: translateY(0); opacity: 0 } 15%,80% { opacity: .9 } 100% { transform: translateY(-105vh); opacity: 0 } }
+@keyframes ua-ring   { from { transform: scale(.4); opacity: .9 } to { transform: scale(2.6); opacity: 0 } }
+@keyframes ua-in     { from { opacity: 0; transform: translateY(36px) scale(.96); filter: blur(8px) } to { opacity: 1; transform: none; filter: none } }
+@keyframes ua-swap   { from { opacity: 0; transform: translateX(28px); filter: blur(4px) } to { opacity: 1; transform: none; filter: none } }
+@keyframes ua-out    { to { opacity: 0; transform: translateX(60px) scale(.92); filter: blur(4px) } }
+@keyframes ua-pop    { 0% { transform: scale(0) rotate(-40deg) } 70% { transform: scale(1.2) rotate(6deg) } 100% { transform: none } }
+@keyframes ua-shake  { 20%,60% { transform: translateX(-7px) } 40%,80% { transform: translateX(7px) } }
+@keyframes ua-sheen  { 0% { transform: translateX(-130%) skewX(-20deg) } 60%,100% { transform: translateX(260%) skewX(-20deg) } }
+@keyframes ua-float  { 50% { transform: translateY(-5px) } }
+@keyframes ua-pulse  { 0% { box-shadow: 0 0 0 0 rgba(252,211,77,.55) } 100% { box-shadow: 0 0 0 10px rgba(252,211,77,0) } }
 
-const FIELD =
-  "w-full border border-amber-200/25 bg-black/30 px-4 py-3 text-sm text-[#f5e7c8] outline-none transition-colors duration-300 placeholder:text-stone-500 focus:border-amber-300/70 focus:bg-black/45";
+/* entrance */
+.ua-in   { animation: ua-in .8s cubic-bezier(.2,.8,.2,1) var(--d, 0s) backwards }
+.ua-swap { animation: ua-swap .5s cubic-bezier(.2,.8,.2,1) var(--d, 0s) backwards }
+.ua-out  { animation: ua-out .35s ease-in forwards; pointer-events: none }
+
+.ua-draw  { transform-origin: left; animation: ua-grow 1.4s cubic-bezier(.2,.8,.2,1) .5s both }
+.ua-spark { opacity: 0; animation: ua-rise linear infinite }
+
+/* ---------- open sections: no panel, only a gold hairline ---------- */
+.ua-box { position: relative; height: 100%; text-shadow: 0 1px 2px #000, 0 0 12px rgba(0,0,0,.9); font-weight: 500 }
+.ua-box::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, #fcd34d, transparent) 0 0 / 200% 100%; animation: ua-slide 5s linear infinite }
+@keyframes ua-slide { to { background-position: -200% 0 } }
+
+.ua-icon { animation: ua-float 4s ease-in-out infinite }
+
+/* rows */
+.ua-tile { border-bottom: 1px solid rgba(253,230,138,.22); transition: transform .3s, border-color .3s }
+.ua-tile:hover { transform: translateX(6px); border-color: #fcd34d }
+
+/* ---------- one question at a time ---------- */
+.ua-ask { width: 100%; background: transparent; border: 0; outline: none; padding: 8px 0; font-size: 28px; color: #fde68a; caret-color: #fcd34d; text-shadow: 0 1px 2px #000, 0 0 12px rgba(0,0,0,.9); font-weight: 500 }
+.ua-ask::placeholder { color: rgba(245,231,200,.35) }
+.ua-under { display: block; height: 2px; background: linear-gradient(90deg, #fcd34d, #34d399); transform-origin: left; animation: ua-grow .7s ease-out both }
+
+/* chips */
+.ua-chip { display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 14px; border: 1px solid rgba(253,230,138,.18); background: rgba(0,0,0,.3); padding: 11px; font-size: 12px; color: #d6d3d1; cursor: pointer; transition: all .3s cubic-bezier(.2,.8,.2,1) }
+.ua-chip:hover { transform: translateY(-2px); border-color: rgba(253,230,138,.55) }
+input:checked + .ua-chip { background: linear-gradient(135deg, #fde68a, #f2c66d); border-color: #fde68a; color: #18241c; font-weight: 600; box-shadow: 0 10px 24px -10px rgba(252,211,77,.7) }
+input:focus-visible + .ua-chip, input:focus-visible + .ua-switch { outline: 2px solid #fcd34d; outline-offset: 2px }
+
+/* toggle switch */
+.ua-switch { position: relative; width: 40px; height: 22px; flex: none; border-radius: 99px; background: rgba(0,0,0,.5); transition: background .3s }
+.ua-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 99px; background: #fde68a; transition: transform .35s cubic-bezier(.3,1.6,.5,1) }
+input:checked + .ua-switch { background: #f2c66d }
+input:checked + .ua-switch::after { transform: translateX(18px); background: #18241c }
+
+/* shine on main buttons */
+.ua-shine { position: relative; overflow: hidden }
+.ua-shine::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(253,230,138,.75), transparent); animation: ua-sheen 3.2s ease-in-out infinite; pointer-events: none }
+
+.ua-shake { animation: ua-shake .45s ease-in-out }
+.ua-pop   { display: inline-flex; animation: ua-pop .45s ease-out }
+.ua-bar   { transform-origin: left; animation: ua-grow 1.2s cubic-bezier(.2,.8,.2,1) var(--d, 0s) backwards }
+.ua-line  { transform-origin: top; animation: ua-growY 1.4s ease-out backwards }
+.ua-pending { animation: ua-pulse 1.6s ease-out infinite }
+
+/* rotating gold ring around the avatar */
+.ua-avatar { position: relative; display: inline-flex }
+.ua-avatar::before {
+  content: ""; position: absolute; inset: -5px; border-radius: 9999px;
+  background: conic-gradient(from 0deg, #f2c66d, transparent 35%, #f2c66d 60%, transparent 90%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+          mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+  animation: ua-spin 5s linear infinite;
+}
+
+/* copy button ripple */
+.ua-ripple { position: absolute; inset: 0; margin: auto; width: 24px; height: 24px; border-radius: 9999px; border: 1.5px solid #6ee7b7; pointer-events: none; animation: ua-ring .7s ease-out forwards }
+
+@media (prefers-reduced-motion: reduce) {
+  .ua-in, .ua-swap, .ua-draw, .ua-avatar::before, .ua-ripple, .ua-box::before, .ua-icon,
+  .ua-shine::after, .ua-shake, .ua-pop, .ua-bar, .ua-line, .ua-pending { animation: none !important }
+    .ua-spark { display: none }
+}
+`;
+
+/* =====================================================
+   SHARED CLASSES
+===================================================== */
+
+const LABEL = "font-semibold text-[12px] tracking-[3px] text-amber-100";
+
+const TITLE = "font-cinzel text-xl font-bold text-[#f5e7c8] fx-text-glow";
 
 const FOCUS =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300";
 
 const PRIMARY_BTN =
-  `group/btn relative inline-flex items-center justify-center gap-2 overflow-hidden border border-amber-300/70 bg-amber-300 px-6 py-3 text-[11px] font-semibold tracking-[2.5px] text-[#18241c] transition-all duration-300 hover:bg-amber-200 hover:shadow-[0_0_26px_rgba(223,183,109,0.35)] ${FOCUS}`;
+  `ua-shine inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-amber-200 via-amber-300 to-amber-400 px-6 py-3 text-[13px] font-semibold tracking-[2.5px] text-[#18241c] shadow-[0_12px_28px_-12px_rgba(252,211,77,.8)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_34px_-12px_rgba(252,211,77,.95)] active:scale-95 ${FOCUS}`;
 
 const GHOST_BTN =
-  `inline-flex items-center justify-center gap-2 border border-amber-200/30 bg-black/25 px-4 py-2.5 text-[10px] tracking-[2px] text-amber-100 transition-all duration-300 hover:border-amber-300/70 hover:bg-black/45 hover:text-amber-200 ${FOCUS}`;
+  `inline-flex items-center justify-center gap-2 rounded-full border border-amber-200/30 bg-black/30 px-4 py-2.5 text-[12px] tracking-[2px] text-amber-100 transition duration-300 hover:-translate-y-0.5 hover:border-amber-300/70 hover:bg-black/50 hover:text-amber-100 active:scale-95 ${FOCUS}`;
+
+const SMALL_BTN =
+  `inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] tracking-[1.5px] transition duration-300 hover:-translate-y-0.5 active:scale-95 ${FOCUS}`;
 
 /* =====================================================
-   BACKGROUND
+   BACKGROUND (unchanged)
 ===================================================== */
 
 const ORBS = [
-  {
-    left: "-8%",
-    top: "-12%",
-    size: 560,
-    color: "rgba(223,183,109,.20)",
-    anim: "drift1",
-    dur: 24,
-  },
-  {
-    left: "58%",
-    top: "-6%",
-    size: 520,
-    color: "rgba(46,125,100,.30)",
-    anim: "drift2",
-    dur: 28,
-  },
-  {
-    left: "12%",
-    top: "58%",
-    size: 560,
-    color: "rgba(46,125,100,.24)",
-    anim: "drift3",
-    dur: 32,
-    extra: true,
-  },
-  {
-    left: "62%",
-    top: "62%",
-    size: 480,
-    color: "rgba(241,214,157,.16)",
-    anim: "drift4",
-    dur: 26,
-    extra: true,
-  },
+  { left: "-8%", top: "-12%", size: 560, color: "rgba(223,183,109,.20)", anim: "drift1", dur: 24 },
+  { left: "58%", top: "-6%", size: 520, color: "rgba(46,125,100,.30)", anim: "drift2", dur: 28 },
+  { left: "12%", top: "58%", size: 560, color: "rgba(46,125,100,.24)", anim: "drift3", dur: 32, extra: true },
+  { left: "62%", top: "62%", size: 480, color: "rgba(241,214,157,.16)", anim: "drift4", dur: 26, extra: true },
 ];
 
 function Backdrop() {
@@ -154,13 +200,14 @@ function Backdrop() {
           draggable={false}
           className="h-full w-full object-cover object-center"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#040d0b]/85 via-[#06130f]/80 to-[#040d0b]/95" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-[#06130f]/10 to-black/60" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,rgba(0,0,0,0.5))]" />
       </div>
 
       {ORBS.map((o, i) => (
         <span
           key={i}
-          className={`amb absolute rounded-full will-change-transform ${
+          className={`amb absolute rounded-full opacity-40 will-change-transform ${
             o.extra ? "hidden sm:block" : ""
           }`}
           style={{
@@ -173,6 +220,19 @@ function Backdrop() {
           }}
         />
       ))}
+
+      {/* rising gold sparkles */}
+      {Array.from({ length: 12 }, (_, i) => (
+        <span
+          key={`s${i}`}
+          className="ua-spark absolute bottom-0 h-1 w-1 rounded-full bg-amber-200 shadow-[0_0_8px_2px_rgba(255,201,77,.8)]"
+          style={{
+            left: `${(i * 41 + 9) % 100}%`,
+            animationDuration: `${10 + (i % 5) * 3}s`,
+            animationDelay: `${(i % 6) * 1.2}s`,
+          }}
+        />
+      ))}
     </div>
   );
 }
@@ -181,44 +241,190 @@ function Backdrop() {
    SMALL PIECES
 ===================================================== */
 
-function StatCard({ icon: Icon, label, value, hint }) {
+/* open section with entrance motion */
+function Box({ delay = 0, className = "", children }) {
   return (
-    <div className={`${PANEL} fx-hover-lift group/card p-4`}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className={LABEL}>{label}</p>
-          <p className="mt-2 truncate font-cinzel text-xl font-bold text-[#f5e7c8] fx-text-glow">
-            {value}
-          </p>
-          {hint && (
-            <p className="mt-1 text-[11px] leading-5 text-stone-400">{hint}</p>
-          )}
-        </div>
-
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-amber-300/40 text-amber-300 transition-transform duration-500 group-hover/card:rotate-6">
-          <Icon size={16} strokeWidth={1.7} aria-hidden="true" />
-        </span>
-      </div>
+    <div className="ua-in min-w-0" style={{ "--d": `${delay}s` }}>
+      <div className={`ua-box ${className}`}>{children}</div>
     </div>
   );
 }
 
-function TabButton({ active, children, onClick }) {
+function useCountUp(target, duration = 1200) {
+  const [n, setN] = useState(0);
+
+  useEffect(() => {
+    let frame = 0;
+    let start;
+    const step = (t) => {
+      start ??= t;
+      const p = Math.min((t - start) / duration, 1);
+      setN(Math.round(target * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [target, duration]);
+
+  return n;
+}
+
+function ReferralCount({ total }) {
+  return String(useCountUp(total)).padStart(2, "0");
+}
+
+function StatCard({ icon: Icon, label, value, hint, delay }) {
+  return (
+    <Box delay={delay} className="flex flex-col items-center px-3 pt-6 text-center">
+      <span className="ua-avatar">
+        <span className="flex h-16 w-16 items-center justify-center rounded-full text-amber-300">
+          <Icon size={24} strokeWidth={1.6} aria-hidden="true" />
+        </span>
+      </span>
+      <p className={`${LABEL} mt-4`}>{label}</p>
+      <p className="mt-1 font-cinzel text-2xl font-bold text-[#f5e7c8] fx-text-glow">{value}</p>
+      {hint && <p className="text-[13px] leading-5 text-white">{hint}</p>}
+    </Box>
+  );
+}
+
+/* one question at a time. Enter = next */
+function Ask({ steps, values, onChange, onDone, doneLabel, onCancel, children }) {
+  const [at, setAt] = useState(0);
+  const [error, setError] = useState("");
+  const [shake, setShake] = useState(0);
+  const review = at === steps.length;
+  const step = steps[at];
+
+  const submit = (e) => {
+    e.preventDefault();
+    if (!review) {
+      const message = step.check(String(values[step.key] ?? "").trim(), values);
+      if (message) {
+        setError(message);
+        setShake((n) => n + 1);
+        return;
+      }
+    }
+    setError("");
+    if (at < steps.length - (children ? 0 : 1)) setAt(at + 1);
+    else onDone();
+  };
+
+  const go = (i) => {
+    setError("");
+    setAt(i);
+  };
+
+  const last = at === steps.length - (children ? 0 : 1);
+
+  return (
+    <form onSubmit={submit} noValidate className="mt-6">
+      {/* progress: earlier dots can be clicked to edit */}
+      <div className="flex gap-2">
+        {steps.map((s, i) => (
+          <button
+            key={s.key}
+            type="button"
+            disabled={i >= at}
+            onClick={() => go(i)}
+            aria-label={`Edit step ${i + 1}`}
+            className={`h-1.5 flex-1 rounded-full transition-colors duration-500 ${FOCUS} ${
+              i < at ? "bg-emerald-300" : i === at ? "bg-amber-300" : "bg-black/45"
+            }`}
+          />
+        ))}
+      </div>
+
+      <div key={`q${at}`} className="ua-swap mt-8 min-h-[150px]">
+        {review ? (
+          children
+        ) : (
+          <label className="block">
+            <span className={LABEL}>
+              {at + 1} / {steps.length}
+            </span>
+            <span className="mt-2 block font-cinzel text-2xl text-[#f5e7c8]">{step.question}</span>
+            <input
+              autoFocus
+              className="ua-ask mt-4"
+              type={step.type ?? "text"}
+              autoComplete={step.auto}
+              inputMode={step.mode}
+              maxLength={step.max}
+              placeholder={step.hint}
+              value={values[step.key] ?? ""}
+              onChange={(e) => {
+                setError("");
+                onChange(step.key, e.target.value);
+              }}
+            />
+            <span className="ua-under" />
+          </label>
+        )}
+      </div>
+
+      <p key={`e${shake}`} aria-live="polite" className={`min-h-5 text-sm font-medium text-red-300 ${error ? "ua-shake" : ""}`}>
+        {error}
+      </p>
+
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <button type="submit" className={PRIMARY_BTN}>
+          {last ? doneLabel : "Next"}
+        </button>
+        {at > 0 && (
+          <button type="button" onClick={() => go(at - 1)} className={GHOST_BTN}>
+            Back
+          </button>
+        )}
+        <button type="button" onClick={onCancel} className={GHOST_BTN}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
+const need = (message) => (v) => (v ? "" : message);
+
+const PASSWORD_STEPS = [
+  { key: "current", question: "Your current password?", auto: "current-password", check: need("Please enter your current password.") },
+  { key: "next", question: "Pick a new password", hint: "At least 8 characters", auto: "new-password", check: (v) => (v.length >= 8 ? "" : "Use at least 8 characters.") },
+  { key: "confirm", question: "Type it once more", auto: "new-password", check: (v, all) => (v === all.next.trim() ? "" : "Passwords do not match.") },
+];
+
+const ADDRESS_STEPS = [
+  { key: "name", question: "Who should we deliver to?", hint: "Full name", auto: "name", check: need("Please enter a name.") },
+  { key: "phone", question: "Which number can we call?", hint: "Phone", type: "tel", auto: "tel", check: need("Please enter a phone number.") },
+  { key: "line1", question: "Your house and street?", hint: "Door no, street", auto: "address-line1", check: need("Please enter house / street.") },
+  { key: "line2", question: "Any landmark nearby?", hint: "Optional", auto: "address-line2", check: () => "" },
+  { key: "city", question: "Which city?", hint: "City", auto: "address-level2", check: need("Please enter a city.") },
+  { key: "state", question: "Which state?", hint: "State", auto: "address-level1", check: need("Please enter a state.") },
+  { key: "pincode", question: "And the PIN code?", hint: "6 digits", auto: "postal-code", mode: "numeric", max: 6, check: (v) => (/^\d{6}$/.test(v) ? "" : "PIN code must be 6 digits.") },
+];
+
+function Toggle({ checked, onChange, children }) {
+  return (
+    <label className="flex cursor-pointer items-center gap-3 text-sm font-medium text-white">
+      <input type="checkbox" checked={checked} onChange={onChange} className="sr-only" />
+      <span aria-hidden="true" className="ua-switch" />
+      {children}
+    </label>
+  );
+}
+
+function TabButton({ id, active, children, onClick }) {
   return (
     <button
       type="button"
+      role="tab"
+      data-tab={id}
       onClick={onClick}
-      aria-pressed={active}
-      className={`relative px-4 py-3 text-[10px] tracking-[2.5px] transition-colors duration-300 ${FOCUS} ${
-        active ? "text-[#18241c]" : "text-amber-100/80 hover:text-amber-200"
+      aria-selected={active}
+      className={`relative z-10 rounded-full px-4 py-2.5 text-[12px] tracking-[2px] transition-colors duration-300 ${FOCUS} ${
+        active ? "font-semibold text-[#18241c]" : "text-amber-100/80 hover:text-amber-100"
       }`}
     >
-      {active && (
-        <span
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-amber-300 shadow-[0_0_20px_rgba(223,183,109,0.35)]"
-        />
-      )}
       {children}
     </button>
   );
@@ -231,20 +437,26 @@ function TabButton({ active, children, onClick }) {
 function UserAccount() {
   const navigate = useNavigate();
   const copyTimer = useRef(0);
+  const tabsRef = useRef(null);
 
   const [tab, setTab] = useState("overview");
   const [copied, setCopied] = useState(false);
+  const [copyKey, setCopyKey] = useState(0);
   const [reveal, setReveal] = useState(false);
   const [notice, setNotice] = useState("");
+  const [ind, setInd] = useState(null);
+
+  /* SECURITY */
+
+  const [passwords, setPasswords] = useState({ current: "", next: "", confirm: "" });
+  const [resetKey, setResetKey] = useState(0);
 
   /* DELIVERY */
 
   const [addresses, setAddresses] = useState(loadAddresses);
   const [formOpen, setFormOpen] = useState(false);
-  const [draft, setDraft] = useState(() =>
-    emptyAddress(MEMBER.name, MEMBER.phone),
-  );
-  const [formError, setFormError] = useState("");
+  const [draft, setDraft] = useState(() => emptyAddress(MEMBER.name, MEMBER.phone));
+  const [removing, setRemoving] = useState([]);
 
   useEffect(() => () => clearTimeout(copyTimer.current), []);
 
@@ -252,15 +464,31 @@ function UserAccount() {
     saveAddresses(addresses);
   }, [addresses]);
 
+  // sliding gold pill behind the active tab
+  useLayoutEffect(() => {
+    const place = () => {
+      const el = tabsRef.current?.querySelector(`[data-tab="${tab}"]`);
+      if (el) {
+        setInd({
+          left: el.offsetLeft,
+          top: el.offsetTop,
+          width: el.offsetWidth,
+          height: el.offsetHeight,
+        });
+      }
+    };
+    place();
+    const watcher = new ResizeObserver(place);
+    watcher.observe(tabsRef.current);
+    return () => watcher.disconnect();
+  }, [tab]);
+
   const defaultAddress = useMemo(
     () => addresses.find((a) => a.isDefault) ?? addresses[0],
     [addresses],
   );
 
-  const currentPlan = useMemo(
-    () => `${MEMBER.plan} • ₹${MEMBER.amount}${MEMBER.period}`,
-    [],
-  );
+  const currentPlan = `${MEMBER.plan} • ₹${MEMBER.amount}${MEMBER.period}`;
 
   const copyCode = async () => {
     try {
@@ -272,12 +500,22 @@ function UserAccount() {
     }
 
     setCopied(true);
+    setCopyKey((k) => k + 1);
     clearTimeout(copyTimer.current);
     copyTimer.current = setTimeout(() => setCopied(false), 1800);
   };
 
-  const submitSecurity = (e) => {
-    e.preventDefault();
+  const updatePassword = (key, value) => {
+    setPasswords((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const clearSecurity = () => {
+    setPasswords({ current: "", next: "", confirm: "" });
+    setNotice("");
+    setResetKey((k) => k + 1);
+  };
+
+  const submitSecurity = () => {
     setNotice("Password update is ready to connect to your backend.");
   };
 
@@ -288,41 +526,23 @@ function UserAccount() {
       ...emptyAddress(MEMBER.name, MEMBER.phone),
       isDefault: addresses.length === 0,
     });
-    setFormError("");
     setFormOpen(true);
   };
 
   const openEditAddress = (address) => {
     setDraft({ ...address });
-    setFormError("");
     setFormOpen(true);
   };
 
   const closeAddressForm = () => {
     setFormOpen(false);
-    setFormError("");
   };
 
   const updateDraft = (key, value) => {
     setDraft((prev) => ({ ...prev, [key]: value }));
   };
 
-  const saveAddress = (e) => {
-    e.preventDefault();
-
-    const required = ["name", "phone", "line1", "city", "state", "pincode"];
-    const missing = required.some((key) => !String(draft[key] ?? "").trim());
-
-    if (missing) {
-      setFormError("Please fill all required fields.");
-      return;
-    }
-
-    if (!/^\d{6}$/.test(draft.pincode.trim())) {
-      setFormError("PIN code must be 6 digits.");
-      return;
-    }
-
+  const saveAddress = () => {
     const id = draft.id ?? `addr-${Date.now()}`;
     const entry = {
       ...draft,
@@ -330,7 +550,7 @@ function UserAccount() {
       name: draft.name.trim(),
       phone: draft.phone.trim(),
       line1: draft.line1.trim(),
-      line2: draft.line2.trim(),
+      line2: (draft.line2 ?? "").trim(),
       city: draft.city.trim(),
       state: draft.state.trim(),
       pincode: draft.pincode.trim(),
@@ -351,158 +571,147 @@ function UserAccount() {
     });
 
     setFormOpen(false);
-    setFormError("");
     setTab("delivery");
   };
 
+  // play the slide-out animation first, then delete
   const removeAddress = (id) => {
-    setAddresses((prev) => {
-      const next = prev.filter((a) => a.id !== id);
+    setRemoving((prev) => [...prev, id]);
 
-      if (next.length > 0 && !next.some((a) => a.isDefault)) {
-        next[0] = { ...next[0], isDefault: true };
-      }
+    setTimeout(() => {
+      setAddresses((prev) => {
+        const next = prev.filter((a) => a.id !== id);
 
-      return next;
-    });
+        if (next.length > 0 && !next.some((a) => a.isDefault)) {
+          next[0] = { ...next[0], isDefault: true };
+        }
+
+        return next;
+      });
+      setRemoving((prev) => prev.filter((x) => x !== id));
+    }, 350);
   };
 
   const makeDefault = (id) => {
-    setAddresses((prev) =>
-      prev.map((a) => ({ ...a, isDefault: a.id === id })),
-    );
+    setAddresses((prev) => prev.map((a) => ({ ...a, isDefault: a.id === id })));
   };
 
   return (
-    <main className="fx relative min-h-screen w-full max-w-full overflow-x-clip bg-[#040d0b] text-[#f5e7c8]">
+    <main className="fx relative isolate min-h-screen w-full max-w-full overflow-x-clip bg-[#040d0b] text-[#f5e7c8]">
+      <style>{UA_CSS}</style>
       <Backdrop />
 
       <div className="relative z-10 mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 lg:py-12">
         {/* TOP BAR */}
-        <header className="flex flex-wrap items-center justify-between gap-4">
+        <header className="ua-in flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="amb animate-emblem text-2xl text-amber-300"
-            >
+            <span aria-hidden="true" className="amb animate-emblem text-2xl text-amber-300">
               ✦
             </span>
             <div>
-              <p className="text-[10px] tracking-[5px] text-amber-200">
-                LEMORA VANAM
-              </p>
+              <p className="text-[12px] tracking-[5px] text-amber-100">LEMORA VANAM</p>
               <p className="mt-1 font-cinzel text-lg font-bold text-[#f5e7c8] fx-text-glow">
                 My Account
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => navigate(BACK_PAGE)}
-              className={GHOST_BTN}
-            >
-              <ArrowLeft size={14} aria-hidden="true" />
-              Dashboard
-            </button>
-          </div>
+          <button type="button" onClick={() => navigate(BACK_PAGE)} className={GHOST_BTN}>
+            <ArrowLeft size={14} aria-hidden="true" />
+            Dashboard
+          </button>
         </header>
 
         {/* HERO */}
-        <section className="mt-8 animate-rise">
-          <h1 className="font-cinzel text-3xl font-bold leading-tight sm:text-4xl fx-text-hero">
+        <section className="ua-in mt-8" style={{ "--d": ".1s" }}>
+          <p className="mb-3 text-[12px] tracking-[5px] text-amber-100 drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
+            ✦ MEMBER AREA
+          </p>
+          <h1 className="font-cinzel text-3xl font-bold leading-tight drop-shadow-[0_4px_24px_rgba(0,0,0,0.7)] sm:text-5xl fx-text-hero">
             Welcome back, {MEMBER.name.split(" ")[0]}.
           </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-7 text-stone-300">
-            Your membership, referral rewards and account details in one place.
+          <span
+            aria-hidden="true"
+            className="ua-draw mt-4 block h-px w-48 bg-gradient-to-r from-amber-300 to-transparent"
+          />
+          <p className="mt-3 max-w-2xl text-sm leading-7 text-stone-100 drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
+            Your membership, referrals and account details in one place.
           </p>
         </section>
 
         {/* STATS */}
-        <div
-          className="mt-7 grid animate-rise gap-3 sm:grid-cols-2 lg:grid-cols-4"
-          style={{ animationDelay: "0.12s" }}
-        >
+        <div className="mt-7 grid gap-4 sm:grid-cols-3">
           <StatCard
+            delay={0.2}
             icon={BadgeCheck}
             label="MEMBER STATUS"
             value={MEMBER.status}
             hint={`Since ${MEMBER.joined}`}
           />
           <StatCard
+            delay={0.32}
             icon={CalendarDays}
             label="RENEWAL"
             value={MEMBER.renews}
             hint="Auto-renew reminder on"
           />
           <StatCard
-            icon={Sparkles}
-            label="REWARD POINTS"
-            value="1,240"
-            hint="+240 this month"
-          />
-          <StatCard
+            delay={0.44}
             icon={Users}
             label="REFERRALS"
-            value="08"
+            value={<ReferralCount total={8} />}
             hint="2 pending approval"
           />
         </div>
 
         {/* MAIN GRID */}
-        <div className="mt-4 grid gap-4 lg:grid-cols-[0.85fr_1.15fr]">
+        <div className="mt-5 grid gap-5 lg:grid-cols-[0.85fr_1.15fr]">
           {/* PROFILE CARD */}
-          <section
-            className={`${PANEL} flex animate-slide-in flex-col`}
-            style={{ animationDelay: "0.2s" }}
-          >
-            <span
-              aria-hidden="true"
-              className="amb pointer-events-none absolute left-0 top-0 h-px w-1/3 animate-sweep bg-gradient-to-r from-transparent via-amber-200 to-transparent"
-            />
-
-            <div className="flex items-center gap-4 border-b border-amber-200/15 p-5">
-              <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-amber-300/60 bg-amber-300/10 font-cinzel text-xl font-bold text-amber-200 fx-box-glow">
-                {MEMBER.initials}
+          <Box delay={0.55} className="flex flex-col">
+            <div className="flex flex-col items-center border-b border-amber-200/15 px-5 pb-5 pt-7 text-center">
+              <span className="ua-avatar">
+                <span className="flex h-20 w-20 items-center justify-center rounded-full border border-amber-300/60 bg-[#0b1f1b] font-cinzel text-2xl font-bold text-amber-100 fx-box-glow">
+                  {MEMBER.initials}
+                </span>
               </span>
 
-              <div className="min-w-0">
-                <p className="truncate font-cinzel text-lg font-bold text-[#f5e7c8] fx-text-glow">
-                  {MEMBER.name}
-                </p>
-                <p className="truncate text-xs text-stone-300">{MEMBER.email}</p>
-                <span className="mt-2 inline-flex items-center gap-1.5 border border-emerald-300/30 bg-emerald-400/10 px-2 py-0.5 text-[9px] tracking-[2px] text-emerald-200">
-                  <Check size={10} aria-hidden="true" />
-                  {MEMBER.status.toUpperCase()}
-                </span>
-              </div>
+              <p className="mt-4 max-w-full truncate font-cinzel text-lg font-bold text-[#f5e7c8] fx-text-glow">
+                {MEMBER.name}
+              </p>
+              <p className="max-w-full truncate text-sm font-medium text-white">{MEMBER.email}</p>
+              <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-300/30 bg-emerald-400/10 px-3 py-1 text-[13px] tracking-[2px] text-emerald-200">
+                <Check size={10} aria-hidden="true" />
+                {MEMBER.status.toUpperCase()}
+              </span>
             </div>
 
-            <dl className="divide-y divide-amber-200/10 px-5">
+            <dl className="space-y-2 px-5 py-4">
               {[
                 ["Member ID", MEMBER.memberId],
                 ["Phone", MEMBER.phone],
                 ["Plan", currentPlan],
                 ["Joined", MEMBER.joined],
-              ].map(([label, value]) => (
+              ].map(([label, value], i) => (
                 <div
                   key={label}
-                  className="flex items-start justify-between gap-4 py-3.5"
+                  className="ua-swap"
+                  style={{ "--d": `${0.8 + i * 0.1}s` }}
                 >
-                  <dt className={LABEL}>{label.toUpperCase()}</dt>
-                  <dd className="max-w-[62%] text-right text-xs leading-5 text-stone-200">
-                    {value}
-                  </dd>
+                  <div className="ua-tile flex items-start justify-between gap-4 px-4 py-3">
+                    <dt className={LABEL}>{label.toUpperCase()}</dt>
+                    <dd className="max-w-[62%] text-right text-sm font-medium leading-5 text-white">
+                      {value}
+                    </dd>
+                  </div>
                 </div>
               ))}
             </dl>
 
-            <div className="mt-auto p-5">
+            <div className="mt-auto p-5 pt-1">
               <p className={LABEL}>YOUR REFERRAL CODE</p>
 
               <div className="mt-2 flex items-stretch gap-2">
-                <span className="flex min-w-0 flex-1 items-center border border-amber-200/25 bg-black/35 px-4 py-3 font-cinzel text-base font-bold tracking-[3px] text-amber-200 fx-text-shimmer">
+                <span className="flex min-w-0 flex-1 items-center justify-center rounded-2xl border border-dashed border-amber-100/80 bg-black/55 px-4 py-3 font-cinzel text-base font-bold tracking-[3px] text-amber-50 drop-shadow-[0_0_8px_rgba(255,230,140,0.95)] fx-text-shimmer">
                   {MEMBER.referralCode}
                 </span>
 
@@ -510,22 +719,25 @@ function UserAccount() {
                   type="button"
                   onClick={copyCode}
                   aria-label="Copy referral code"
-                  className={`flex w-12 shrink-0 items-center justify-center border transition-all duration-300 ${FOCUS} ${
+                  className={`relative flex w-12 shrink-0 items-center justify-center rounded-2xl border transition duration-300 active:scale-90 ${FOCUS} ${
                     copied
                       ? "border-emerald-300/70 bg-emerald-400/15 text-emerald-200"
-                      : "border-amber-200/30 bg-black/25 text-amber-200 hover:border-amber-300/70 hover:bg-black/45"
+                      : "border-amber-200/30 bg-black/25 text-amber-100 hover:border-amber-300/70 hover:bg-black/45"
                   }`}
                 >
-                  {copied ? (
-                    <Check size={16} aria-hidden="true" />
-                  ) : (
-                    <Copy size={16} aria-hidden="true" />
-                  )}
+                  {copied && <span key={copyKey} aria-hidden="true" className="ua-ripple" />}
+                  <span key={copied ? "ok" : "copy"} className="ua-pop">
+                    {copied ? (
+                      <Check size={16} aria-hidden="true" />
+                    ) : (
+                      <Copy size={16} aria-hidden="true" />
+                    )}
+                  </span>
                 </button>
               </div>
 
-              <p aria-live="polite" className="mt-2 h-4 text-[11px] text-stone-400">
-                {copied ? "Code copied to clipboard." : "Share this code to earn rewards."}
+              <p aria-live="polite" className="mt-2 h-4 text-[13px] text-stone-100">
+                {copied ? "Code copied to clipboard." : "Share this code to invite friends."}
               </p>
 
               <button
@@ -536,18 +748,30 @@ function UserAccount() {
                 Invite a Friend
               </button>
             </div>
-          </section>
+          </Box>
 
           {/* TABBED PANEL */}
-          <section
-            className={`${PANEL} animate-slide-in`}
-            style={{ animationDelay: "0.3s" }}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200/15 p-4">
-              <div className="flex flex-wrap gap-1" role="tablist" aria-label="Account sections">
+          <Box delay={0.68}>
+            <div className="flex justify-center border-b border-amber-200/15 p-4">
+              <div
+                ref={tabsRef}
+                className="relative flex flex-wrap justify-center gap-1 rounded-[26px] border border-amber-200/15 bg-black/35 p-1.5"
+                role="tablist"
+                aria-label="Account sections"
+              >
+                {/* sliding pill */}
+                {ind && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute z-0 rounded-full bg-gradient-to-r from-amber-200 to-amber-300 shadow-[0_0_22px_rgba(223,183,109,0.55)] transition-all duration-500 ease-[cubic-bezier(.3,1.4,.5,1)]"
+                    style={ind}
+                  />
+                )}
+
                 {TABS.map((t) => (
                   <TabButton
                     key={t.id}
+                    id={t.id}
                     active={tab === t.id}
                     onClick={() => setTab(t.id)}
                   >
@@ -555,85 +779,66 @@ function UserAccount() {
                   </TabButton>
                 ))}
               </div>
-
-              <span className="hidden text-[9px] tracking-[2px] text-stone-500 sm:block">
-                {MEMBER.memberId}
-              </span>
             </div>
 
-            <div className="p-5 sm:p-6">
+            {/* key makes the content animate on every tab change */}
+            <div key={`${tab}-${formOpen}`} className="ua-swap p-5 sm:p-6">
               {tab === "overview" && (
-                <div className="animate-rise">
-                  <h2 className="font-cinzel text-xl font-bold text-[#f5e7c8] fx-text-glow">
-                    Membership Overview
-                  </h2>
-                  <p className="mt-2 text-sm leading-7 text-stone-300">
+                <div>
+                  <h2 className={TITLE}>Membership Overview</h2>
+                  <p className="mt-2 text-sm leading-7 text-white">
                     Your Lemora Premium membership is active. All member areas,
-                    referral rewards and purchase code requests are available.
+                    referrals and purchase code requests are available.
                   </p>
 
-                  <div className="mt-5 space-y-3">
+                  <div className="mt-5 grid gap-3 sm:grid-cols-2">
                     {[
                       ["Profile details", "Complete", "100%"],
                       ["Wellness questionnaire", "Complete", "100%"],
                       ["Purchase code approval", "Approved", "100%"],
-                      ["Referral rewards", "2 pending", "65%"],
-                    ].map(([label, value, width]) => (
-                      <div key={label}>
-                        <div className="flex items-center justify-between gap-3 text-xs">
-                          <span className="text-stone-200">{label}</span>
-                          <span className="text-amber-200">{value}</span>
-                        </div>
-                        <div className="mt-1.5 h-1 w-full overflow-hidden bg-white/10">
+                      ["Referral approvals", "2 pending", "65%"],
+                    ].map(([label, value, width], i) => (
+                      <div key={label} className="ua-tile p-4">
+                        <p className="text-sm font-medium text-white">{label}</p>
+                        <p className="mt-1 font-cinzel text-base font-bold text-amber-100">
+                          {value}
+                        </p>
+                        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-black/45">
                           <span
-                            className="block h-full bg-gradient-to-r from-amber-300/60 to-amber-200"
-                            style={{ width }}
+                            className="ua-bar block h-full rounded-full bg-gradient-to-r from-emerald-400/70 to-amber-200 shadow-[0_0_10px_rgba(223,183,109,0.6)]"
+                            style={{ width, "--d": `${0.2 + i * 0.15}s` }}
                           />
                         </div>
                       </div>
                     ))}
                   </div>
 
-                  <div className="mt-5 flex flex-wrap items-start justify-between gap-3 border border-amber-200/15 bg-black/25 p-3">
-                    <div className="flex min-w-0 items-start gap-2.5">
-                      <MapPin
-                        size={15}
-                        aria-hidden="true"
-                        className="mt-0.5 shrink-0 text-amber-300"
-                      />
+                  <div className="ua-tile mt-4 flex flex-wrap items-center justify-between gap-3 p-4">
+                    <div className="flex min-w-0 flex-1 items-start gap-3">
+                      <span className="ua-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-300/40 text-amber-300">
+                        <MapPin size={15} aria-hidden="true" />
+                      </span>
 
                       <div className="min-w-0">
-                        <p className="text-[9px] tracking-[2px] text-amber-200">
+                        <p className="text-[13px] tracking-[2px] text-amber-100">
                           DELIVERY ADDRESS
                         </p>
-                        <p className="mt-1 break-words text-[11px] leading-5 text-stone-300">
+                        <p className="mt-1 break-words text-[13px] leading-5 text-white">
                           {formatAddress(defaultAddress)}
                         </p>
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => setTab("delivery")}
-                      className={`shrink-0 text-[10px] tracking-[1.5px] text-amber-200 underline underline-offset-4 transition-colors duration-300 hover:text-white ${FOCUS}`}
-                    >
+                    <button type="button" onClick={() => setTab("delivery")} className={GHOST_BTN}>
                       Manage
                     </button>
                   </div>
 
                   <div className="mt-6 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => navigate(BACK_PAGE)}
-                      className={PRIMARY_BTN}
-                    >
+                    <button type="button" onClick={() => navigate(BACK_PAGE)} className={PRIMARY_BTN}>
                       Back to Dashboard
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setTab("security")}
-                      className={GHOST_BTN}
-                    >
+                    <button type="button" onClick={() => setTab("security")} className={GHOST_BTN}>
                       Account Security
                     </button>
                   </div>
@@ -641,272 +846,154 @@ function UserAccount() {
               )}
 
               {tab === "delivery" && (
-                <div className="animate-rise">
+                <div>
                   {formOpen ? (
-                    <form onSubmit={saveAddress}>
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                          <h2 className="font-cinzel text-xl font-bold text-[#f5e7c8] fx-text-glow">
-                            {draft.id ? "Edit Delivery Address" : "Add Delivery Address"}
-                          </h2>
-                          <p className="mt-1 text-[11px] leading-5 text-stone-400">
-                            Used for product deliveries and membership kits.
-                          </p>
-                        </div>
+                    <div>
+                      <h2 className={TITLE}>
+                        {draft.id ? "Edit Delivery Address" : "Add Delivery Address"}
+                      </h2>
 
-                        <button
-                          type="button"
-                          onClick={closeAddressForm}
-                          className={`text-[10px] tracking-[1.5px] text-stone-400 underline underline-offset-4 transition-colors duration-300 hover:text-amber-200 ${FOCUS}`}
-                        >
-                          Cancel
-                        </button>
-                      </div>
-
-                      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                        <label className="block">
-                          <span className={LABEL}>FULL NAME *</span>
-                          <input
-                            type="text"
-                            autoComplete="name"
-                            value={draft.name}
-                            onChange={(e) => updateDraft("name", e.target.value)}
-                            className={`${FIELD} mt-1.5`}
-                          />
-                        </label>
-
-                        <label className="block">
-                          <span className={LABEL}>PHONE *</span>
-                          <input
-                            type="tel"
-                            autoComplete="tel"
-                            value={draft.phone}
-                            onChange={(e) => updateDraft("phone", e.target.value)}
-                            className={`${FIELD} mt-1.5`}
-                          />
-                        </label>
-
-                        <label className="block sm:col-span-2">
-                          <span className={LABEL}>ADDRESS LINE 1 *</span>
-                          <input
-                            type="text"
-                            autoComplete="address-line1"
-                            placeholder="House / street"
-                            value={draft.line1}
-                            onChange={(e) => updateDraft("line1", e.target.value)}
-                            className={`${FIELD} mt-1.5`}
-                          />
-                        </label>
-
-                        <label className="block sm:col-span-2">
-                          <span className={LABEL}>ADDRESS LINE 2</span>
-                          <input
-                            type="text"
-                            autoComplete="address-line2"
-                            placeholder="Area / landmark (optional)"
-                            value={draft.line2}
-                            onChange={(e) => updateDraft("line2", e.target.value)}
-                            className={`${FIELD} mt-1.5`}
-                          />
-                        </label>
-
-                        <label className="block">
-                          <span className={LABEL}>CITY *</span>
-                          <input
-                            type="text"
-                            autoComplete="address-level2"
-                            value={draft.city}
-                            onChange={(e) => updateDraft("city", e.target.value)}
-                            className={`${FIELD} mt-1.5`}
-                          />
-                        </label>
-
-                        <label className="block">
-                          <span className={LABEL}>STATE *</span>
-                          <input
-                            type="text"
-                            autoComplete="address-level1"
-                            value={draft.state}
-                            onChange={(e) => updateDraft("state", e.target.value)}
-                            className={`${FIELD} mt-1.5`}
-                          />
-                        </label>
-
-                        <label className="block">
-                          <span className={LABEL}>PIN CODE *</span>
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            autoComplete="postal-code"
-                            maxLength={6}
-                            placeholder="6 digits"
-                            value={draft.pincode}
-                            onChange={(e) =>
-                              updateDraft(
-                                "pincode",
-                                e.target.value.replace(/\D/g, "").slice(0, 6),
-                              )
-                            }
-                            className={`${FIELD} mt-1.5`}
-                          />
-                        </label>
-
-                        <label className="block">
-                          <span className={LABEL}>ADDRESS LABEL</span>
-                          <select
-                            value={draft.label}
-                            onChange={(e) => updateDraft("label", e.target.value)}
-                            className={`${FIELD} mt-1.5`}
-                          >
-                            <option value="Home">Home</option>
-                            <option value="Work">Work</option>
-                            <option value="Other">Other</option>
-                          </select>
-                        </label>
-                      </div>
-
-                      <label className="mt-4 flex cursor-pointer items-center gap-2 text-xs text-stone-300">
-                        <input
-                          type="checkbox"
-                          checked={draft.isDefault}
-                          onChange={(e) =>
-                            updateDraft("isDefault", e.target.checked)
-                          }
-                          className="h-3.5 w-3.5 accent-amber-300"
-                        />
-                        Make this my default delivery address
-                      </label>
-
-                      <p
-                        aria-live="polite"
-                        className="mt-2 min-h-4 text-[11px] text-red-300"
+                      <Ask
+                        steps={ADDRESS_STEPS}
+                        values={draft}
+                        onChange={(key, v) =>
+                          updateDraft(key, key === "pincode" ? v.replace(/\D/g, "") : v)
+                        }
+                        onDone={saveAddress}
+                        doneLabel={draft.id ? "Save Changes" : "Add Address"}
+                        onCancel={closeAddressForm}
                       >
-                        {formError}
-                      </p>
-
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        <button type="submit" className={PRIMARY_BTN}>
-                          {draft.id ? "Save Changes" : "Add Address"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={closeAddressForm}
-                          className={GHOST_BTN}
+                        <p className="font-cinzel text-2xl text-[#f5e7c8]">Is this home or work?</p>
+                        <div className="mt-4 grid grid-cols-3 gap-2">
+                          {ADDRESS_LABELS.map(({ id, icon: Icon }) => (
+                            <label key={id}>
+                              <input
+                                type="radio"
+                                name="address-label"
+                                checked={draft.label === id}
+                                onChange={() => updateDraft("label", id)}
+                                className="sr-only"
+                              />
+                              <span className="ua-chip">
+                                <Icon size={14} aria-hidden="true" />
+                                {id}
+                              </span>
+                            </label>
+                          ))}
+                        </div>
+                        <p className="my-4 text-sm leading-6 text-white">
+                          {draft.name}, {draft.line1}, {draft.city}, {draft.state} - {draft.pincode}
+                        </p>
+                        <Toggle
+                          checked={draft.isDefault}
+                          onChange={(e) => updateDraft("isDefault", e.target.checked)}
                         >
-                          Cancel
-                        </button>
-                      </div>
-                    </form>
+                          Make this my default delivery address
+                        </Toggle>
+                      </Ask>
+                    </div>
                   ) : (
                     <div>
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
-                          <h2 className="font-cinzel text-xl font-bold text-[#f5e7c8] fx-text-glow">
-                            Delivery Details
-                          </h2>
-                          <p className="mt-1 text-[11px] leading-5 text-stone-400">
+                          <h2 className={TITLE}>Delivery Details</h2>
+                          <p className="mt-1 text-[13px] leading-5 text-stone-100">
                             Where your Lemora products should be delivered.
                           </p>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={openNewAddress}
-                          className={GHOST_BTN}
-                        >
+                        <button type="button" onClick={openNewAddress} className={GHOST_BTN}>
                           <Plus size={13} aria-hidden="true" />
                           Add Address
                         </button>
                       </div>
 
                       {addresses.length === 0 ? (
-                        <div className="mt-5 border border-dashed border-amber-200/25 px-4 py-10 text-center">
-                          <MapPin
-                            size={22}
-                            aria-hidden="true"
-                            className="mx-auto text-amber-300"
-                          />
+                        <div className="mt-5 rounded-2xl border border-dashed border-amber-200/30 px-4 py-10 text-center">
+                          <span className="ua-icon inline-block text-amber-300">
+                            <MapPin size={28} aria-hidden="true" />
+                          </span>
                           <p className="mt-3 font-cinzel text-base text-[#f5e7c8]">
                             No delivery address saved
                           </p>
-                          <p className="mt-1 text-[11px] text-stone-400">
+                          <p className="mt-1 text-[13px] text-stone-100">
                             Add one to receive your membership kit.
                           </p>
                         </div>
                       ) : (
                         <ul className="mt-4 space-y-3">
-                          {addresses.map((a) => (
+                          {addresses.map((a, i) => (
                             <li
                               key={a.id}
-                              className="border border-amber-200/20 bg-black/25 p-4 transition-colors duration-300 hover:border-amber-300/50 hover:bg-black/35"
+                              className={removing.includes(a.id) ? "ua-out" : "ua-swap"}
+                              style={{ "--d": `${i * 0.1}s` }}
                             >
-                              <div className="flex items-start justify-between gap-3">
-                                <div className="min-w-0">
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <span className="border border-amber-300/40 bg-amber-300/10 px-2 py-0.5 text-[8px] tracking-[2px] text-amber-200">
-                                      {(a.label || "Address").toUpperCase()}
-                                    </span>
-
-                                    {a.isDefault && (
-                                      <span className="inline-flex items-center gap-1 border border-emerald-300/40 bg-emerald-400/10 px-2 py-0.5 text-[8px] tracking-[1.5px] text-emerald-200">
-                                        <Star size={8} aria-hidden="true" />
-                                        DEFAULT
+                              <div className="ua-tile p-4">
+                                <div className="flex items-start justify-between gap-3">
+                                  <div className="min-w-0">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <span className="rounded-full border border-amber-300/40 bg-amber-300/10 px-2.5 py-0.5 text-[12px] tracking-[2px] text-amber-100">
+                                        {(a.label || "Address").toUpperCase()}
                                       </span>
-                                    )}
+
+                                      {a.isDefault && (
+                                        <span className="ua-pop items-center gap-1 rounded-full border border-emerald-300/40 bg-emerald-400/10 px-2.5 py-0.5 text-[12px] tracking-[1.5px] text-emerald-200">
+                                          <Star size={8} aria-hidden="true" />
+                                          DEFAULT
+                                        </span>
+                                      )}
+                                    </div>
+
+                                    <p className="mt-2 text-sm text-stone-100">
+                                      {a.name}
+                                      <span className="text-stone-100"> • {a.phone}</span>
+                                    </p>
+
+                                    <p className="mt-1 break-words text-[13px] leading-5 text-white">
+                                      {a.line1}
+                                      {a.line2 ? `, ${a.line2}` : ""}
+                                    </p>
+                                    <p className="text-[13px] leading-5 text-white">
+                                      {a.city}, {a.state} - {a.pincode}
+                                    </p>
                                   </div>
 
-                                  <p className="mt-2 text-sm text-stone-100">
-                                    {a.name}
-                                    <span className="text-stone-400">
-                                      {" "}
-                                      • {a.phone}
-                                    </span>
-                                  </p>
-
-                                  <p className="mt-1 break-words text-[11px] leading-5 text-stone-300">
-                                    {a.line1}
-                                    {a.line2 ? `, ${a.line2}` : ""}
-                                  </p>
-                                  <p className="text-[11px] leading-5 text-stone-300">
-                                    {a.city}, {a.state} - {a.pincode}
-                                  </p>
+                                  <span className="ua-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-300/30 text-amber-300">
+                                    <MapPin size={14} aria-hidden="true" />
+                                  </span>
                                 </div>
 
-                                <span className="flex h-8 w-8 shrink-0 items-center justify-center border border-amber-300/30 text-amber-300">
-                                  <MapPin size={14} aria-hidden="true" />
-                                </span>
-                              </div>
-
-                              <div className="mt-3 flex flex-wrap gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => openEditAddress(a)}
-                                  className={`inline-flex items-center gap-1.5 border border-amber-200/25 bg-black/25 px-2.5 py-1.5 text-[9px] tracking-[1.5px] text-amber-100 transition-colors duration-300 hover:border-amber-300/60 hover:text-amber-200 ${FOCUS}`}
-                                >
-                                  <PencilLine size={11} aria-hidden="true" />
-                                  EDIT
-                                </button>
-
-                                {!a.isDefault && (
+                                <div className="mt-3 flex flex-wrap gap-2">
                                   <button
                                     type="button"
-                                    onClick={() => makeDefault(a.id)}
-                                    className={`inline-flex items-center gap-1.5 border border-amber-200/25 bg-black/25 px-2.5 py-1.5 text-[9px] tracking-[1.5px] text-stone-300 transition-colors duration-300 hover:border-amber-300/60 hover:text-amber-200 ${FOCUS}`}
+                                    onClick={() => openEditAddress(a)}
+                                    className={`${SMALL_BTN} border-amber-200/25 text-amber-100 hover:border-amber-300/70`}
                                   >
-                                    <Star size={11} aria-hidden="true" />
-                                    SET DEFAULT
+                                    <PencilLine size={11} aria-hidden="true" />
+                                    EDIT
                                   </button>
-                                )}
 
-                                <button
-                                  type="button"
-                                  onClick={() => removeAddress(a.id)}
-                                  aria-label={`Delete ${a.label} address`}
-                                  className={`ml-auto inline-flex items-center gap-1.5 border border-red-300/25 bg-red-400/5 px-2.5 py-1.5 text-[9px] tracking-[1.5px] text-red-200/90 transition-colors duration-300 hover:border-red-300/60 hover:bg-red-400/10 ${FOCUS}`}
-                                >
-                                  <Trash2 size={11} aria-hidden="true" />
-                                  DELETE
-                                </button>
+                                  {!a.isDefault && (
+                                    <button
+                                      type="button"
+                                      onClick={() => makeDefault(a.id)}
+                                      className={`${SMALL_BTN} border-amber-200/25 text-white hover:border-amber-300/70`}
+                                    >
+                                      <Star size={11} aria-hidden="true" />
+                                      SET DEFAULT
+                                    </button>
+                                  )}
+
+                                  <button
+                                    type="button"
+                                    onClick={() => removeAddress(a.id)}
+                                    aria-label={`Delete ${a.label} address`}
+                                    className={`${SMALL_BTN} ml-auto border-red-300/25 bg-red-400/5 text-red-200/90 hover:border-red-300/70 hover:bg-red-400/15`}
+                                  >
+                                    <Trash2 size={11} aria-hidden="true" />
+                                    DELETE
+                                  </button>
+                                </div>
                               </div>
                             </li>
                           ))}
@@ -918,33 +1005,33 @@ function UserAccount() {
               )}
 
               {tab === "activity" && (
-                <div className="animate-rise">
-                  <h2 className="font-cinzel text-xl font-bold text-[#f5e7c8] fx-text-glow">
-                    Recent Activity
-                  </h2>
+                <div>
+                  <h2 className={TITLE}>Recent Activity</h2>
 
-                  <ol className="mt-4 space-y-2.5">
+                  <ol className="relative mt-5 space-y-3 pl-10">
+                    <span
+                      aria-hidden="true"
+                      className="ua-line absolute bottom-4 left-3 top-4 w-px bg-gradient-to-b from-emerald-300/70 via-amber-300/60 to-transparent"
+                    />
                     {ACTIVITY.map((item, i) => (
                       <li
                         key={item.title}
-                        className="group/item flex items-start gap-3 border border-amber-200/15 bg-black/25 px-4 py-3 transition-all duration-300 hover:translate-x-1 hover:border-amber-300/50 hover:bg-black/40"
-                        style={{ animationDelay: `${i * 0.06}s` }}
+                        className="ua-swap relative"
+                        style={{ "--d": `${i * 0.14}s` }}
                       >
                         <span
-                          className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[10px] ${
+                          className={`absolute -left-10 top-1/2 -mt-3 flex h-6 w-6 items-center justify-center rounded-full border bg-[#0b1f1b] text-[12px] ${
                             item.tone === "done"
-                              ? "border-emerald-300/50 text-emerald-200"
-                              : "border-amber-300/50 text-amber-200"
+                              ? "border-emerald-300/60 text-emerald-200"
+                              : "ua-pending border-amber-300/70 text-amber-100"
                           }`}
                         >
                           {item.tone === "done" ? "✓" : "•"}
                         </span>
 
-                        <div className="min-w-0">
+                        <div className="ua-tile px-4 py-3">
                           <p className="text-sm text-stone-100">{item.title}</p>
-                          <p className="mt-0.5 text-[11px] text-stone-400">
-                            {item.meta}
-                          </p>
+                          <p className="mt-0.5 text-[13px] text-stone-100">{item.meta}</p>
                         </div>
                       </li>
                     ))}
@@ -953,80 +1040,49 @@ function UserAccount() {
               )}
 
               {tab === "security" && (
-                <form onSubmit={submitSecurity} className="animate-rise">
-                  <h2 className="font-cinzel text-xl font-bold text-[#f5e7c8] fx-text-glow">
-                    Security
-                  </h2>
-                  <p className="mt-2 text-sm leading-7 text-stone-300">
-                    Update your password. This form is ready to connect to your
-                    backend endpoint.
-                  </p>
-
-                  <div className="mt-4 space-y-3">
-                    <label className="block">
-                      <span className={LABEL}>CURRENT PASSWORD</span>
-                      <input
-                        type={reveal ? "text" : "password"}
-                        autoComplete="current-password"
-                        placeholder="••••••••"
-                        className={`${FIELD} mt-1.5`}
-                      />
-                    </label>
-
-                    <label className="block">
-                      <span className={LABEL}>NEW PASSWORD</span>
-                      <input
-                        type={reveal ? "text" : "password"}
-                        autoComplete="new-password"
-                        placeholder="••••••••"
-                        className={`${FIELD} mt-1.5`}
-                      />
-                    </label>
-
-                    <label className="block">
-                      <span className={LABEL}>CONFIRM NEW PASSWORD</span>
-                      <input
-                        type={reveal ? "text" : "password"}
-                        autoComplete="new-password"
-                        placeholder="••••••••"
-                        className={`${FIELD} mt-1.5`}
-                      />
-                    </label>
+                <div>
+                  <div className="flex items-center gap-3">
+                    <span className="ua-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-amber-300/40 bg-amber-300/10 text-amber-300">
+                      <ShieldCheck size={20} aria-hidden="true" />
+                    </span>
+                    <div>
+                      <h2 className={TITLE}>Security</h2>
+                      <p className="text-sm font-medium leading-5 text-white">Update your password.</p>
+                    </div>
                   </div>
 
-                  <label className="mt-4 flex cursor-pointer items-center gap-2 text-xs text-stone-300">
-                    <input
-                      type="checkbox"
-                      checked={reveal}
-                      onChange={(e) => setReveal(e.target.checked)}
-                      className="h-3.5 w-3.5 accent-amber-300"
-                    />
-                    Show passwords
-                  </label>
-
-                  <div className="mt-5 flex flex-wrap gap-2">
-                    <button type="submit" className={PRIMARY_BTN}>
-                      Update Password
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setNotice("")}
-                      className={GHOST_BTN}
-                    >
-                      Clear
-                    </button>
-                  </div>
-
-                  <p aria-live="polite" className="mt-3 min-h-4 text-[11px] text-emerald-200">
-                    {notice}
-                  </p>
-                </form>
+                  {notice ? (
+                    <div className="ua-swap mt-8">
+                      <p className="text-sm text-emerald-200">{notice}</p>
+                      <button type="button" onClick={clearSecurity} className={`${GHOST_BTN} mt-4`}>
+                        Start again
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <Ask
+                        key={resetKey}
+                        steps={PASSWORD_STEPS.map((s) => ({ ...s, type: reveal ? "text" : "password" }))}
+                        values={passwords}
+                        onChange={updatePassword}
+                        onDone={submitSecurity}
+                        doneLabel="Update Password"
+                        onCancel={clearSecurity}
+                      />
+                      <div className="mt-4">
+                        <Toggle checked={reveal} onChange={(e) => setReveal(e.target.checked)}>
+                          Show passwords
+                        </Toggle>
+                      </div>
+                    </>
+                  )}
+                </div>
               )}
             </div>
-          </section>
+          </Box>
         </div>
 
-        <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 text-[10px] tracking-[2px] text-stone-500">
+        <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 text-[12px] tracking-[2px] text-stone-100">
           <span>© 2026 LEMORA VANAM</span>
           <span>{currentPlan}</span>
         </footer>

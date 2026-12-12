@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import dashboard from "../assets/dashboard.png";
+import { useLang } from "../i18n/context";
 
 /* ============================ Settings ============================ */
 
@@ -13,11 +14,61 @@ const DEMO_CODES = ["LEMORA2026", "FRIEND123"];
 
 const CODE_RE = /^[A-Z0-9]{4,20}$/;
 
-const STEPS = [
-  { title: "Share", text: "Send your code to friends" },
-  { title: "Join", text: "They sign up with your code" },
-  { title: "Reward", text: "You both receive a gift" },
+const LANGS = [
+  { id: "en", label: "EN" },
+  { id: "ta", label: "தமிழ்" },
 ];
+
+const COPY = {
+  en: {
+    langLabel: "Language",
+    back: "← Dashboard",
+    brand: "Lemora Vanam",
+    title: "Verify your code",
+    subtitle: "Enter the referral code a friend shared with you and unlock your rewards.",
+    codeLabel: "Referral code",
+    placeholder: "YOUR CODE",
+    submit: "Verify and continue",
+    verifying: "Verifying",
+    verified: "Verified",
+    steps: [
+      { title: "Share", text: "Send your code to friends" },
+      { title: "Join", text: "They sign up with your code" },
+      { title: "Reward", text: "You both receive a gift" },
+    ],
+    notice: {
+      empty: "Type your referral code to continue.",
+      format: "A code has 4 to 20 letters or numbers.",
+      invalid: "This code was not found. Check it and try again.",
+      success: "Code verified. Opening your product page…",
+      failed: "Could not verify right now. Please try again.",
+    },
+  },
+  ta: {
+    langLabel: "மொழி",
+    back: "← டாஷ்போர்டு",
+    brand: "லெமோரா வனம்",
+    title: "உங்கள் குறியீட்டைச் சரிபார்க்கவும்",
+    subtitle: "நண்பர் பகிர்ந்த பரிந்துரைக் குறியீட்டை உள்ளிட்டு பரிசுகளைப் பெறுங்கள்.",
+    codeLabel: "பரிந்துரைக் குறியீடு",
+    placeholder: "குறியீடு",
+    submit: "சரிபார்த்து தொடரவும்",
+    verifying: "சரிபார்க்கிறது",
+    verified: "சரிபார்க்கப்பட்டது",
+    steps: [
+      { title: "பகிருங்கள்", text: "உங்கள் குறியீட்டை நண்பர்களுக்கு அனுப்புங்கள்" },
+      { title: "இணையுங்கள்", text: "அவர்கள் உங்கள் குறியீட்டுடன் பதிவு செய்கிறார்கள்" },
+      { title: "பரிசு", text: "உங்கள் இருவருக்கும் பரிசு கிடைக்கும்" },
+    ],
+    notice: {
+      empty: "தொடர உங்கள் பரிந்துரைக் குறியீட்டை உள்ளிடவும்.",
+      format: "குறியீட்டில் 4 முதல் 20 எழுத்துகள் அல்லது எண்கள் இருக்க வேண்டும்.",
+      invalid: "இந்தக் குறியீடு கிடைக்கவில்லை. சரிபார்த்து மீண்டும் முயற்சிக்கவும்.",
+      success: "குறியீடு சரிபார்க்கப்பட்டது. உங்கள் தயாரிப்பு பக்கத்தைத் திறக்கிறது…",
+      failed: "இப்போது சரிபார்க்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
+    },
+  },
+};
 
 const GLOW = 460;
 const SMOOTH = 0.12;
@@ -29,7 +80,7 @@ async function verifyCode(code) {
   // const data = await res.json();
   // return data.valid === true;
 
-  await new Promise((r) => setTimeout(r, 800)); // fake delay, remove later
+  await new Promise((r) => setTimeout(r, 200)); // short demo delay
   return DEMO_CODES.includes(code);
 }
 
@@ -53,6 +104,11 @@ const css = `
 
 .lv-shaking { animation: lv-shake .42s ease; }
 .lv-paused .lv-loop { animation-play-state: paused !important; }
+
+/* Tamil glyphs are not in Cinzel/Cormorant, so use a Tamil-capable stack */
+.referral-ta .lv-head,
+.referral-ta .lv-body { font-family: 'Noto Sans Tamil', 'Nirmala UI', 'Tamil Sangam MN', 'Latha', system-ui, sans-serif; }
+.referral-ta .lv-head { letter-spacing: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .lv-root *, .lv-root *::before, .lv-root *::after {
@@ -78,7 +134,7 @@ const GLOW_STYLE = {
   height: GLOW,
   background: "radial-gradient(circle, rgba(241,214,157,.13), transparent 65%)",
 };
-const rise = (delay) => ({ animation: `lv-rise .8s cubic-bezier(.2,.8,.2,1) ${delay}s backwards` });
+const rise = (delay) => ({ animation: `lv-rise .5s cubic-bezier(.2,.8,.2,1) ${delay}s backwards` });
 
 const FIREFLIES = Array.from({ length: 8 }, (_, i) => ({
   left: 6 + ((i * 37) % 88),
@@ -151,8 +207,11 @@ export default function Referral() {
 
   const [code, setCode] = useState("");
   const [status, setStatus] = useState("idle"); // idle | loading | done
-  const [notice, setNotice] = useState(null);   // { text, error }
+  const [notice, setNotice] = useState(null);   // { key, error }
   const [shaking, setShaking] = useState(false);
+  const { lang, setLang } = useLang();
+
+  const t = COPY[lang];
 
   useEffect(() => {
     alive.current = true;
@@ -164,8 +223,8 @@ export default function Referral() {
     };
   }, []);
 
-  const fail = useCallback((text) => {
-    setNotice({ text, error: true });
+  const fail = useCallback((key) => {
+    setNotice({ key, error: true });
     setShaking(true);
     clearTimeout(shakeTimer.current);
     shakeTimer.current = setTimeout(() => setShaking(false), 450);
@@ -178,8 +237,8 @@ export default function Referral() {
     setNotice(null);
 
     const c = code.trim();
-    if (!c) return fail("Type your referral code to continue.");
-    if (!CODE_RE.test(c)) return fail("A code has 4 to 20 letters or numbers.");
+    if (!c) return fail("empty");
+    if (!CODE_RE.test(c)) return fail("format");
 
     setStatus("loading");
     try {
@@ -187,17 +246,17 @@ export default function Referral() {
       if (!alive.current) return;
       if (!ok) {
         setStatus("idle");
-        return fail("This code was not found. Check it and try again.");
+        return fail("invalid");
       }
       setStatus("done");
-      setNotice({ text: "Code verified. Opening your product page…", error: false });
+      setNotice({ key: "success", error: false });
       doneTimer.current = setTimeout(() => {
         if (alive.current) navigate(PRODUCT_PAGE, { state: { referralCode: c } });
-      }, 900);
+      }, 300);
     } catch {
       if (!alive.current) return;
       setStatus("idle");
-      fail("Could not verify right now. Please try again.");
+      fail("failed");
     }
   };
 
@@ -206,7 +265,8 @@ export default function Referral() {
   return (
     <main
       ref={mainRef}
-      className="lv-root lv-body lv-shadow relative isolate flex min-h-dvh flex-col overflow-x-hidden bg-[#050d0b] px-6 py-6 text-center"
+      data-i18n-managed
+      className={`lv-root lv-body lv-shadow relative isolate flex min-h-dvh flex-col overflow-x-hidden bg-[#050d0b] px-6 py-6 text-center ${lang === "ta" ? "referral-ta" : ""}`}
     >
       {STYLE_TAG}
 
@@ -236,31 +296,61 @@ export default function Referral() {
       />
 
       {/* top bar */}
-      <div className="flex items-center justify-between" style={rise(0.1)}>
+      <div className="flex items-center justify-between gap-3" style={rise(0.1)}>
         <button
           type="button"
           onClick={() => navigate(BACK_PAGE)}
           className={`rounded border-0 bg-transparent p-1 text-lg text-amber-200 transition hover:text-white ${FOCUS}`}
         >
-          ← Dashboard
+          {t.back}
         </button>
-        <p className="lv-head m-0 text-lg font-bold tracking-wide text-amber-200">Lemora Vanam</p>
+        <div className="flex items-center gap-3">
+          <p className="lv-head m-0 hidden text-lg font-bold tracking-wide text-amber-200 min-[430px]:block">
+            {t.brand}
+          </p>
+          <div
+            role="group"
+            aria-label={t.langLabel}
+            className="flex items-center rounded-full border border-amber-200/25 bg-black/25 p-0.5 backdrop-blur-sm"
+          >
+            {LANGS.map((l) => (
+              <button
+                key={l.id}
+                type="button"
+                lang={l.id}
+                onClick={() => setLang(l.id)}
+                aria-pressed={lang === l.id}
+                className={`rounded-full px-2.5 py-1 text-[11px] tracking-wide transition ${
+                  lang === l.id
+                    ? "bg-amber-300 font-semibold text-[#1a1305]"
+                    : "text-amber-200/80 hover:text-white"
+                } ${FOCUS}`}
+              >
+                {l.label}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* centre stage */}
       <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center py-10">
         <h1
-          className="lv-head m-0 text-[clamp(2.1rem,7vw,3.75rem)] font-bold leading-tight text-[#f5e7c8]"
+          className={`lv-head m-0 font-bold leading-tight text-[#f5e7c8] ${
+            lang === "ta"
+              ? "text-[clamp(1.65rem,8.5vw,3.25rem)]"
+              : "text-[clamp(2.1rem,7vw,3.75rem)]"
+          }`}
           style={rise(0.2)}
         >
-          Verify your code
+          {t.title}
         </h1>
         <p className="mb-0 mt-3 max-w-md text-xl leading-snug text-stone-100/85" style={rise(0.35)}>
-          Enter the referral code a friend shared with you and unlock your rewards.
+          {t.subtitle}
         </p>
 
         <form onSubmit={handleSubmit} noValidate className={`mt-10 w-full ${shaking ? "lv-shaking" : ""}`} style={rise(0.5)}>
-          <label htmlFor="referral-code" className="sr-only">Referral code</label>
+          <label htmlFor="referral-code" className="sr-only">{t.codeLabel}</label>
 
           <div className="group/field relative mx-auto max-w-lg">
             <input
@@ -272,7 +362,7 @@ export default function Referral() {
                 setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""));
                 if (notice?.error) setNotice(null);
               }}
-              placeholder="YOUR CODE"
+              placeholder={t.placeholder}
               maxLength={20}
               autoComplete="off"
               autoCapitalize="characters"
@@ -292,12 +382,12 @@ export default function Referral() {
           <div aria-live="polite" className="flex min-h-[2.5rem] items-center justify-center pt-2">
             {notice && (
               <p
-                key={notice.text}
+                key={notice.key}
                 role={notice.error ? "alert" : "status"}
                 className={`m-0 text-lg ${notice.error ? "text-red-300" : "text-emerald-300"}`}
                 style={{ animation: "lv-fade .3s ease backwards" }}
               >
-                {notice.error ? "" : "✓ "}{notice.text}
+                {notice.error ? "" : "✓ "}{t.notice[notice.key]}
               </p>
             )}
           </div>
@@ -306,7 +396,9 @@ export default function Referral() {
             type="submit"
             disabled={busy}
             aria-busy={status === "loading"}
-            className={`lv-loop mt-2 inline-flex h-14 min-w-[220px] items-center justify-center gap-3 rounded-full border border-amber-100/60 bg-gradient-to-r from-[#e8b84a] via-[#ffe29a] to-[#d99a2b] px-10 text-lg font-bold text-[#1a1305] [text-shadow:none] transition duration-300 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] disabled:cursor-wait ${FOCUS}`}
+            className={`lv-loop mt-2 inline-flex h-14 min-w-[220px] items-center justify-center gap-3 rounded-full border border-amber-100/60 bg-gradient-to-r from-[#e8b84a] via-[#ffe29a] to-[#d99a2b] font-bold text-[#1a1305] [text-shadow:none] transition duration-300 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] disabled:cursor-wait ${
+              lang === "ta" ? "px-6 text-base sm:px-10 sm:text-lg" : "px-10 text-lg"
+            } ${FOCUS}`}
             style={{ animation: busy ? "none" : "lv-breathe 3.2s ease-in-out 1.5s infinite" }}
           >
             {status === "loading" && (
@@ -322,9 +414,9 @@ export default function Referral() {
               </svg>
             )}
             {status === "idle" ? (
-              <span>Verify and continue</span>
+              <span>{t.submit}</span>
             ) : (
-              <span className="sr-only">{status === "loading" ? "Verifying" : "Verified"}</span>
+              <span className="sr-only">{status === "loading" ? t.verifying : t.verified}</span>
             )}
           </button>
         </form>
@@ -335,11 +427,11 @@ export default function Referral() {
         className="m-0 mx-auto grid w-full max-w-3xl list-none grid-cols-1 gap-5 p-0 pb-4 sm:grid-cols-3 sm:gap-8"
         style={rise(0.8)}
       >
-        {STEPS.map((s, i) => (
-          <li key={s.title} className="relative">
+        {t.steps.map((s, i) => (
+          <li key={i} className="relative">
             <span
               aria-hidden="true"
-              className={`absolute left-1/2 top-[7px] hidden h-px w-full bg-gradient-to-r from-amber-300/50 to-amber-300/10 sm:block ${i === STEPS.length - 1 ? "!hidden" : ""}`}
+              className={`absolute left-1/2 top-[7px] hidden h-px w-full bg-gradient-to-r from-amber-300/50 to-amber-300/10 sm:block ${i === t.steps.length - 1 ? "!hidden" : ""}`}
             />
             <span aria-hidden="true" className="relative mx-auto block h-3.5 w-3.5 rotate-45 border border-amber-300 bg-[#07140f]" />
             <p className="lv-head m-0 mt-3 text-base font-bold text-amber-200">{s.title}</p>

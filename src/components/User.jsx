@@ -1,6 +1,8 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import loginBackground from "../assets/login.png";
+import { useLang } from "../i18n/context";
+import { splitGraphemes, translateText } from "../i18n/translator";
 
 /* ============================ Settings ============================ */
 
@@ -30,7 +32,7 @@ const FONT_BODY = "'Cormorant Garamond', serif";
 
 async function callApi(path, body) {
   if (USE_MOCK) {
-    await new Promise((r) => setTimeout(r, 900));
+    await new Promise((r) => setTimeout(r, 250));
     if (
       path === "/login" &&
       (body.email.trim().toLowerCase() !== MOCK_LOGIN.email || body.password !== MOCK_LOGIN.password)
@@ -369,18 +371,20 @@ function typeSpark(input) {
 
 // Words stay together (so the title wraps nicely), letters animate in one by one
 const AnimatedTitle = memo(function AnimatedTitle({ text }) {
+  const { lang } = useLang();
+  const display = translateText(text, lang);
   let n = 0;
   return (
     <>
-      {text.split(" ").map((word, w) => (
+      {String(display).split(" ").map((word, w) => (
         <React.Fragment key={w}>
           {w > 0 && " "}
           <span className="inline-block whitespace-nowrap">
-            {word.split("").map((ch) => (
+            {splitGraphemes(word).map((ch) => (
               <span
                 key={n}
                 className="inline-block"
-                style={{ animation: `letter .6s cubic-bezier(.2,.8,.2,1) ${0.3 + n++ * 0.045}s backwards` }}
+                style={{ animation: `letter .45s cubic-bezier(.2,.8,.2,1) ${0.08 + n++ * 0.012}s backwards` }}
               >
                 {ch}
               </span>
@@ -658,8 +662,8 @@ export default function User() {
       timer.current = setTimeout(() => {
         if (!alive.current) return;
         setLeaving(true);
-        timer.current = setTimeout(() => navigate(NEXT_PAGE), 550);
-      }, 900);
+        timer.current = setTimeout(() => navigate(NEXT_PAGE), 250);
+      }, 300);
     }
   };
 
@@ -735,7 +739,7 @@ export default function User() {
       <div ref={fitRef} className="fit w-full max-w-xl shrink-0 px-6">
         <div
           className="gate relative text-center [text-shadow:0_1px_8px_rgba(0,0,0,.6)]"
-          style={{ animation: leaving ? "leave .55s ease-in forwards" : "reveal .9s cubic-bezier(.2,.8,.2,1) backwards" }}
+          style={{ animation: leaving ? "leave .35s ease-in forwards" : "reveal .5s cubic-bezier(.2,.8,.2,1) backwards" }}
         >
           {/* slowly turning rings behind everything */}
           <svg

@@ -1,6 +1,8 @@
 import React, { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import dashboard from "../assets/dashboard.png";
+import { useLang } from "../i18n/context";
+import { splitGraphemes, translateText } from "../i18n/translator";
 
 /* ============================ Settings ============================ */
 
@@ -190,14 +192,16 @@ function Reveal({ delay = 0, className = "", children }) {
 }
 
 const AnimatedText = memo(function AnimatedText({ text, start = 0.3 }) {
+  const { lang } = useLang();
+  const display = translateText(text, lang);
   let n = 0;
-  const words = text.split(" ");
+  const words = String(display).split(" ");
   return (
     <>
       {words.map((word, wi) => (
         <React.Fragment key={wi}>
           <span className="inline-block whitespace-nowrap">
-            {word.split("").map((ch, ci) => (
+            {splitGraphemes(word).map((ch, ci) => (
               <span
                 key={ci}
                 className="inline-block"
@@ -302,6 +306,7 @@ export default function WellnessGoals() {
   const alive = useRef(true);
   const navigate = useNavigate();
   const { state } = useLocation();
+  const { lang } = useLang();
   const referralCode = state?.referralCode; // sent from the earlier pages
 
   const [answers, setAnswers] = useState({
@@ -578,7 +583,9 @@ export default function WellnessGoals() {
           </div>
 
           <p className="mt-3 text-center text-[11px] text-stone-400" aria-live="polite">
-            {answeredCount} of {QUESTIONS.length} answered
+            {lang === "ta"
+              ? `${QUESTIONS.length} இல் ${answeredCount} பதிலளிக்கப்பட்டது`
+              : `${answeredCount} of ${QUESTIONS.length} answered`}
           </p>
 
           <div className="mt-6 text-center text-xs">

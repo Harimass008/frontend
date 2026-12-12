@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Background from "../assets/background.png";
+import { useLang } from "../i18n/context";
+import { translateText } from "../i18n/translator";
 
 /* ============================ Settings ============================ */
 const PRODUCT_NAME = "[Official Product Name]";
@@ -22,8 +24,6 @@ const INFO = [
     ["Preparation Method", "[As per product label]"],
     ["Storage Instructions", "[As per product label]"],
 ];
-
-const TITLE_WORDS = "Your Wellness Journey Starts Here.".split(" ");
 
 /* ============================== Styles ============================= */
 const css = `
@@ -222,6 +222,10 @@ export default function PurchaseCode() {
     const [submitted, setSubmitted] = useState(false);
     const [shake, setShake] = useState(false);
     const [ripples, setRipples] = useState([]);
+    const { lang } = useLang();
+    const titleWords = String(
+        translateText("Your Wellness Journey Starts Here.", lang),
+    ).split(" ");
 
     const addRipple = (e) => {
         const r = e.currentTarget.getBoundingClientRect();
@@ -279,7 +283,7 @@ export default function PurchaseCode() {
 
                 {/* Title */}
                 <h1 className="mt-7 max-w-3xl font-['Cinzel',serif] text-3xl font-semibold leading-[1.18] drop-shadow-[0_3px_12px_rgba(0,0,0,0.65)] sm:text-4xl lg:text-5xl fx-text-float fx-text-shadow" style={{ perspective: "600px" }}>
-                    {TITLE_WORDS.map((w, i) => (
+                    {titleWords.map((w, i) => (
                         <span key={i} className="pc-word pc-title-grad mr-[.28em]" style={{ animationDelay: `${0.15 + i * 0.12}s, 0s` }}>
                             {w}
                         </span>

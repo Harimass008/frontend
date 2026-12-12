@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { Check, ChevronDown, Copy, UserRound, X } from "lucide-react";
 import dashboard from "../assets/dashboard.png"; // background image: unchanged
 import { formatAddress, loadAddresses } from "../data/delivery";
+import { useLang } from "../i18n/context";
+import { splitGraphemes, translateText } from "../i18n/translator";
 
 /* ============================ SETTINGS ============================ */
 
@@ -156,16 +158,18 @@ function useMagnet() {
 /* ============================ SMALL PARTS ========================== */
 
 const AnimatedTitle = memo(function AnimatedTitle({ text }) {
+  const { lang } = useLang();
+  const display = translateText(text, lang);
   let n = 0;
-  const words = text.split(" ");
+  const words = String(display).split(" ");
   return (
     <>
       {words.map((word, wi) => (
         <React.Fragment key={wi}>
           <span className="inline-block whitespace-nowrap">
-            {word.split("").map((ch, ci) => (
+            {splitGraphemes(word).map((ch, ci) => (
               <span key={ci} className="inline-block"
-                style={{ animation: `letter .6s cubic-bezier(.2,.8,.2,1) ${0.3 + n++ * 0.04}s backwards` }}>
+                style={{ animation: `letter .45s cubic-bezier(.2,.8,.2,1) ${0.08 + n++ * 0.012}s backwards` }}>
                 {ch}
               </span>
             ))}
@@ -335,7 +339,7 @@ export default function Dashboard() {
     }
     // Replace with your actual payment API.
     setStatus("loading");
-    timer.current = setTimeout(() => setStatus("done"), 1400);
+    timer.current = setTimeout(() => setStatus("done"), 600);
   };
 
   /* REFERRAL */
@@ -343,7 +347,7 @@ export default function Dashboard() {
     if (leaving) return;
     if (reducedMotionQuery?.matches) { navigate(REFERRAL_PAGE); return; }
     setLeaving(true);
-    navTimer.current = setTimeout(() => navigate(REFERRAL_PAGE), 450);
+    navTimer.current = setTimeout(() => navigate(REFERRAL_PAGE), 200);
   };
 
   /* RIPPLE */
@@ -355,7 +359,7 @@ export default function Dashboard() {
 
   return (
     <main ref={mainRef}
-      className={`fx relative isolate min-h-screen w-full max-w-full bg-black transition-opacity duration-500 ease-in lg:h-screen lg:min-h-[640px] lg:overflow-hidden ${leaving ? "pointer-events-none opacity-0" : "opacity-100"}`}>
+      className={`fx relative isolate min-h-screen w-full max-w-full bg-black transition-opacity duration-300 ease-in lg:h-screen lg:min-h-[640px] lg:overflow-hidden ${leaving ? "pointer-events-none opacity-0" : "opacity-100"}`}>
 
       {/* BACKGROUND IMAGE (unchanged) */}
       <div ref={bgRef} aria-hidden="true"
@@ -397,7 +401,7 @@ export default function Dashboard() {
             <span className="amb absolute inset-0 animate-emblem-glow text-amber-300 blur-[6px]">✦</span>
           </span>
 
-          <p className="animate-rise text-[10px] tracking-[5px] text-amber-200 [animation-delay:250ms]">LEMORA VANAM</p>
+          <p className="animate-rise text-[10px] tracking-[5px] text-amber-200">LEMORA VANAM</p>
 
           <h1 className="mt-4 max-w-xl font-cinzel text-4xl font-bold leading-tight text-[#f5e7c8] xl:text-5xl 2xl:text-6xl fx-text-hero"
             style={{ perspective: 600 }}>
@@ -405,28 +409,28 @@ export default function Dashboard() {
             <span aria-hidden="true"><AnimatedTitle text="Become a Part of Lemora Vanam" /></span>
           </h1>
 
-          <p className="mt-4 max-w-lg animate-rise text-sm leading-7 text-stone-200 [animation-delay:1200ms] xl:text-base">
+          <p className="mt-4 max-w-lg animate-rise text-sm leading-7 text-stone-200 [animation-delay:200ms] xl:text-base">
             Join our wellness community and take the next step towards a more informed approach to everyday nutrition.
           </p>
 
           <div className="mt-7 flex w-fit items-center gap-4 text-amber-300" aria-hidden="true">
-            <span className="h-px w-16 origin-right animate-grow bg-amber-300/50 [animation-delay:1300ms]" />
-            <span className="animate-pop [animation-delay:1500ms]">✧</span>
-            <span className="h-px w-16 origin-left animate-grow bg-amber-300/50 [animation-delay:1300ms]" />
+            <span className="h-px w-16 origin-right animate-grow bg-amber-300/50 [animation-delay:300ms]" />
+            <span className="animate-pop [animation-delay:450ms]">✧</span>
+            <span className="h-px w-16 origin-left animate-grow bg-amber-300/50 [animation-delay:300ms]" />
           </div>
 
-          <h2 className="mb-3 mt-7 animate-rise text-xs tracking-[3px] text-amber-300 [animation-delay:1400ms]">YOUR MEMBERSHIP INCLUDES</h2>
+          <h2 className="mb-3 mt-7 animate-rise text-xs tracking-[3px] text-amber-300 [animation-delay:350ms]">YOUR MEMBERSHIP INCLUDES</h2>
 
           {/* design: numbered rows instead of boxes */}
           <ul className="max-w-xl">
             {BENEFITS.map((text, i) => {
-              const delay = 1.5 + i * 0.1;
+              const delay = 0.2 + i * 0.05;
               return (
                 <li key={text}
                   className="group/item relative flex animate-field-in items-baseline gap-5 py-3.5 text-sm text-[#f5e7c8] transition-colors duration-300 hover:text-white"
                   style={{ animationDelay: `${delay}s` }}>
                   <span aria-hidden="true" className="animate-pop font-cinzel text-base text-amber-300"
-                    style={{ animationDelay: `${delay + 0.35}s` }}>0{i + 1}</span>
+                    style={{ animationDelay: `${delay + 0.1}s` }}>0{i + 1}</span>
                   {text}
                   <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-px bg-amber-200/15" />
                   <span aria-hidden="true" className="absolute bottom-0 left-0 h-px w-full origin-left scale-x-0 bg-gradient-to-r from-amber-300 to-transparent transition-transform duration-500 group-hover/item:scale-x-100" />
@@ -473,15 +477,15 @@ export default function Dashboard() {
 
             {/* TERMS AND CONDITIONS: chips */}
             <div className="relative mt-8">
-              <h2 className="animate-rise text-xs tracking-[3px] text-amber-300 [animation-delay:700ms]">PAYMENT TERMS &amp; CONDITIONS</h2>
-              <p className="mt-2 animate-rise text-xs leading-6 text-stone-200 [animation-delay:800ms]">
+              <h2 className="animate-rise text-xs tracking-[3px] text-amber-300 [animation-delay:150ms]">PAYMENT TERMS &amp; CONDITIONS</h2>
+              <p className="mt-2 animate-rise text-xs leading-6 text-stone-200 [animation-delay:250ms]">
                 Please review the membership and payment conditions before proceeding.
               </p>
               <ul className="mt-4 grid gap-x-6 text-xs text-[#f5e7c8] sm:grid-cols-2">
                 {TERMS.map((text, i) => (
                   <li key={text}
                     className="group/term flex animate-field-in items-center gap-2.5 border-b border-amber-200/10 py-2 transition-all duration-300 hover:translate-x-1 hover:text-white"
-                    style={{ animationDelay: `${0.9 + i * 0.1}s` }}>
+                    style={{ animationDelay: `${0.25 + i * 0.04}s` }}>
                     <span className="text-amber-300 transition-transform duration-500 group-hover/term:rotate-180" aria-hidden="true">✧</span>
                     {text}
                   </li>

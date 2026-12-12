@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, ShieldCheck } from "lucide-react";
 import background from "../assets/background.png";
+import { useLang } from "../i18n/context";
 
 const CODE_LENGTH = 6;
 const RESEND_SECONDS = 30;
@@ -30,6 +31,11 @@ export default function AccessCodeVerification({
 }) {
   const [code, setCode] = useState(Array(CODE_LENGTH).fill(""));
   const [remaining, setRemaining] = useState(RESEND_SECONDS);
+  const { lang } = useLang();
+  const resendLabel =
+    lang === "ta"
+      ? `குறியீட்டை மீண்டும் அனுப்பு${remaining > 0 ? ` (${remaining} வி)` : ""}`
+      : `Resend Code${remaining > 0 ? ` (${remaining}s)` : ""}`;
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -246,7 +252,7 @@ export default function AccessCodeVerification({
                 disabled={remaining > 0 || isVerified}
                 className="font-semibold text-amber-200 underline-offset-4 transition-colors hover:text-white hover:underline disabled:cursor-not-allowed disabled:text-white/40 disabled:no-underline"
               >
-                Resend Code{remaining > 0 ? ` (${remaining}s)` : ""}
+                {resendLabel}
               </button>
             </div>
           </fieldset>

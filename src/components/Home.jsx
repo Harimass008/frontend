@@ -4,6 +4,8 @@ import { motion, useScroll, useTransform, useMotionValue, useSpring, MotionConfi
 import background from "../assets/main.png"; // unchanged
 import second from "../assets/second.png";   // unchanged
 import logo from "../assets/Logo-mark.png";
+import { useLang } from "../i18n/context";
+import { splitGraphemes, translateText } from "../i18n/translator";
 
 /* ============================ Settings ============================ */
 const NEXT_PAGE = "/gen"; // where the "scroll down" arrow goes
@@ -38,8 +40,10 @@ const letterVariant = {
   hidden: { y: "110%", rotateX: -90, opacity: 0 },
   show: { y: 0, rotateX: 0, opacity: 1, transition: { duration: 1, ease: EASE } },
 };
-const Letters = ({ text, className = "" }) =>
-  text.split("").map((ch, i) => (
+const Letters = ({ text, className = "" }) => {
+  const { lang } = useLang();
+  const display = translateText(text, lang);
+  return splitGraphemes(display).map((ch, i) => (
     <motion.span
       key={i} variants={letterVariant}
       whileHover={{ y: -10, scale: 1.06, transition: { type: "spring", stiffness: 300, damping: 14 } }}
@@ -48,6 +52,7 @@ const Letters = ({ text, className = "" }) =>
       {ch}
     </motion.span>
   ));
+};
 
 const css = `
 @import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Cormorant+Garamond:ital,wght@1,500;1,600&display=swap");
@@ -393,6 +398,8 @@ const MONO = "text-[11px] uppercase tracking-[0.3em]";
 export default function Home() {
   const [homeRef, homeLayer] = useCursorZoom();
   const textRef = useRef(null), stackRef = useRef(null), barRef = useRef(null);
+  const { lang } = useLang();
+  const statement = translateText(STATEMENT, lang);
   useLenis();
   useReveal();
   const [muted, toggleSound] = useSfx();
@@ -599,7 +606,7 @@ export default function Home() {
           <section id="why" className={`relative py-[20vh] ${PAD}`}>
             <p data-rv="mask" className={`mb-8 text-[#f2c66d] ${MONO}`}>✦ About us</p>
             <p ref={textRef} className="max-w-[30em] font-['Cinzel',serif] text-[clamp(1.05rem,2.2vw,1.8rem)] font-bold leading-[1.4] tracking-[0.01em]">
-              {STATEMENT.split(" ").map((w, i) => <span key={i} className="word">{w}{" "}</span>)}
+              {String(statement).split(" ").map((w, i) => <span key={i} className="word">{w}{" "}</span>)}
             </p>
           </section>
 
@@ -649,7 +656,15 @@ export default function Home() {
           {/* Numbered list */}
           <section id="vision" className={`relative py-[16vh] ${PAD}`}>
             <h2 data-skew className="mb-10 origin-left font-['Cinzel',serif] text-[clamp(1.4rem,3vw,2.6rem)] font-bold leading-[.92] tracking-[-0.03em]">
-              <span data-rv="up" className="block">Built for <span className="outline">daily life</span></span>
+              <span data-rv="up" className="block">{lang === "ta" ? (
+                (() => {
+                  const parts = String(translateText("Built for daily life", lang)).split(" ");
+                  const last = parts.pop();
+                  return <>{parts.join(" ")} <span className="outline">{last}</span></>;
+                })()
+              ) : (
+                <>Built for <span className="outline">daily life</span></>
+              )}</span>
             </h2>
             {LIST.map(([n, t], i) => (
               <div key={n} data-rv={i % 2 ? "right" : "left"} style={{ "--i": i }}><a href="#join" className={`group grid grid-cols-[3.5rem_1fr_auto] items-baseline gap-4 border-t border-[#f2c66d]/25 py-5 text-[clamp(.95rem,1.4vw,1.2rem)] transition-[padding,color] duration-300 hover:pl-5 hover:text-[#f2c66d] ${i === LIST.length - 1 ? "border-b" : ""}`}>

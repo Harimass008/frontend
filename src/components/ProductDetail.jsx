@@ -1,6 +1,8 @@
 import React, { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import dashboard from "../assets/dashboard.png";
+import { useLang } from "../i18n/context";
+import { splitGraphemes, translateText } from "../i18n/translator";
 
 /* ============================ Settings ============================ */
 
@@ -186,14 +188,16 @@ function Reveal({ delay = 0, className = "", children }) {
 }
 
 const AnimatedText = memo(function AnimatedText({ text, start = 0.3 }) {
+    const { lang } = useLang();
+    const display = translateText(text, lang);
     let n = 0;
-    const words = text.split(" ");
+    const words = String(display).split(" ");
     return (
         <>
             {words.map((word, wi) => (
                 <React.Fragment key={wi}>
                     <span className="inline-block whitespace-nowrap">
-                        {word.split("").map((ch, ci) => (
+                        {splitGraphemes(word).map((ch, ci) => (
                             <span
                                 key={ci}
                                 className="inline-block"

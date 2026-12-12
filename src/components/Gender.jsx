@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import background from "../assets/background.png";
 import male from "../assets/Male.png";
 import female from "../assets/Female.png";
+import { useLang } from "../i18n/context";
 
 /* ============================ Settings ============================ */
 
@@ -264,6 +265,7 @@ function Figure({ opt, chosen, hover, onPick, onHover }) {
 
 export default function Gender() {
   const navigate = useNavigate();
+  const { lang } = useLang();
   const mainRef = useRef(null), bgRef = useRef(null), glowRef = useRef(null), timer = useRef(0);
   const [chosen, setChosen] = useState(null);
   const [hover, setHover] = useState(null);
@@ -338,7 +340,11 @@ export default function Gender() {
               className="gs-pop group relative flex h-[54px] items-center gap-4 overflow-hidden rounded-full border border-amber-100/70 bg-gradient-to-r from-[#e8b84a] via-[#ffe29a] to-[#d99a2b] px-8 text-[13px] font-bold tracking-[0.2em] text-[#1a1305] shadow-[0_4px_18px_rgba(232,184,74,.35)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_30px_rgba(255,200,90,.55)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300 active:translate-y-0 active:scale-[0.98] sm:px-10"
             >
               <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -translate-x-full skew-x-[-20deg] bg-white/50 blur-md transition-transform duration-700 group-hover:translate-x-[320%]" />
-              <span className="relative">CONTINUE AS {chosen.toUpperCase()}</span>
+              <span className="relative">
+                {lang === "ta"
+                  ? (chosen === "male" ? "ஆணாகத் தொடரவும்" : "பெண்ணாகத் தொடரவும்")
+                  : `CONTINUE AS ${chosen.toUpperCase()}`}
+              </span>
               <span aria-hidden="true" className="relative transition-transform duration-300 group-hover:translate-x-1.5">→</span>
             </button>
             <button
