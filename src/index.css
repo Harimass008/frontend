@@ -565,3 +565,25 @@ main.fx:has(> .grid) > .grid > section {
   min-width: 0;
   max-width: 100%;
 }
+/* =====================================================
+   TAMIL LANGUAGE
+   The display serif faces have no Tamil glyphs, so switch to a
+   Tamil-capable stack only while the Tamil language is active.
+===================================================== */
+html.lang-ta body,
+html.lang-ta .font-cinzel,
+html.lang-ta [class*="Cinzel"],
+html.lang-ta [class*="Cormorant"],
+html.lang-ta [class*="serif"] {
+  font-family: "Noto Sans Tamil", "Nirmala UI", "Tamil Sangam MN", "Latha", system-ui, sans-serif;
+}
+
+/* Wide tracking cuts Tamil letters apart; keep a gentle rhythm instead. */
+html.lang-ta [class*="tracking-"] {
+  letter-spacing: 0.02em;
+}
+
+/* Tamil needs vertical room for the vowel signs above and below. */
+html.lang-ta [class*="leading-["] {
+  line-height: 1.2;
+}
