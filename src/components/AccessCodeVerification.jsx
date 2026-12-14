@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, ShieldCheck } from "lucide-react";
 import background from "../assets/background.png";
+import { useLang } from "../i18n/context";
 
 const CODE_LENGTH = 6;
 const RESEND_SECONDS = 30;
@@ -30,6 +31,11 @@ export default function AccessCodeVerification({
 }) {
   const [code, setCode] = useState(Array(CODE_LENGTH).fill(""));
   const [remaining, setRemaining] = useState(RESEND_SECONDS);
+  const { lang } = useLang();
+  const resendLabel =
+    lang === "ta"
+      ? `குறியீட்டை மீண்டும் அனுப்பு${remaining > 0 ? ` (${remaining} வி)` : ""}`
+      : `Resend Code${remaining > 0 ? ` (${remaining}s)` : ""}`;
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -140,7 +146,7 @@ export default function AccessCodeVerification({
       </div>
 
       <section
-        className={`relative z-10 mx-auto w-full min-w-0 max-w-[26rem] rounded-3xl border border-amber-100/20 bg-slate-950/70 px-6 py-9 shadow-[0_30px_90px_rgba(0,0,0,0.55)] backdrop-blur-2xl transition-all duration-1000 ease-out sm:px-10 ${
+        className={`relative z-10 mx-auto w-full min-w-0 max-w-[26rem] rounded-3xl border border-amber-100/20 bg-slate-950/40 px-6 py-9 shadow-[0_30px_90px_rgba(0,0,0,0.55)] backdrop-blur-2xl transition-all duration-1000 ease-out sm:px-10 ${
           mounted ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"
         }`}
         aria-labelledby="otp-heading"
@@ -246,7 +252,7 @@ export default function AccessCodeVerification({
                 disabled={remaining > 0 || isVerified}
                 className="font-semibold text-amber-200 underline-offset-4 transition-colors hover:text-white hover:underline disabled:cursor-not-allowed disabled:text-white/40 disabled:no-underline"
               >
-                Resend Code{remaining > 0 ? ` (${remaining}s)` : ""}
+                {resendLabel}
               </button>
             </div>
           </fieldset>
