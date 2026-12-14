@@ -239,6 +239,14 @@ export const TAMIL = {
     "தினசரி ஊட்டச்சத்து பழக்கங்களை குடும்பத்தின் பொதுவான முன்னுரிமையாக மாற்றுங்கள்.",
   "EXPLORE YOUR WELLNESS NEEDS": "உங்கள் ஆரோக்கியத் தேவைகளை ஆராயுங்கள்",
 
+  /* ---------- Product page ---------- */
+  "FOR EVERY GENERATION": "ஒவ்வொரு தலைமுறைக்கும்",
+  "One jar. Every chapter of life.": "ஒரு ஜாடி. வாழ்க்கையின் ஒவ்வொரு அத்தியாயமும்.",
+  "From first steps to golden years, a simple daily ritual that grows with your family.":
+    "முதல் அடிகளை முதல் முதுமை வரை, உங்கள் குடும்பத்துடன் வளரும் எளிய தினசரி பழக்கம்.",
+  "Lemora Vanam Premium wild herbal powder jar":
+    "லெமோரா வனம் பிரீமியம் காட்டு மூலிகைப் பொடி ஜாடி",
+
   /* ---------- Wellness questionnaire ---------- */
   "Let's Understand Your Wellness Goals.": "உங்கள் ஆரோக்கிய இலக்குகளைப் புரிந்து கொள்வோம்.",
   "Everyone has different nutritional needs. Answer a few simple questions to help us understand your lifestyle and wellness interests.":

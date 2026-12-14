@@ -191,7 +191,7 @@ function Reveal({ delay = 0, className = "", children }) {
   );
 }
 
-const AnimatedText = memo(function AnimatedText({ text, start = 0.3 }) {
+const AnimatedText = memo(function AnimatedText({ text, start = 0.05 }) {
   const { lang } = useLang();
   const display = translateText(text, lang);
   let n = 0;
@@ -205,7 +205,7 @@ const AnimatedText = memo(function AnimatedText({ text, start = 0.3 }) {
               <span
                 key={ci}
                 className="inline-block"
-                style={{ animation: `letter .6s cubic-bezier(.2,.8,.2,1) ${(start + n++ * 0.04).toFixed(2)}s backwards` }}
+                style={{ animation: `letter .45s cubic-bezier(.2,.8,.2,1) ${(start + n++ * 0.012).toFixed(3)}s backwards` }}
               >
                 {ch}
               </span>

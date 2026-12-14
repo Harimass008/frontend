@@ -279,7 +279,7 @@ export default function Gender() {
     setLeaving(true);
     timer.current = setTimeout(
       () => navigate(`${NEXT_PAGE}?gender=${chosen}`, { state: { gender: chosen } }),
-      450
+      200
     );
   };
 

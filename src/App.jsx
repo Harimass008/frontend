@@ -6,8 +6,8 @@ import Home from './components/Home';
 import Dashboard from './components/Dashboard';
 import Referral from './components/Referral';
 import WellnessGoals from './components/WellnessGoals';
-// import PurchaseCode from './components/PurchaseCode';
-// import AccessCodeVerification from './components/AccessCodeVerification';
+import PurchaseCode from './components/PurchaseCode';
+import AccessCodeVerification from './components/AccessCodeVerification';
 import ProductDetail from './components/ProductDetail';
 import UserAccount from './components/UserAccount';
 import Gender from './components/Gender';
@@ -41,8 +41,8 @@ function App() {
         <Route path="/referral" element={<Referral />} />
         <Route path="/product-detail" element={<ProductDetail />} />
         <Route path="/wellness-needs" element={<WellnessGoals />} />
-        {/* <Route path="/recommendation" element={<PurchaseCode />} /> */}
-        {/* <Route path="/access-code-verification" element={<AccessCodeVerification />} />  */}
+        <Route path="/recommendation" element={<PurchaseCode />} />
+        <Route path="/access-code-verification" element={<AccessCodeVerification />} /> 
         <Route path="/account" element={<UserAccount />} />
         {/* <Route path="/admin" element={<Admin />} />  */}
       </Routes>

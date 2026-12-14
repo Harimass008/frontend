@@ -34,8 +34,8 @@ const WAVE = "M-100 0 q25 -7 50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 V200
 
 /* ===================== Hero motion (motion/react) ===================== */
 const EASE = [0.2, 0.8, 0.2, 1];
-const heroContainer = { hidden: {}, show: { transition: { delayChildren: 0.5, staggerChildren: 0.18 } } };
-const lineVariant = { hidden: {}, show: { transition: { staggerChildren: 0.06 } } };
+const heroContainer = { hidden: {}, show: { transition: { delayChildren: 0.1, staggerChildren: 0.07 } } };
+const lineVariant = { hidden: {}, show: { transition: { staggerChildren: 0.02 } } };
 const letterVariant = {
   hidden: { y: "110%", rotateX: -90, opacity: 0 },
   show: { y: 0, rotateX: 0, opacity: 1, transition: { duration: 1, ease: EASE } },

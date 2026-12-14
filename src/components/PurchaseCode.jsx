@@ -25,104 +25,81 @@ const INFO = [
     ["Storage Instructions", "[As per product label]"],
 ];
 
-/* ============================== Styles ============================= */
+/* ============================== Styles =============================
+   Only transform / opacity are animated. No blur filters, no 3D tilt,
+   no backdrop blur. Infinite loops: particles, status ping, button sheen.
+=====================================================================*/
 const css = `
 @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
-@keyframes drawLine { from { transform: scaleX(0) } to { transform: scaleX(1) } }
-@keyframes shimmer { 0% { background-position: -200% 0 } 100% { background-position: 200% 0 } }
-@keyframes pulseGlow { 0%,100% { box-shadow: 0 0 0 rgba(251,191,36,0) } 50% { box-shadow: 0 0 24px rgba(251,191,36,.45) } }
-@keyframes floatOrb { 0%,100% { transform: translate(0,0) scale(1) } 50% { transform: translate(18px,-22px) scale(1.08) } }
-@keyframes spinSlow { to { transform: rotate(360deg) } }
-@keyframes pendingPulse { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
-@keyframes wordUp { from { opacity: 0; transform: translateY(26px) rotateX(-40deg); filter: blur(6px) } to { opacity: 1; transform: none; filter: blur(0) } }
+@keyframes wordUp { from { opacity: 0; transform: translateY(22px) } to { opacity: 1; transform: none } }
 @keyframes particleRise { 0% { transform: translateY(0) scale(.6); opacity: 0 } 15% { opacity: .9 } 100% { transform: translateY(-110vh) scale(1.1); opacity: 0 } }
-@keyframes borderFlow { to { transform: rotate(360deg) } }
+@keyframes barFill { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+@keyframes drawLine { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+@keyframes shimmer { 0% { transform: translateX(-130%) skewX(-20deg) } 60%,100% { transform: translateX(260%) skewX(-20deg) } }
 @keyframes shake { 0%,100% { transform: translateX(0) } 20% { transform: translateX(-8px) } 40% { transform: translateX(8px) } 60% { transform: translateX(-5px) } 80% { transform: translateX(5px) } }
 @keyframes ripple { to { transform: scale(4); opacity: 0 } }
 @keyframes checkDraw { to { stroke-dashoffset: 0 } }
 @keyframes popIn { 0% { transform: scale(.4); opacity: 0 } 70% { transform: scale(1.15) } 100% { transform: scale(1); opacity: 1 } }
 @keyframes dotPing { 0% { transform: scale(1); opacity: .8 } 100% { transform: scale(2.6); opacity: 0 } }
-@keyframes gradientMove { 0% { background-position: 0% 50% } 100% { background-position: 200% 50% } }
-@keyframes barFill { from { transform: scaleX(0) } to { transform: scaleX(1) } }
 
-/* Scroll reveal */
-.pc-reveal { opacity: 0; transform: translate(var(--x, 0px), 34px) scale(.98); filter: blur(4px); transition: opacity .8s cubic-bezier(.2,.8,.2,1), transform .8s cubic-bezier(.2,.8,.2,1), filter .8s ease; transition-delay: var(--d, 0s); }
-.pc-reveal.in { opacity: 1; transform: none; filter: blur(0); }
-/* Desktop / landscape: columns slide in sideways (horizontal motion) */
+.pc-text { text-shadow: 0 1px 3px rgba(0,0,0,.75) }
+
+/* scroll reveal */
+.pc-reveal { opacity: 0; transform: translate(var(--x, 0px), 26px); transition: opacity .7s cubic-bezier(.2,.8,.2,1), transform .7s cubic-bezier(.2,.8,.2,1); transition-delay: var(--d, 0s) }
+.pc-reveal.in { opacity: 1; transform: none }
 @media (min-width: 1024px) {
-  .pc-reveal[data-from="left"] { --x: -28px; }
-  .pc-reveal[data-from="right"] { --x: 28px; }
+  .pc-reveal[data-from="left"] { --x: -24px }
+  .pc-reveal[data-from="right"] { --x: 24px }
 }
 
-/* 3D tilt card with cursor spotlight */
-.pc-card { position: relative; transform-style: preserve-3d; transform: perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)); transition: transform .25s ease, border-color .3s ease, box-shadow .3s ease; will-change: transform; }
-.pc-card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s ease; background: radial-gradient(260px circle at var(--mx,50%) var(--my,50%), rgba(251,191,36,.16), transparent 60%); }
-.pc-card:hover { border-color: rgba(251,191,36,.5); box-shadow: 0 16px 38px rgba(0,0,0,.4); }
-.pc-card:hover::before { opacity: 1; }
+/* title */
+.pc-word { display: inline-block; opacity: 0; animation: wordUp .7s cubic-bezier(.2,.8,.2,1) both }
+.pc-title-grad { background: linear-gradient(100deg, #fffaf0 15%, #ffe9a8 45%, #e8bd63 70%, #fffaf0 95%); -webkit-background-clip: text; background-clip: text; color: transparent }
 
-/* Title */
-.pc-word { display: inline-block; opacity: 0; animation: wordUp .8s cubic-bezier(.2,.8,.2,1) both, gradientMove 6s linear infinite; }
-.pc-title-grad { background: linear-gradient(100deg, #fffaf0 15%, #ffe9a8 40%, #e8bd63 58%, #fffaf0 84%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* step progress */
+.pc-seg { height: 2px; background: rgba(245,231,200,.18); overflow: hidden }
+.pc-seg > span { display: block; height: 100%; transform-origin: left; background: linear-gradient(90deg, #d9a441, #f6d98a); animation: barFill .6s ease both }
 
-/* Step progress */
-.pc-seg { height: 3px; border-radius: 9999px; background: rgba(245,231,200,.12); overflow: hidden; }
-.pc-seg > span { display: block; height: 100%; transform-origin: left; background: linear-gradient(90deg, #d9a441, #f6d98a); animation: barFill .6s ease both; }
+/* code entry: underline only */
+.pc-input { width: 100%; background: transparent; border: 0; border-bottom: 2px solid rgba(253,230,138,.35); border-radius: 0; padding: 10px 0; font-family: 'Cinzel', serif; font-size: clamp(20px, 5vw, 26px); letter-spacing: 4px; color: #fde68a; caret-color: #fcd34d; outline: none; transition: border-color .3s }
+.pc-input::placeholder { font-family: system-ui, sans-serif; font-size: 15px; letter-spacing: 0; color: rgba(214,211,209,.55) }
+.pc-input:focus { border-color: #fbbf24 }
+.pc-shake { animation: shake .45s ease; border-color: #f87171 !important }
 
-/* Inputs & buttons */
-.pc-input { transition: border-color .3s ease, box-shadow .3s ease, transform .3s ease; }
-.pc-input:focus { outline: none; border-color: #fbbf24; box-shadow: 0 0 0 3px rgba(251,191,36,.22), 0 0 24px rgba(251,191,36,.15); transform: translateY(-1px); }
-.pc-shake { animation: shake .45s ease; border-color: #f87171 !important; }
-.pc-btn { position: relative; overflow: hidden; animation: pulseGlow 2.8s ease-in-out infinite; transition: transform .2s ease, filter .2s ease; }
-.pc-btn::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.38) 50%, transparent 70%); background-size: 200% 100%; animation: shimmer 2.8s linear infinite; pointer-events: none; }
-.pc-btn:hover { transform: translateY(-2px); filter: brightness(1.08); }
-.pc-btn:active { transform: scale(.98); }
-.pc-btn:focus-visible { outline: 2px solid #fbbf24; outline-offset: 3px; }
-.pc-ripple { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 9999px; background: rgba(255,255,255,.55); pointer-events: none; animation: ripple .65s ease-out forwards; }
+/* the one main button */
+.pc-btn { position: relative; overflow: hidden; transition: transform .25s ease, box-shadow .25s ease }
+.pc-btn::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); animation: shimmer 3.4s ease-in-out infinite; pointer-events: none }
+.pc-btn:hover { transform: translateY(-2px); box-shadow: 0 16px 32px -12px rgba(252,211,77,.9) }
+.pc-btn:active { transform: scale(.98) }
+.pc-btn:focus-visible { outline: 2px solid #fbbf24; outline-offset: 3px }
+.pc-ripple { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 9999px; background: rgba(255,255,255,.55); pointer-events: none; animation: ripple .65s ease-out forwards }
 
-/* Highlight list */
-.pc-li { transition: transform .3s ease, color .3s ease; }
-.pc-li:hover { transform: translateX(6px); color: #fbf5e6; }
-.pc-li .pc-dash { transition: width .3s ease; }
-.pc-li:hover .pc-dash { width: 1.25rem; }
+/* lists */
+.pc-li .pc-dash { transition: width .3s ease }
+@media (hover: hover) { .pc-li:hover .pc-dash { width: 1.25rem } }
 
-/* Info rows */
-.pc-info { transition: transform .3s ease, background .3s ease; border-radius: .55rem; }
-.pc-info:hover { transform: translateX(3px); background: rgba(251,191,36,.05); }
+.pc-line { transform-origin: left; animation: drawLine 1s ease both }
+.pc-particle { position: absolute; bottom: -10px; border-radius: 9999px; background: radial-gradient(circle, rgba(252,211,77,.95), rgba(252,211,77,0) 70%); animation: particleRise linear infinite }
 
-/* Decorative */
-.pc-line { transform-origin: left; animation: drawLine 1s ease both; }
-.pc-orb { animation: floatOrb 12s ease-in-out infinite; }
-.pc-spin { animation: spinSlow 20s linear infinite; }
-.pc-pending { animation: pendingPulse 2.4s ease-in-out infinite; }
-.pc-particle { position: absolute; bottom: -10px; border-radius: 9999px; background: radial-gradient(circle, rgba(252,211,77,.95), rgba(252,211,77,0) 70%); animation: particleRise linear infinite; }
+/* success check */
+.pc-check-circle { animation: popIn .5s cubic-bezier(.2,.8,.2,1) both }
+.pc-check-path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: checkDraw .5s ease .35s forwards }
 
-/* Animated gradient border for purchase card.
-   Masked to the 1px edge so the light cannot shine through the glass card. */
-.pc-glow-wrap { position: relative; border-radius: 1rem; padding: 1px; }
-.pc-glow-ring { position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude; }
-.pc-glow-ring::before { content: ""; position: absolute; inset: -60%; background: conic-gradient(from 0deg, transparent 0 58%, rgba(251,191,36,.9) 78%, rgba(52,211,153,.8) 90%, transparent 100%); animation: borderFlow 6s linear infinite; }
-.pc-glow-inner { position: relative; border-radius: calc(1rem - 1px); }
-
-/* Success check */
-.pc-check-circle { animation: popIn .5s cubic-bezier(.2,.8,.2,1) both; }
-.pc-check-path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: checkDraw .5s ease .35s forwards; }
-
-/* Status dot ping */
-.pc-ping::after { content: ""; position: absolute; inset: 0; border-radius: 9999px; background: #fbbf24; animation: dotPing 1.8s ease-out infinite; }
+/* status dot */
+.pc-ping::after { content: ""; position: absolute; inset: 0; border-radius: 9999px; background: #fbbf24; animation: dotPing 1.8s ease-out infinite }
 
 @media (prefers-reduced-motion: reduce) {
-  .pc-reveal { opacity: 1; transform: none; filter: none; transition: none; }
-  .pc-card, .pc-word, .pc-title-grad, .pc-seg > span, .pc-line, .pc-orb, .pc-spin, .pc-pending, .pc-btn, .pc-btn::after,
-  .pc-particle, .pc-glow-ring::before, .pc-shake, .pc-check-circle, .pc-check-path, .pc-ping::after { animation: none !important; transition: none !important; }
-  .pc-word { opacity: 1; }
-  .pc-check-path { stroke-dashoffset: 0; }
-  .pc-card { transform: none; }
+  .pc-reveal { opacity: 1; transform: none; transition: none }
+  .pc-word, .pc-seg > span, .pc-line, .pc-btn::after, .pc-shake, .pc-check-circle, .pc-check-path, .pc-ping::after, .pc-ripple { animation: none !important }
+  .pc-word { opacity: 1 }
+  .pc-check-path { stroke-dashoffset: 0 }
+  .pc-particle { display: none }
 }
 `;
+
+const FOCUS =
+    "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300";
+const LABEL = "text-[11px] font-semibold tracking-[3px] text-amber-300";
 
 /* ============================ Helpers ============================== */
 
@@ -133,10 +110,10 @@ function Reveal({ children, delay = 0, className = "", as: Tag = "div", from, ..
 
     useEffect(() => {
         const el = ref.current;
-        if (!el) return;
+        if (!el) return undefined;
         if (typeof IntersectionObserver === "undefined") {
             setShown(true);
-            return;
+            return undefined;
         }
         const io = new IntersectionObserver(
             ([entry]) => {
@@ -145,7 +122,7 @@ function Reveal({ children, delay = 0, className = "", as: Tag = "div", from, ..
                     io.disconnect();
                 }
             },
-            { threshold: 0.12 }
+            { threshold: 0.12 },
         );
         io.observe(el);
         return () => io.disconnect();
@@ -158,53 +135,20 @@ function Reveal({ children, delay = 0, className = "", as: Tag = "div", from, ..
     );
 }
 
-// Card with subtle 3D tilt + cursor spotlight
-function TiltCard({ children, className = "", max = 5 }) {
-    const ref = useRef(null);
-
-    const onMove = (e) => {
-        const el = ref.current;
-        if (!el || e.pointerType === "touch") return;
-        const r = el.getBoundingClientRect();
-        const px = (e.clientX - r.left) / r.width;
-        const py = (e.clientY - r.top) / r.height;
-        el.style.setProperty("--ry", `${(px - 0.5) * max * 2}deg`);
-        el.style.setProperty("--rx", `${(0.5 - py) * max * 2}deg`);
-        el.style.setProperty("--mx", `${px * 100}%`);
-        el.style.setProperty("--my", `${py * 100}%`);
-    };
-    const onLeave = () => {
-        const el = ref.current;
-        if (!el) return;
-        el.style.setProperty("--rx", "0deg");
-        el.style.setProperty("--ry", "0deg");
-    };
-
-    return (
-        <div ref={ref} onPointerMove={onMove} onPointerLeave={onLeave} className={`pc-card ${className}`}>
-            {children}
-        </div>
-    );
-}
-
-// Floating gold particles rising in the background
-function Particles({ count = 16 }) {
+// a few gold particles; hidden on small screens
+function Particles({ count = 8 }) {
     const items = useMemo(
         () =>
-            Array.from({ length: count }, (_, i) => {
-                const seed = (i * 9301 + 49297) % 233280;
-                const r = seed / 233280;
-                return {
-                    left: `${(r * 100).toFixed(1)}%`,
-                    size: 3 + ((i * 7) % 5),
-                    duration: 14 + ((i * 5) % 12),
-                    delay: -((i * 3) % 18),
-                };
-            }),
-        [count]
+            Array.from({ length: count }, (_, i) => ({
+                left: `${(i * 37 + 11) % 100}%`,
+                size: 3 + ((i * 7) % 4),
+                duration: 16 + ((i * 5) % 10),
+                delay: -((i * 3) % 18),
+            })),
+        [count],
     );
     return (
-        <>
+        <div className="hidden sm:block">
             {items.map((p, i) => (
                 <span
                     key={i}
@@ -212,7 +156,7 @@ function Particles({ count = 16 }) {
                     style={{ left: p.left, width: p.size, height: p.size, animationDuration: `${p.duration}s`, animationDelay: `${p.delay}s` }}
                 />
             ))}
-        </>
+        </div>
     );
 }
 
@@ -222,16 +166,32 @@ export default function PurchaseCode() {
     const [submitted, setSubmitted] = useState(false);
     const [shake, setShake] = useState(false);
     const [ripples, setRipples] = useState([]);
+    const timers = useRef(new Set());
     const { lang } = useLang();
-    const titleWords = String(
-        translateText("Your Wellness Journey Starts Here.", lang),
-    ).split(" ");
+    const titleWords = String(translateText("Your Wellness Journey Starts Here.", lang)).split(" ");
+
+    // clear every pending timeout on unmount
+    useEffect(() => {
+        const set = timers.current;
+        return () => {
+            set.forEach(clearTimeout);
+            set.clear();
+        };
+    }, []);
+
+    const later = (fn, ms) => {
+        const t = setTimeout(() => {
+            timers.current.delete(t);
+            fn();
+        }, ms);
+        timers.current.add(t);
+    };
 
     const addRipple = (e) => {
         const r = e.currentTarget.getBoundingClientRect();
         const id = Date.now() + Math.random();
         setRipples((prev) => [...prev, { id, x: e.clientX - r.left, y: e.clientY - r.top }]);
-        setTimeout(() => setRipples((prev) => prev.filter((x) => x.id !== id)), 700);
+        later(() => setRipples((prev) => prev.filter((x) => x.id !== id)), 700);
     };
 
     const onSubmit = (e) => {
@@ -240,190 +200,173 @@ export default function PurchaseCode() {
             setSubmitted(true);
         } else {
             setShake(true);
-            setTimeout(() => setShake(false), 500);
+            later(() => setShake(false), 500);
         }
     };
 
     return (
-        <main className="relative isolate min-h-screen w-full max-w-full overflow-hidden text-slate-200">
+        <main className="pc-text relative isolate min-h-screen w-full max-w-full overflow-x-clip bg-[#040d0b] text-slate-200">
             <style>{css}</style>
+
+            {/* background: photo + dark gradient so open text stays readable */}
             <img
                 src={Background}
                 alt=""
                 aria-hidden="true"
+                decoding="async"
                 className="pointer-events-none fixed inset-0 -z-20 h-full w-full object-cover opacity-50"
             />
             <div
                 aria-hidden="true"
-                className="pointer-events-none fixed inset-0 -z-20 bg-[linear-gradient(180deg,rgba(5,11,9,0.84)_0%,rgba(5,11,9,0.56)_32%,rgba(5,11,9,0.8)_100%)]"
+                className="pointer-events-none fixed inset-0 -z-20 bg-[linear-gradient(180deg,rgba(5,11,9,0.88)_0%,rgba(5,11,9,0.7)_35%,rgba(5,11,9,0.88)_100%)]"
             />
-
-            {/* Ambient background */}
             <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-                <div className="pc-orb absolute -left-24 top-10 h-72 w-72 rounded-full bg-amber-400/15 blur-3xl" />
-                <div className="pc-orb absolute -right-24 top-1/2 h-80 w-80 rounded-full bg-emerald-400/10 blur-3xl" style={{ animationDelay: "-4s" }} />
-                <div className="pc-orb absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-amber-300/10 blur-3xl" style={{ animationDelay: "-8s" }} />
+                <div className="absolute -left-24 top-10 h-96 w-96 rounded-full bg-[radial-gradient(circle,rgba(251,191,36,.16),transparent_68%)]" />
+                <div className="absolute -right-24 top-1/2 h-[26rem] w-[26rem] rounded-full bg-[radial-gradient(circle,rgba(52,211,153,.12),transparent_68%)]" />
                 <Particles />
             </div>
 
-            <div className="mx-auto w-full min-w-0 max-w-md px-4 py-8 sm:max-w-2xl sm:px-5 sm:py-12 lg:max-w-6xl lg:px-8">
-                {/* Top bar */}
+            <div className="mx-auto w-full min-w-0 max-w-md px-5 py-8 sm:max-w-2xl sm:px-6 sm:py-12 lg:max-w-6xl lg:px-8">
+                {/* top bar */}
                 <header style={{ animation: "fadeIn .6s ease both" }}>
-                    <div className="flex items-center text-[10px] tracking-[3px] text-amber-300">
-                        <span>LEMORA VANAM</span>
-                    </div>
-                    <div className="mt-3 flex gap-1.5" role="progressbar" aria-valuemin={0} aria-valuemax={TOTAL_STEPS} aria-valuenow={CURRENT_STEP}>
+                    <p className="text-[11px] tracking-[4px] text-amber-300">LEMORA VANAM</p>
+                    <div
+                        className="mt-3 flex gap-1.5"
+                        role="progressbar"
+                        aria-label="Step progress"
+                        aria-valuemin={0}
+                        aria-valuemax={TOTAL_STEPS}
+                        aria-valuenow={CURRENT_STEP}
+                    >
                         {Array.from({ length: TOTAL_STEPS }, (_, i) => (
                             <div key={i} className="pc-seg flex-1">
-                                {i < CURRENT_STEP && <span style={{ animationDelay: `${0.2 + i * 0.1}s` }} />}
+                                {i < CURRENT_STEP && <span style={{ animationDelay: `${0.2 + i * 0.08}s` }} />}
                             </div>
                         ))}
                     </div>
                 </header>
 
-                {/* Title */}
-                <h1 className="mt-7 max-w-3xl font-['Cinzel',serif] text-3xl font-semibold leading-[1.18] drop-shadow-[0_3px_12px_rgba(0,0,0,0.65)] sm:text-4xl lg:text-5xl fx-text-float fx-text-shadow" style={{ perspective: "600px" }}>
+                {/* title */}
+                <h1 className="mt-8 max-w-3xl font-['Cinzel',serif] text-3xl font-semibold leading-[1.18] drop-shadow-[0_3px_12px_rgba(0,0,0,0.65)] sm:text-4xl lg:text-5xl">
                     {titleWords.map((w, i) => (
-                        <span key={i} className="pc-word pc-title-grad mr-[.28em]" style={{ animationDelay: `${0.15 + i * 0.12}s, 0s` }}>
+                        <span key={i} className="pc-word pc-title-grad mr-[.28em]" style={{ animationDelay: `${0.15 + i * 0.1}s` }}>
                             {w}
                         </span>
                     ))}
                 </h1>
-                <div className="mt-5 flex items-center gap-3 text-amber-300" style={{ animation: "fadeIn .8s ease .6s both" }} aria-hidden="true">
-                    <span className="h-px w-16 bg-gradient-to-r from-transparent to-amber-300/70" />
-                    <span className="text-xs">✧</span>
-                    <span className="h-px w-16 bg-gradient-to-l from-transparent to-amber-300/70" />
-                </div>
+                <span aria-hidden="true" className="pc-line mt-5 block h-px w-48 bg-gradient-to-r from-amber-300 to-transparent" />
 
-                {/* Product card */}
-                {/* Vertical stack on mobile/portrait, two columns on desktop/landscape */}
-                <div className="mt-7 grid min-w-0 items-start gap-5 lg:grid-cols-2 lg:gap-8">
-                <div className="contents min-w-0 lg:block lg:space-y-5">
-                <Reveal delay={0.1} from="left" className="order-2">
-                    <TiltCard className="rounded-2xl border border-amber-200/15 bg-black/40 p-5 shadow-[0_18px_50px_rgba(0,0,0,0.35)] backdrop-blur-xl sm:p-6">
-                        <p className="text-[10px] tracking-[3px] text-amber-300">PRODUCT NAME</p>
-                        <h2 className="mt-2 font-['Cinzel',serif] text-2xl text-[#f5e7c8] fx-text-glow sm:text-3xl">{PRODUCT_NAME}</h2>
-                        <span className="mt-3 inline-block rounded-full border border-amber-300/40 bg-amber-300/10 px-3 py-1 text-[11px] text-amber-200">
-                            {PRODUCT_TYPE}
-                        </span>
-                        <p className="mt-4 text-sm leading-7 text-stone-300">
-                            A convenient nutritional addition to everyday life, designed to complement different lifestyle and dietary needs.
-                        </p>
-                    </TiltCard>
-                </Reveal>
+                {/* one column on mobile (code first), two open columns on desktop */}
+                <div className="mt-10 grid min-w-0 items-start gap-10 lg:grid-cols-2 lg:gap-0">
+                    {/* LEFT: the product */}
+                    <div className="contents min-w-0 lg:block lg:space-y-12 lg:pr-12">
+                        <Reveal delay={0.1} from="left" className="order-2">
+                            <p className={LABEL}>PRODUCT NAME</p>
+                            <h2 className="mt-2 font-['Cinzel',serif] text-2xl text-[#f5e7c8] fx-text-glow sm:text-3xl">{PRODUCT_NAME}</h2>
+                            <p className="mt-2 text-sm tracking-[1px] text-amber-200">{PRODUCT_TYPE}</p>
+                            <p className="mt-4 text-sm leading-7 text-stone-200">
+                                A convenient nutritional addition to everyday life, designed to complement different lifestyle and dietary needs.
+                            </p>
+                        </Reveal>
 
-                {/* Highlights */}
-                <Reveal delay={0.05} from="left" className="order-3">
-                    <TiltCard className="rounded-2xl border border-amber-200/15 bg-black/40 p-5 shadow-[0_18px_50px_rgba(0,0,0,0.35)] backdrop-blur-xl sm:p-6">
-                        <p className="text-[10px] tracking-[3px] text-amber-300">PRODUCT HIGHLIGHTS</p>
-                        <ul className="mt-4 space-y-3.5">
-                            {HIGHLIGHTS.map((h, i) => (
-                                <Reveal as="li" key={i} delay={0.1 + i * 0.09} className="pc-li flex gap-3 text-sm leading-7 text-stone-300">
-                                    <span className="pc-dash mt-3 h-px w-3 shrink-0 bg-amber-300/80" />
-                                    <span>{h}</span>
-                                </Reveal>
-                            ))}
-                        </ul>
-                    </TiltCard>
-                </Reveal>
+                        <Reveal delay={0.05} from="left" className="order-3">
+                            <p className={LABEL}>PRODUCT HIGHLIGHTS</p>
+                            <ul className="mt-4 space-y-3.5">
+                                {HIGHLIGHTS.map((h, i) => (
+                                    <Reveal as="li" key={i} delay={0.08 + i * 0.07} className="pc-li flex gap-3 text-sm leading-7 text-stone-200">
+                                        <span className="pc-dash mt-3.5 h-px w-3 shrink-0 bg-amber-300/80" aria-hidden="true" />
+                                        <span>{h}</span>
+                                    </Reveal>
+                                ))}
+                            </ul>
+                        </Reveal>
 
-                {/* Product information */}
-                <Reveal delay={0.05} from="left" className="order-4">
-                    <TiltCard className="rounded-2xl border border-amber-200/15 bg-black/40 p-5 shadow-[0_18px_50px_rgba(0,0,0,0.35)] backdrop-blur-xl sm:p-6">
-                        <p className="text-[10px] tracking-[3px] text-amber-300">PRODUCT INFORMATION</p>
-                        <dl className="mt-4 divide-y divide-amber-200/10">
-                            {INFO.map(([k, v], i) => (
-                                <Reveal key={k} delay={0.08 * i} className="pc-info flex flex-col gap-0.5 px-2 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-5">
-                                    <dt className="text-[10px] uppercase tracking-[2px] text-amber-200/80">{k}</dt>
-                                    <dd className="text-sm text-stone-300 sm:text-right">{v}</dd>
-                                </Reveal>
-                            ))}
-                        </dl>
-                    </TiltCard>
-                </Reveal>
+                        <Reveal delay={0.05} from="left" className="order-4">
+                            <p className={LABEL}>PRODUCT INFORMATION</p>
+                            <dl className="mt-3 divide-y divide-amber-200/15 border-y border-amber-200/15">
+                                {INFO.map(([k, v]) => (
+                                    <div key={k} className="flex flex-col gap-0.5 py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-5">
+                                        <dt className="text-[11px] uppercase tracking-[2px] text-amber-200/90">{k}</dt>
+                                        <dd className="text-sm text-stone-200 sm:text-right">{v}</dd>
+                                    </div>
+                                ))}
+                            </dl>
+                        </Reveal>
+                    </div>
 
-                {/* Purchase code */}
-                </div>
-
-                <div className="contents min-w-0 lg:block lg:space-y-5">
-                <Reveal delay={0.05} from="right" className="order-1">
-                    <div className="pc-glow-wrap">
-                        <span className="pc-glow-ring" aria-hidden="true" />
-                        <TiltCard max={3} className="pc-glow-inner overflow-hidden bg-black/45 p-5 shadow-[0_18px_50px_rgba(0,0,0,0.4)] backdrop-blur-xl sm:p-6">
-                            <div className="pc-spin pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full border border-amber-300/15" aria-hidden="true" />
-                            <div className="pc-spin pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full border border-dashed border-emerald-300/15" aria-hidden="true" style={{ animationDirection: "reverse" }} />
-                            <p className="text-[10px] tracking-[3px] text-amber-300">PURCHASE CODE</p>
+                    {/* RIGHT: purchase code + approval status */}
+                    <div className="contents min-w-0 lg:block lg:space-y-12 lg:border-l lg:border-amber-200/15 lg:pl-12">
+                        <Reveal delay={0.05} from="right" className="order-1">
+                            <p className={LABEL}>PURCHASE CODE</p>
                             <h2 className="mt-2 font-['Cinzel',serif] text-2xl text-[#f5e7c8] fx-text-glow">Have a Purchase Code?</h2>
-                            <p className="mt-2 text-sm leading-6 text-stone-300">Enter your approved purchase code below to continue.</p>
+                            <p className="mt-2 text-sm leading-6 text-stone-200">Enter your approved purchase code below to continue.</p>
 
                             {submitted ? (
-                                <div
-                                    className="mt-5 flex items-center gap-3 rounded-xl border border-emerald-400/40 bg-emerald-400/10 p-4 text-sm text-emerald-200"
+                                <p
+                                    className="mt-6 flex items-center gap-3 text-sm text-emerald-200"
                                     style={{ animation: "wordUp .6s ease both" }}
                                     role="status"
                                 >
-                                    <svg className="pc-check-circle h-8 w-8 shrink-0" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                                    <svg className="pc-check-circle h-9 w-9 shrink-0" viewBox="0 0 32 32" fill="none" aria-hidden="true">
                                         <circle cx="16" cy="16" r="15" stroke="currentColor" strokeWidth="1.5" className="text-emerald-300" />
                                         <path className="pc-check-path text-emerald-300" d="M9 16.5l5 5 9-10" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
                                     </svg>
                                     <span>Code submitted. Awaiting admin approval.</span>
-                                </div>
+                                </p>
                             ) : (
-                                <form onSubmit={onSubmit} className="mt-5 space-y-4">
+                                <form onSubmit={onSubmit} noValidate className="mt-6">
                                     <label className="sr-only" htmlFor="purchase-code">Purchase code</label>
                                     <input
                                         id="purchase-code"
                                         value={code}
                                         onChange={(e) => setCode(e.target.value)}
-                                        placeholder="Enter Your Purchase Code"
-                                        className={`pc-input w-full rounded-xl border border-amber-200/25 bg-black/40 px-4 py-3 font-['Cinzel',serif] text-base tracking-[2px] text-amber-100 placeholder:font-sans placeholder:text-sm placeholder:tracking-normal placeholder:text-stone-500 ${shake ? "pc-shake" : ""}`}
+                                        placeholder="Enter your purchase code"
+                                        autoComplete="off"
+                                        autoCapitalize="characters"
+                                        spellCheck={false}
+                                        className={`pc-input ${shake ? "pc-shake" : ""}`}
                                     />
                                     <button
                                         type="submit"
                                         onClick={addRipple}
-                                        className="pc-btn w-full rounded-xl border border-amber-100/60 bg-gradient-to-r from-[#e8b84a] via-[#ffe29a] to-[#d99a2b] px-4 py-3 text-sm font-bold tracking-[1px] text-[#1a1305] shadow-[0_6px_20px_rgba(232,184,74,0.3)]"
+                                        className="pc-btn mt-7 inline-flex w-full items-center justify-center rounded-full bg-gradient-to-r from-[#e8b84a] via-[#ffe29a] to-[#d99a2b] px-6 py-3.5 text-[13px] font-bold tracking-[2px] text-[#1a1305] [text-shadow:none] shadow-[0_8px_24px_-10px_rgba(232,184,74,0.8)] sm:w-auto"
                                     >
-                                        Submit Purchase Code
+                                        SUBMIT PURCHASE CODE
                                         {ripples.map((r) => (
-                                            <span key={r.id} className="pc-ripple" style={{ left: r.x, top: r.y }} />
+                                            <span key={r.id} className="pc-ripple" style={{ left: r.x, top: r.y }} aria-hidden="true" />
                                         ))}
                                     </button>
                                 </form>
                             )}
-                        </TiltCard>
+                        </Reveal>
+
+                        <Reveal delay={0.15} from="right" className="order-5">
+                            <p className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[2px] text-emerald-200">
+                                <span className="pc-ping relative inline-block h-1.5 w-1.5 rounded-full bg-amber-300" aria-hidden="true" />
+                                PENDING ADMIN APPROVAL
+                            </p>
+                            <h2 className="mt-4 font-['Cinzel',serif] text-2xl text-[#f5e7c8] fx-text-glow">Your Purchase Code Is on Its Way!</h2>
+                            <p className="mt-3 text-sm leading-7 text-stone-200">Thank you for choosing Lemora Vanam.</p>
+                            <p className="mt-2 text-sm leading-7 text-stone-200">
+                                Your request is currently awaiting admin approval. Our team will review your details and send your purchase code to your
+                                registered WhatsApp number and email address within approximately 48 hours.
+                            </p>
+                            <p className="mt-2 text-sm leading-7 text-stone-200">Please keep an eye on your registered contact details.</p>
+
+                            <dl className="mt-6 grid gap-4 border-y border-amber-200/15 py-4 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-amber-200/15">
+                                <div className="sm:pr-5">
+                                    <dt className="text-[11px] tracking-[2px] text-amber-300">STATUS</dt>
+                                    <dd className="mt-1 text-sm text-stone-100">Waiting for Admin Approval</dd>
+                                </div>
+                                <div className="sm:pl-5">
+                                    <dt className="text-[11px] tracking-[2px] text-amber-300">EXPECTED PROCESSING TIME</dt>
+                                    <dd className="mt-1 text-sm text-stone-100">Up to 48 Hours</dd>
+                                </div>
+                            </dl>
+
+                            <p className="mt-6 text-center text-xs italic text-stone-300">Thank you for being a part of Lemora Vanam!</p>
+                        </Reveal>
                     </div>
-                </Reveal>
-
-                {/* Pending approval */}
-                <Reveal delay={0.15} from="right" className="order-5">
-                    <TiltCard className="rounded-2xl border border-emerald-300/15 bg-black/40 p-5 shadow-[0_18px_50px_rgba(0,0,0,0.35)] backdrop-blur-xl sm:p-6">
-                        <span className="pc-pending inline-flex items-center gap-2 rounded-full border border-emerald-300/30 bg-emerald-300/[0.06] px-3 py-1 text-[10px] tracking-[2px] text-emerald-200">
-                            <span className="pc-ping relative inline-block h-1.5 w-1.5 rounded-full bg-amber-300" />
-                            PENDING ADMIN APPROVAL
-                        </span>
-                        <h2 className="mt-4 font-['Cinzel',serif] text-2xl text-[#f5e7c8] fx-text-glow">Your Purchase Code Is on Its Way!</h2>
-                        <p className="mt-3 text-sm leading-7 text-stone-300">Thank you for choosing Lemora Vanam.</p>
-                        <p className="mt-2 text-sm leading-7 text-stone-300">
-                            Your request is currently awaiting admin approval. Our team will review your details and send your purchase code to your
-                            registered WhatsApp number and email address within approximately 48 hours.
-                        </p>
-                        <p className="mt-2 text-sm leading-7 text-stone-300">Please keep an eye on your registered contact details.</p>
-
-                        <div className="mt-5 grid gap-3 border-t border-amber-200/10 pt-4 sm:grid-cols-2">
-                            <div className="rounded-xl border border-amber-200/10 bg-amber-200/[0.04] px-3 py-2.5">
-                                <p className="text-[9px] tracking-[2px] text-amber-300">STATUS</p>
-                                <p className="pc-pending mt-1 text-sm text-stone-200">Waiting for Admin Approval</p>
-                            </div>
-                            <div className="rounded-xl border border-amber-200/10 bg-amber-200/[0.04] px-3 py-2.5">
-                                <p className="text-[9px] tracking-[2px] text-amber-300">EXPECTED PROCESSING TIME</p>
-                                <p className="mt-1 text-sm text-stone-200">Up to 48 Hours</p>
-                            </div>
-                        </div>
-
-                        <p className="mt-5 text-center text-xs italic text-stone-400">Thank you for being a part of Lemora Vanam!</p>
-                    </TiltCard>
-                </Reveal>
-                </div>
                 </div>
             </div>
         </main>
