@@ -1,6 +1,8 @@
 import React, { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import dashboard from "../assets/dashboard.png";
+import { useLang } from "../i18n/context";
+import { splitGraphemes, translateText } from "../i18n/translator";
 
 /* ============================ Settings ============================ */
 
@@ -186,14 +188,16 @@ function Reveal({ delay = 0, className = "", children }) {
 }
 
 const AnimatedText = memo(function AnimatedText({ text, start = 0.3 }) {
+    const { lang } = useLang();
+    const display = translateText(text, lang);
     let n = 0;
-    const words = text.split(" ");
+    const words = String(display).split(" ");
     return (
         <>
             {words.map((word, wi) => (
                 <React.Fragment key={wi}>
                     <span className="inline-block whitespace-nowrap">
-                        {word.split("").map((ch, ci) => (
+                        {splitGraphemes(word).map((ch, ci) => (
                             <span
                                 key={ci}
                                 className="inline-block"
@@ -235,7 +239,7 @@ function TiltCard({ icon, title, text }) {
             ref={ref}
             onPointerMove={onMove}
             onPointerLeave={onLeave}
-            className="group relative h-full overflow-hidden border border-amber-200/20 bg-[#0c201c]/80 p-5 backdrop-blur-sm transition-[transform,border-color,box-shadow] duration-300 ease-out hover:border-amber-300/70 hover:shadow-[0_18px_50px_rgba(0,0,0,0.5),0_0_24px_rgba(223,183,109,0.15)] sm:p-6"
+            className="group relative h-full overflow-hidden border border-amber-200/20 bg-[#0c201c]/40 p-5 backdrop-blur-lg transition-[transform,border-color,box-shadow] duration-300 ease-out hover:border-amber-300/70 hover:shadow-[0_18px_50px_rgba(0,0,0,0.5),0_0_24px_rgba(223,183,109,0.15)] sm:p-6"
         >
             {/* spotlight */}
             <span
