@@ -11,7 +11,7 @@ import AccessCodeVerification from './components/AccessCodeVerification';
 import ProductDetail from './components/ProductDetail';
 import UserAccount from './components/UserAccount';
 import Gender from './components/Gender';
-// import Admin from './components/Admin';
+import Admin from './components/Admin';
 
 
 
@@ -44,7 +44,7 @@ function App() {
         <Route path="/recommendation" element={<PurchaseCode />} />
         <Route path="/access-code-verification" element={<AccessCodeVerification />} /> 
         <Route path="/account" element={<UserAccount />} />
-        {/* <Route path="/admin" element={<Admin />} />  */}
+        <Route path="/admin" element={<Admin />} />  
       </Routes>
     </div>
   );
