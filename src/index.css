@@ -366,6 +366,24 @@
 ===================================================== */
 
 @layer base {
+  /* Viewer-friendly type scale: text grows a little on bigger screens
+     so it stays comfortable from a normal viewing distance. */
+  html {
+    font-size: 100%;
+  }
+
+  @media (min-width: 1024px) {
+    html {
+      font-size: 106.25%;
+    }
+  }
+
+  @media (min-width: 1440px) {
+    html {
+      font-size: 112.5%;
+    }
+  }
+
   html,
   body,
   #root {
@@ -501,6 +519,48 @@
   text-shadow:
     0 1px 2px rgba(0, 0, 0, .45),
     0 0 16px rgba(241, 214, 157, .10);
+}
+
+/* =====================================================
+   UNIVERSAL CONTENT VISIBILITY
+   One consistent dark-emerald veil is used on every page that
+   sits on artwork, so cream and gold content always stays
+   legible over bright stone, water and sky. This layer only
+   adjusts colour / contrast - layout and design are untouched.
+===================================================== */
+
+@layer utilities {
+  /* The same veil recipe everywhere, calibrated against the
+     product page (the darkest reference surface). */
+  .lm-veil {
+    background:
+      linear-gradient(165deg,
+        rgba(4, 14, 11, .74) 0%,
+        rgba(4, 14, 11, .56) 46%,
+        rgba(4, 14, 11, .86) 100%),
+      radial-gradient(130% 100% at 50% 42%,
+        rgba(4, 14, 11, 0) 30%,
+        rgba(4, 14, 11, .55) 100%);
+  }
+}
+
+/* Body copy gets the same gentle depth as headings, so it stays
+   crisp over imagery without looking like a box was added. */
+#root :is(p, li, dd, dt, blockquote, figcaption, small) {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .45);
+}
+
+/* Gradient-clipped text is painted by its background, so a dark
+   text shadow would dull it - keep those crisp instead. */
+#root :is(.bg-clip-text, .fx-text-shimmer) {
+  text-shadow: none;
+}
+
+/* Form hints must always be readable - one contrast floor for
+   every input on every page. */
+#root :is(input, textarea)::placeholder {
+  color: rgba(244, 239, 227, .58);
+  opacity: 1;
 }
 
 /* =====================================================
