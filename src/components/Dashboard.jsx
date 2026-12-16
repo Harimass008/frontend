@@ -1,8 +1,7 @@
 import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, ChevronDown, Copy, UserRound, X } from "lucide-react";
 import dashboard from "../assets/dashboard.png"; // background image: unchanged
-import { formatAddress, loadAddresses } from "../data/delivery";
+import profilePhoto from "../assets/profile.png"; // profile icon image
 import { useLang } from "../i18n/context";
 import { splitGraphemes, translateText } from "../i18n/translator";
 
@@ -11,17 +10,6 @@ import { splitGraphemes, translateText } from "../i18n/translator";
 const PLAN = { name: "Lemora Premium Membership", amount: 999, period: "/ Year" };
 const REFERRAL_PAGE = "/referral";
 const ACCOUNT_PAGE = "/account";
-
-const PROFILE = {
-  name: "Demo Member",
-  email: "demo@lemoravanam.com",
-  initials: "DM",
-  memberId: "LV-2026-0421",
-  joined: "12 Feb 2026",
-  renews: "12 Feb 2027",
-  referralCode: "LEMORA2026",
-  status: "Active",
-};
 
 const BASE_SCALE = 1.1, ZOOM_RANGE = 0.1, PAN = 3, SMOOTH = 0.08, GLOW = 180;
 const IMAGE_SHADE = "linear-gradient(rgba(5,13,11,.2), rgba(5,13,11,.4))";
@@ -74,8 +62,8 @@ function usePointerFx(mainRef, bgRef, panelRef, glowRef) {
     if (!main || !bg || !panel || !glow) return;
     if (window.matchMedia("(pointer: coarse)").matches || reducedMotionQuery?.matches) return;
 
-    let tx = 0, ty = 0, ts = BASE_SCALE, tgx = 0, tgy = 0, tgo = 0;
-    let x = 0, y = 0, s = BASE_SCALE, gx = 0, gy = 0, go = 0, mx = 0, my = 0;
+    let tx = 0, ty = 0, ts = BASE_SCALE, tgx = 0, tgy = 0, tgo = 0, trx = 0, tryy = 0;
+    let x = 0, y = 0, s = BASE_SCALE, gx = 0, gy = 0, go = 0, mx = 0, my = 0, rx = 0, ry = 0;
     let raf = 0, seen = false, mainRect = null, panelRect = null;
 
     const invalidate = () => { mainRect = null; panelRect = null; };
@@ -83,14 +71,17 @@ function usePointerFx(mainRef, bgRef, panelRef, glowRef) {
     const tick = () => {
       x += (tx - x) * SMOOTH; y += (ty - y) * SMOOTH; s += (ts - s) * SMOOTH;
       gx += (tgx - gx) * 0.12; gy += (tgy - gy) * 0.12; go += (tgo - go) * 0.12;
+      rx += (trx - rx) * 0.14; ry += (tryy - ry) * 0.14;
       bg.style.transform = `translate3d(${x.toFixed(3)}%, ${y.toFixed(3)}%, 0) scale(${s.toFixed(4)})`;
       glow.style.transform = `translate3d(${(gx - GLOW / 2).toFixed(1)}px, ${(gy - GLOW / 2).toFixed(1)}px, 0)`;
       glow.style.opacity = go.toFixed(3);
+      panel.style.transform = `perspective(1000px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
       panel.style.setProperty("--mx", `${mx.toFixed(0)}px`);
       panel.style.setProperty("--my", `${my.toFixed(0)}px`);
       const settled =
         Math.abs(tx - x) < 0.001 && Math.abs(ty - y) < 0.001 && Math.abs(ts - s) < 0.0001 &&
-        Math.abs(tgx - gx) < 0.1 && Math.abs(tgy - gy) < 0.1 && Math.abs(tgo - go) < 0.002;
+        Math.abs(tgx - gx) < 0.1 && Math.abs(tgy - gy) < 0.1 && Math.abs(tgo - go) < 0.002 &&
+        Math.abs(trx - rx) < 0.01 && Math.abs(tryy - ry) < 0.01;
       raf = settled ? 0 : requestAnimationFrame(tick);
     };
     const start = () => { if (!raf) raf = requestAnimationFrame(tick); };
@@ -106,9 +97,12 @@ function usePointerFx(mainRef, bgRef, panelRef, glowRef) {
       tgx = e.clientX - mainRect.left; tgy = e.clientY - mainRect.top; tgo = 1;
       if (!seen) { gx = tgx; gy = tgy; seen = true; }
       mx = e.clientX - panelRect.left; my = e.clientY - panelRect.top;
+      const px = (mx / panelRect.width - 0.5) * 2;
+      const py = (my / panelRect.height - 0.5) * 2;
+      trx = -py * 5; tryy = px * 7;
       start();
     };
-    const onLeave = () => { tx = 0; ty = 0; ts = BASE_SCALE; tgo = 0; seen = false; start(); };
+    const onLeave = () => { tx = 0; ty = 0; ts = BASE_SCALE; tgo = 0; trx = 0; tryy = 0; seen = false; start(); };
 
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(invalidate) : null;
     ro?.observe(panel);
@@ -199,101 +193,21 @@ const CountUp = memo(function CountUp({ to, delay = 600, duration = 1300 }) {
   return <>{value.toLocaleString("en-IN")}</>;
 });
 
-/* Profile menu (same data and behaviour as before) */
-function ProfileMenu({ delivery }) {
+/* Profile shortcut: one avatar button, no menu. Goes straight to the profile page. */
+function ProfileButton() {
   const navigate = useNavigate();
-  const wrapRef = useRef(null), btnRef = useRef(null), timer = useRef(0);
-  const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e) => { if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false); };
-    const onKey = (e) => { if (e.key === "Escape") { setOpen(false); btnRef.current?.focus(); } };
-    document.addEventListener("pointerdown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("pointerdown", onDown); document.removeEventListener("keydown", onKey); };
-  }, [open]);
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  const copy = async () => {
-    try { await navigator.clipboard?.writeText(PROFILE.referralCode); } catch { /* code stays visible */ }
-    setCopied(true);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setCopied(false), 1800);
-  };
-
-  const rows = [
-    ["Member ID", PROFILE.memberId], ["Plan", PLAN.name],
-    ["Amount", `₹${PLAN.amount.toLocaleString("en-IN")} ${PLAN.period}`],
-    ["Joined", PROFILE.joined], ["Renews", PROFILE.renews],
-  ];
-
   return (
-    <div ref={wrapRef} className="absolute right-4 top-4 z-40 sm:right-6 sm:top-6">
-      <button ref={btnRef} type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
-        aria-controls="dashboard-profile-menu" aria-label="Profile details"
-        className={`flex items-center gap-2 rounded-full p-1.5 pr-3 text-left transition-opacity duration-300 hover:opacity-80 ${FOCUS}`}>
-        <span className="flex h-9 w-9 items-center justify-center rounded-full border border-amber-300/60 bg-amber-300/10 font-cinzel text-xs font-bold text-amber-200">{PROFILE.initials}</span>
-        <span className="hidden sm:block">
-          <span className="block max-w-[9rem] truncate text-[11px] text-[#f5e7c8]">{PROFILE.name}</span>
-          <span className="block text-[10px] tracking-[1.5px] text-emerald-200">{PROFILE.status.toUpperCase()} MEMBER</span>
-        </span>
-        <ChevronDown size={14} aria-hidden="true" className={`text-amber-200 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
-      </button>
-
-      {open && (
-        <div id="dashboard-profile-menu" role="dialog" aria-label="Profile details"
-          className="absolute right-0 top-full z-50 mt-2 max-h-[calc(100vh-7rem)] w-[min(20rem,calc(100vw-2.5rem))] animate-rise overflow-y-auto rounded-2xl border border-amber-200/30 bg-[#0b1f1b]/95 shadow-[0_20px_60px_rgba(0,0,0,.65)] backdrop-blur-md">
-          <div className="flex items-start gap-3 border-b border-amber-200/15 p-4">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-amber-300/60 bg-amber-300/10 font-cinzel text-sm font-bold text-amber-200">{PROFILE.initials}</span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-cinzel text-base font-bold text-[#f5e7c8]">{PROFILE.name}</p>
-              <p className="truncate text-[11px] text-stone-300">{PROFILE.email}</p>
-              <span className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-emerald-300/40 bg-emerald-400/10 px-2 py-0.5 text-[9px] tracking-[1.5px] text-emerald-200">
-                <Check size={9} aria-hidden="true" />{PROFILE.status.toUpperCase()}
-              </span>
-            </div>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Close profile"
-              className={`shrink-0 text-stone-400 transition-colors hover:text-amber-200 ${FOCUS}`}>
-              <X size={16} aria-hidden="true" />
-            </button>
-          </div>
-
-          <dl className="divide-y divide-amber-200/10 px-4">
-            {rows.map(([label, value]) => (
-              <div key={label} className="flex items-start justify-between gap-3 py-2.5">
-                <dt className="text-[10px] tracking-[2px] text-amber-200">{label.toUpperCase()}</dt>
-                <dd className="max-w-[62%] text-right text-[11px] leading-5 text-stone-200">{value}</dd>
-              </div>
-            ))}
-          </dl>
-
-          <div className="border-t border-amber-200/15 px-4 py-2.5">
-            <p className="text-[10px] tracking-[2px] text-amber-200">DELIVERY</p>
-            <p className="mt-1 break-words text-[11px] leading-5 text-stone-300">{formatAddress(delivery)}</p>
-          </div>
-
-          <div className="border-t border-amber-200/15 p-4">
-            <p className="text-[10px] tracking-[2px] text-amber-200">REFERRAL CODE</p>
-            <div className="mt-2 flex items-stretch gap-2">
-              <span className="flex min-w-0 flex-1 items-center rounded-lg border border-amber-200/25 bg-black/35 px-3 py-2 font-cinzel text-sm font-bold tracking-[2px] text-amber-200">{PROFILE.referralCode}</span>
-              <button type="button" onClick={copy} aria-label="Copy referral code"
-                className={`flex w-10 shrink-0 items-center justify-center rounded-lg border transition-all duration-300 ${FOCUS} ${copied ? "border-emerald-300/70 bg-emerald-400/15 text-emerald-200" : "border-amber-200/30 bg-black/25 text-amber-200 hover:border-amber-300/70"}`}>
-                {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-              </button>
-            </div>
-            <p aria-live="polite" className="mt-1.5 h-4 text-[10px] text-stone-400">
-              {copied ? "Copied to clipboard." : "Share this code to earn rewards."}
-            </p>
-            <button type="button" onClick={() => { setOpen(false); navigate(ACCOUNT_PAGE); }}
-              className={`mt-2 flex w-full items-center justify-center gap-2 rounded-full border border-amber-300/70 bg-amber-300 px-4 py-2.5 text-[10px] font-semibold tracking-[2px] text-[#18241c] transition-all duration-300 hover:bg-amber-200 ${FOCUS}`}>
-              <UserRound size={13} aria-hidden="true" />VIEW FULL PROFILE
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
+    <button
+      type="button"
+      onClick={() => navigate(ACCOUNT_PAGE)}
+      aria-label="Open profile"
+      title="Open profile"
+      className={`group absolute right-4 top-4 z-40 rounded-full p-1 transition duration-300 hover:-translate-y-0.5 active:scale-95 sm:right-6 sm:top-6 ${FOCUS}`}
+    >
+      <span className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border border-amber-300/70 bg-[#f8f4e9] shadow-[0_0_18px_rgba(241,214,157,.22)] transition-colors duration-300 group-hover:border-amber-200">
+        <img src={profilePhoto} alt="" decoding="async" className="h-full w-full scale-[1.15] object-contain" />
+      </span>
+    </button>
   );
 }
 
@@ -311,10 +225,6 @@ export default function Dashboard() {
   const [shaking, setShaking] = useState(false);
   const [status, setStatus] = useState("idle");
   const [rip, setRip] = useState(null);
-  const [delivery] = useState(() => {
-    const list = loadAddresses();
-    return list.find((a) => a.isDefault) ?? list[0];
-  });
 
   useLayoutEffect(() => {
     const el = document.scrollingElement;
@@ -449,6 +359,11 @@ export default function Dashboard() {
             <span aria-hidden="true" className="pointer-events-none absolute -inset-16 -z-10 bg-[radial-gradient(closest-side,rgba(5,13,11,.62),transparent)]" />
             <span aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover/card:opacity-100"
               style={{ background: "radial-gradient(120px circle at var(--mx, 50%) var(--my, 50%), rgba(241,214,157,.12), transparent 60%)" }} />
+            <span aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 mix-blend-screen group-hover/card:opacity-100"
+              style={{ background: "radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgba(255,250,225,.22), transparent 55%)" }} />
+            <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden opacity-0 transition-opacity duration-300 mix-blend-overlay group-hover/card:opacity-100">
+              <span className="absolute inset-y-[-30%] left-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent" style={{ transform: "translateX(calc(var(--mx, 0px) - 50%))" }} />
+            </span>
 
             {SPARKLES.map((s, i) => (
               <span key={i} aria-hidden="true"
@@ -574,7 +489,7 @@ export default function Dashboard() {
         </section>
       </div>
 
-      <ProfileMenu delivery={delivery} />
+      <ProfileButton />
     </main>
   );
 }

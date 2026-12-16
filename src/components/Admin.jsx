@@ -1,682 +1,902 @@
-import React, { memo, useEffect, useMemo, useRef, useState } from "react";
+/* =====================================================================
+   LEMORA VANAM · ADMIN CONSOLE  (single-file component)
+
+   Concept: "the garden gate". A fixed left rail holds the status dial
+   (the one bold element), while the right side scrolls like a ledger.
+   Access requests are a queue: one is read at a time, the rest wait.
+
+   Structure
+     1. Imports
+     2. Config & mock data
+     3. Palette & status tones
+     4. Styles
+     5. Utilities & hooks
+     6. Pieces (backdrop, dial, rail, rows, queue, toast)
+     7. Admin page
+===================================================================== */
+
+/* 1. IMPORTS ------------------------------------------------------- */
+import React, { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  ArrowLeft,
-  BadgeCheck,
-  Check,
-  Clock,
-  Search,
-  ShieldCheck,
-  Ticket,
-  UserRound,
-  Users,
-  X,
-} from "lucide-react";
+import { ArrowLeft, Check, Search, ShieldCheck, Ticket, UserRound, X } from "lucide-react";
 import dashboard from "../assets/dashboard.png";
 
-/* =====================================================
-   SETTINGS / MOCK DATA
-   Replace with real API calls when the backend is ready.
-   The page is self-contained and does not affect any
-   existing route or component.
-===================================================== */
-
+/* 2. CONFIG & MOCK DATA -------------------------------------------- */
 const BACK_PAGE = "/dashboard";
 const ACCOUNT_PAGE = "/account";
+const STATUSES = ["Active", "Pending", "Expired", "Suspended"];
+const HEADLINE = "Membership control center";
 
 const INITIAL_MEMBERS = [
-  {
-    id: "LV-2026-0421",
-    name: "Demo Member",
-    email: "demo@lemoravanam.com",
-    plan: "Premium",
-    status: "Active",
-    joined: "12 Feb 2026",
-    referrals: 8,
-  },
-  {
-    id: "LV-2026-0422",
-    name: "Aarav Kumar",
-    email: "aarav.k@example.com",
-    plan: "Premium",
-    status: "Active",
-    joined: "18 Feb 2026",
-    referrals: 4,
-  },
-  {
-    id: "LV-2026-0423",
-    name: "Meera Lakshmi",
-    email: "meera.l@example.com",
-    plan: "Premium",
-    status: "Pending",
-    joined: "02 Mar 2026",
-    referrals: 0,
-  },
-  {
-    id: "LV-2026-0424",
-    name: "Karthik Raja",
-    email: "karthik.r@example.com",
-    plan: "Annual",
-    status: "Active",
-    joined: "11 Mar 2026",
-    referrals: 6,
-  },
-  {
-    id: "LV-2026-0425",
-    name: "Priya Selvam",
-    email: "priya.s@example.com",
-    plan: "Premium",
-    status: "Expired",
-    joined: "22 Jan 2026",
-    referrals: 2,
-  },
-  {
-    id: "LV-2026-0426",
-    name: "Naveen Prasath",
-    email: "naveen.p@example.com",
-    plan: "Premium",
-    status: "Pending",
-    joined: "05 Apr 2026",
-    referrals: 1,
-  },
+  { id: "LV-2026-0421", name: "Demo Member", email: "demo@lemoravanam.com", plan: "Premium", status: "Active", joined: "12 Feb 2026", referrals: 8 },
+  { id: "LV-2026-0422", name: "Aarav Kumar", email: "aarav.k@example.com", plan: "Premium", status: "Active", joined: "18 Feb 2026", referrals: 4 },
+  { id: "LV-2026-0423", name: "Meera Lakshmi", email: "meera.l@example.com", plan: "Premium", status: "Pending", joined: "02 Mar 2026", referrals: 0 },
+  { id: "LV-2026-0424", name: "Karthik Raja", email: "karthik.r@example.com", plan: "Annual", status: "Active", joined: "11 Mar 2026", referrals: 6 },
+  { id: "LV-2026-0425", name: "Priya Selvam", email: "priya.s@example.com", plan: "Premium", status: "Expired", joined: "22 Jan 2026", referrals: 2 },
+  { id: "LV-2026-0426", name: "Naveen Prasath", email: "naveen.p@example.com", plan: "Premium", status: "Pending", joined: "05 Apr 2026", referrals: 1 },
 ];
 
 const INITIAL_REQUESTS = [
-  {
-    id: "REQ-1042",
-    name: "Aarav Kumar",
-    email: "aarav.k@example.com",
-    type: "Purchase code",
-    date: "08 Dec 2026",
-  },
-  {
-    id: "REQ-1043",
-    name: "Meera Lakshmi",
-    email: "meera.l@example.com",
-    type: "Access code",
-    date: "07 Dec 2026",
-  },
-  {
-    id: "REQ-1044",
-    name: "Naveen Prasath",
-    email: "naveen.p@example.com",
-    type: "Purchase code",
-    date: "06 Dec 2026",
-  },
+  { id: "REQ-1042", name: "Aarav Kumar", email: "aarav.k@example.com", type: "Purchase code", date: "08 Dec 2026" },
+  { id: "REQ-1043", name: "Meera Lakshmi", email: "meera.l@example.com", type: "Access code", date: "07 Dec 2026" },
+  { id: "REQ-1044", name: "Naveen Prasath", email: "naveen.p@example.com", type: "Purchase code", date: "06 Dec 2026" },
 ];
 
-/* =====================================================
-   SHARED CLASSES (same tokens as Dashboard)
-===================================================== */
-
-const PANEL =
-  "relative overflow-hidden border border-amber-200/25 bg-[#0b1f1b]/35 shadow-[0_20px_60px_rgba(0,0,0,0.45)] backdrop-blur-xl";
-
-const LABEL = "text-[10px] tracking-[3px] text-amber-200";
-
-const FIELD =
-  "w-full border border-amber-200/25 bg-black/30 px-4 py-2.5 text-sm text-[#f5e7c8] outline-none transition-colors duration-300 placeholder:text-stone-500 focus:border-amber-300/70 focus:bg-black/45";
-
-const FOCUS =
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300";
-
-const GHOST_BTN =
-  `inline-flex items-center justify-center gap-2 border border-amber-200/30 bg-black/25 px-4 py-2.5 text-[10px] tracking-[2px] text-amber-100 transition-all duration-300 hover:border-amber-300/70 hover:bg-black/45 hover:text-amber-200 ${FOCUS}`;
-
-const STATUS_CLS = {
-  Active: "border-emerald-300/40 bg-emerald-400/10 text-emerald-200",
-  Pending: "border-amber-300/50 bg-amber-300/10 text-amber-200",
-  Expired: "border-stone-400/30 bg-white/5 text-stone-400",
-  Suspended: "border-red-300/40 bg-red-400/10 text-red-200",
+/* 3. PALETTE & STATUS TONES ---------------------------------------- */
+/* Canopy teal for depth, jasmine for text, marigold (the garland
+   flower) as the single action colour. Status = colour + word.      */
+const PALETTE = {
+  canopy: "#051a16",
+  jasmine: "#f4efe3",
+  marigold: "#f5b83d",
+  fern: "#5bc79b",
+  hibiscus: "#ec6f86",
+  ash: "#8c9a94",
 };
 
-/* =====================================================
-   BACKGROUND
-===================================================== */
+const STATUS_TONE = {
+  Active: { color: PALETTE.fern, text: "text-emerald-200" },
+  Pending: { color: PALETTE.marigold, text: "text-amber-200" },
+  Expired: { color: PALETTE.ash, text: "text-stone-400" },
+  Suspended: { color: PALETTE.hibiscus, text: "text-rose-200" },
+};
 
-const ORBS = [
-  {
-    left: "-8%",
-    top: "-12%",
-    size: 560,
-    color: "rgba(223,183,109,.18)",
-    anim: "drift1",
-    dur: 24,
-  },
-  {
-    left: "58%",
-    top: "-6%",
-    size: 520,
-    color: "rgba(46,125,100,.30)",
-    anim: "drift2",
-    dur: 28,
-  },
-  {
-    left: "12%",
-    top: "58%",
-    size: 560,
-    color: "rgba(46,125,100,.22)",
-    anim: "drift3",
-    dur: 32,
-    extra: true,
-  },
-  {
-    left: "62%",
-    top: "62%",
-    size: 480,
-    color: "rgba(241,214,157,.14)",
-    anim: "drift4",
-    dur: 26,
-    extra: true,
-  },
-];
+const FOCUS =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f5b83d]";
 
-function Backdrop() {
+/* 4. STYLES -------------------------------------------------------- */
+const CSS = `
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Figtree:wght@400;500;600&display=swap');
+
+.av-root{--canopy:${PALETTE.canopy};--jasmine:${PALETTE.jasmine};--gold:${PALETTE.marigold};font-family:'Figtree',system-ui,sans-serif}
+.av-serif{font-family:'Fraunces',Georgia,'Times New Roman',serif;font-variation-settings:"SOFT" 100}
+.av-rail{scrollbar-width:none}.av-rail::-webkit-scrollbar{display:none}
+
+/* the one orchestrated moment: headline rises, dial turns in */
+.av-word{display:inline-block;transform:translateY(105%);animation:av-word .9s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes av-word{to{transform:none}}
+.av-dial{opacity:0;animation:av-dial 1.3s cubic-bezier(.2,.8,.2,1) .35s forwards}
+@keyframes av-dial{from{opacity:0;transform:rotate(-50deg) scale(.86)}to{opacity:1;transform:none}}
+.av-fade{opacity:0;animation:av-fade .8s ease forwards}
+@keyframes av-fade{to{opacity:1}}
+.av-zoom{animation:av-zoom 22s ease-out forwards}
+@keyframes av-zoom{from{transform:scale(1.12)}to{transform:scale(1.03)}}
+
+/* ledger rows */
+.av-reveal{opacity:0;transform:translateY(14px);transition:opacity .6s cubic-bezier(.2,.7,.2,1),transform .6s cubic-bezier(.2,.7,.2,1)}
+.av-reveal.av-in{opacity:1;transform:none}
+.av-row{position:relative;isolation:isolate}
+.av-row::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--gold);transform:scaleX(0);transform-origin:left;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.av-row:hover::after,.av-row:focus-within::after{transform:scaleX(1)}
+.av-name{transition:transform .45s cubic-bezier(.2,.7,.2,1),color .3s}
+.av-row:hover .av-name,.av-row:focus-within .av-name{transform:translateX(8px);color:var(--gold)}
+.av-flash-go::before,.av-flash-stop::before{content:"";position:absolute;inset:0 -14px;z-index:-1;border-radius:12px;pointer-events:none;animation:av-flash 1s ease-out forwards}
+.av-flash-go::before{background:linear-gradient(90deg,rgba(91,199,155,.28),transparent 75%)}
+.av-flash-stop::before{background:linear-gradient(90deg,rgba(236,111,134,.26),transparent 75%)}
+@keyframes av-flash{from{opacity:1;transform:scaleX(.15);transform-origin:left}to{opacity:0;transform:scaleX(1);transform-origin:left}}
+
+/* round action that opens into a label */
+.av-pill .av-lbl{max-width:5.5rem;opacity:1;transition:max-width .45s cubic-bezier(.2,.7,.2,1),opacity .3s,margin .45s}
+@media (min-width:768px){
+  .av-pill .av-lbl{max-width:0;opacity:0;margin-left:-.25rem}
+  .av-pill:hover .av-lbl,.av-pill:focus-visible .av-lbl{max-width:5.5rem;opacity:1;margin-left:0}
+}
+.av-pill:active{transform:scale(.94)}
+
+/* queue */
+.av-swap{animation:av-swap .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes av-swap{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+.av-out{animation:av-out .32s ease forwards}
+@keyframes av-out{to{opacity:0;transform:translateX(-30px)}}
+
+/* dial */
+.av-arc{transition:stroke-dasharray .8s cubic-bezier(.2,.7,.2,1),stroke-dashoffset .8s cubic-bezier(.2,.7,.2,1),stroke-width .3s,opacity .3s;pointer-events:stroke;cursor:pointer}
+.av-arc:hover{stroke-width:9}
+
+.av-toast{animation:av-toast .45s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes av-toast{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+.av-pulse{animation:av-pulse 2s ease-in-out infinite}
+@keyframes av-pulse{0%,100%{box-shadow:0 0 0 0 rgba(245,184,61,.55)}50%{box-shadow:0 0 0 6px rgba(245,184,61,0)}}
+
+@media (prefers-reduced-motion:reduce){
+  .av-word{transform:none;animation:none}
+  .av-dial,.av-fade{opacity:1;animation:none}
+  .av-zoom,.av-swap,.av-out,.av-toast,.av-pulse,.av-flash-go::before,.av-flash-stop::before{animation:none}
+  .av-reveal{opacity:1;transform:none;transition:none}
+  .av-arc,.av-row::after,.av-name,.av-pill .av-lbl{transition:none}
+}
+`;
+
+/* 5. UTILITIES & HOOKS --------------------------------------------- */
+const prefersReducedMotion = () =>
+  typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+/* One shared IntersectionObserver for every reveal. */
+let sharedObserver;
+const observed = new WeakMap();
+
+function observeOnce(el, onSeen) {
+  if (typeof IntersectionObserver === "undefined") {
+    onSeen();
+    return () => {};
+  }
+  if (!sharedObserver) {
+    sharedObserver = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((e) => {
+          if (!e.isIntersecting) return;
+          const cb = observed.get(e.target);
+          observed.delete(e.target);
+          sharedObserver.unobserve(e.target);
+          cb?.();
+        }),
+      { rootMargin: "0px 0px -8% 0px" },
+    );
+  }
+  observed.set(el, onSeen);
+  sharedObserver.observe(el);
+  return () => {
+    observed.delete(el);
+    sharedObserver.unobserve(el);
+  };
+}
+
+function useCountUp(target) {
+  const [value, setValue] = useState(0);
+  const from = useRef(0);
+
+  useEffect(() => {
+    if (prefersReducedMotion()) {
+      setValue(target);
+      from.current = target;
+      return undefined;
+    }
+    const start = performance.now();
+    const origin = from.current;
+    let raf = 0;
+    const step = (now) => {
+      const p = Math.min((now - start) / 800, 1);
+      const next = Math.round(origin + (target - origin) * (1 - Math.pow(1 - p, 3)));
+      setValue(next);
+      from.current = next;
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target]);
+
+  return value;
+}
+
+/* Progress line, image parallax, scroll scrim and dial rotation:
+   one passive listener, one rAF per frame, no re-renders. */
+function useScrollFx({ progress, bg, scrim, ticks }) {
+  useEffect(() => {
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const y = window.scrollY;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const calm = prefersReducedMotion();
+      if (progress.current) progress.current.style.transform = `scaleX(${max > 0 ? Math.min(y / max, 1) : 0})`;
+      if (scrim.current) scrim.current.style.opacity = String(0.08 + Math.min(y / 700, 1) * 0.5);
+      if (!calm && bg.current) bg.current.style.transform = `translate3d(0,${-Math.min(y * 0.06, 60)}px,0)`;
+      if (!calm && ticks.current) ticks.current.style.transform = `rotate(${y * 0.06}deg)`;
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [progress, bg, scrim, ticks]);
+}
+
+const initials = (name) =>
+  name
+    .split(" ")
+    .map((p) => p[0])
+    .slice(0, 2)
+    .join("");
+
+/* 6. PIECES --------------------------------------------------------- */
+
+/* --- background: your image, tinted teal, darker behind the rail --- */
+const Backdrop = memo(function Backdrop({ bgRef, scrimRef }) {
   return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-20 overflow-hidden">
-      <div className="h-full w-full animate-bg-zoom">
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-20 overflow-hidden bg-[#051a16]">
+      <div ref={bgRef} className="absolute -inset-[6%] will-change-transform">
         <img
           src={dashboard}
           alt=""
           decoding="async"
           draggable={false}
-          className="h-full w-full object-cover object-center"
+          className="av-zoom h-full w-full object-cover object-center"
+          style={{ filter: "saturate(1.1) contrast(1.05) brightness(.95)" }}
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#040d0b]/88 via-[#06130f]/82 to-[#040d0b]/95" />
       </div>
-
-      {ORBS.map((o, i) => (
-        <span
-          key={i}
-          className={`amb absolute rounded-full will-change-transform ${
-            o.extra ? "hidden sm:block" : ""
-          }`}
-          style={{
-            left: o.left,
-            top: o.top,
-            width: o.size,
-            height: o.size,
-            background: `radial-gradient(circle, ${o.color}, transparent 68%)`,
-            animation: `${o.anim} ${o.dur}s ease-in-out infinite alternate`,
-          }}
-        />
-      ))}
+      <div className="absolute inset-0 bg-[#0c4a3a] opacity-60 mix-blend-soft-light" />
+      <div
+        className="absolute inset-0 mix-blend-soft-light"
+        style={{ background: "radial-gradient(90% 70% at 100% 100%, rgba(245,184,61,.5), transparent 60%)" }}
+      />
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            "linear-gradient(90deg, rgba(5,26,22,.94) 0%, rgba(5,26,22,.62) 34%, rgba(5,26,22,.22) 100%), linear-gradient(to bottom, rgba(5,26,22,.55) 0%, rgba(5,26,22,0) 30%, rgba(5,26,22,.45) 100%)",
+        }}
+      />
+      <div ref={scrimRef} className="absolute inset-0 bg-[#051a16]" style={{ opacity: 0.08 }} />
     </div>
   );
-}
+});
 
-/* =====================================================
-   SMALL PIECES
-===================================================== */
+function Reveal({ as: Tag = "div", delay = 0, className = "", children, ...rest }) {
+  const ref = useRef(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => observeOnce(ref.current, () => setSeen(true)), []);
 
-function StatCard({ icon: Icon, label, value, hint }) {
   return (
-    <div className={`${PANEL} fx-hover-lift group/card p-4`}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className={LABEL}>{label}</p>
-          <p className="mt-2 font-cinzel text-2xl font-bold text-[#f5e7c8] fx-text-glow">
-            {value}
-          </p>
-          {hint && (
-            <p className="mt-1 truncate text-[11px] leading-5 text-stone-400">
-              {hint}
-            </p>
-          )}
-        </div>
-
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-amber-300/40 text-amber-300 transition-transform duration-500 group-hover/card:rotate-6">
-          <Icon size={16} strokeWidth={1.7} aria-hidden="true" />
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function StatusBadge({ status }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1 border px-2 py-0.5 text-[9px] tracking-[1.5px] ${
-        STATUS_CLS[status] ?? STATUS_CLS.Expired
-      }`}
+    <Tag
+      ref={ref}
+      className={`av-reveal ${seen ? "av-in" : ""} ${className}`}
+      style={{ transitionDelay: `${delay}ms` }}
+      {...rest}
     >
-      {status.toUpperCase()}
+      {children}
+    </Tag>
+  );
+}
+
+const StatusMark = memo(function StatusMark({ status }) {
+  const tone = STATUS_TONE[status] ?? STATUS_TONE.Expired;
+  return (
+    <span className={`inline-flex items-center gap-2 text-xs ${tone.text}`}>
+      <span
+        aria-hidden="true"
+        className={`h-2 w-2 rounded-full ${status === "Pending" ? "av-pulse" : ""}`}
+        style={{ background: tone.color }}
+      />
+      {status}
     </span>
   );
+});
+
+/* --- the dial: members by status, doubles as the filter --- */
+const TICKS = Array.from({ length: 60 }, (_, i) => i);
+const GAP = 1.6;
+
+const StatusDial = memo(function StatusDial({ counts, totalMembers, filter, onPick, ticksRef }) {
+  const total = useCountUp(totalMembers);
+
+  const arcs = useMemo(() => {
+    let acc = 0;
+    return STATUSES.map((s) => {
+      const share = totalMembers ? (counts[s] / totalMembers) * 100 : 0;
+      const arc = { s, len: Math.max(share - (share > 0 ? GAP : 0), 0), off: acc };
+      acc += share;
+      return arc;
+    });
+  }, [counts, totalMembers]);
+
+  return (
+    <div>
+      <div className="av-dial relative mx-auto aspect-square w-60 sm:w-64 lg:w-56 xl:w-64">
+        <svg ref={ticksRef} viewBox="0 0 100 100" className="absolute inset-0 h-full w-full will-change-transform" aria-hidden="true">
+          {TICKS.map((i) => (
+            <line
+              key={i}
+              x1="50"
+              y1="1.5"
+              x2="50"
+              y2={i % 5 === 0 ? "5" : "3.4"}
+              stroke={i % 5 === 0 ? PALETTE.marigold : "rgba(244,239,227,.3)"}
+              strokeWidth={i % 5 === 0 ? 0.6 : 0.35}
+              transform={`rotate(${i * 6} 50 50)`}
+            />
+          ))}
+        </svg>
+
+        <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
+          <circle cx="50" cy="50" r="38" fill="none" stroke="rgba(244,239,227,.07)" strokeWidth="7" />
+          {arcs.map(({ s, len, off }) => (
+            <circle
+              key={s}
+              className="av-arc"
+              cx="50"
+              cy="50"
+              r="38"
+              fill="none"
+              pathLength="100"
+              strokeWidth="7"
+              stroke={STATUS_TONE[s].color}
+              strokeDasharray={`${len} ${100 - len}`}
+              strokeDashoffset={-off}
+              opacity={filter === "All" || filter === s ? 1 : 0.2}
+              onClick={() => onPick(s)}
+            />
+          ))}
+        </svg>
+
+        <p className="av-serif absolute inset-0 flex flex-col items-center justify-center text-center leading-none text-[#f4efe3]">
+          <span className="text-6xl font-semibold">{String(total).padStart(2, "0")}</span>
+          <span className="mt-2 font-sans text-xs text-stone-300">members</span>
+        </p>
+      </div>
+
+      <ul className="mt-6 grid grid-cols-2 gap-x-6 gap-y-2.5 text-sm" aria-label="Filter members by status">
+        {STATUSES.map((s) => (
+          <li key={s}>
+            <button
+              type="button"
+              onClick={() => onPick(s)}
+              aria-pressed={filter === s}
+              className={`group flex w-full items-center gap-2.5 text-left transition-colors duration-300 ${FOCUS} ${
+                filter === s ? "text-[#f4efe3]" : "text-stone-400 hover:text-[#f4efe3]"
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 rounded-full transition-transform duration-300 group-hover:scale-150"
+                style={{ background: STATUS_TONE[s].color }}
+              />
+              {s}
+              <span className="av-serif ml-auto text-base font-semibold text-[#f4efe3]">{counts[s]}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {filter !== "All" && (
+        <button
+          type="button"
+          onClick={() => onPick("All")}
+          className={`mt-4 inline-flex items-center gap-1.5 text-xs text-amber-200 underline decoration-amber-300/40 underline-offset-4 hover:decoration-amber-300 ${FOCUS}`}
+        >
+          <X size={12} aria-hidden="true" />
+          Show everyone
+        </button>
+      )}
+    </div>
+  );
+});
+
+/* --- left rail: brand, headline, dial, section switch --- */
+const Rail = memo(function Rail({ pendingCount, requestCount, dialProps, tab, onTab, tabs, onNavigate }) {
+  const words = HEADLINE.split(" ");
+  const allClear = pendingCount + requestCount === 0;
+
+  const links = [
+    { label: "My account", icon: UserRound, to: ACCOUNT_PAGE },
+    { label: "Back to dashboard", icon: ArrowLeft, to: BACK_PAGE },
+  ];
+
+  return (
+    <aside className="av-rail flex shrink-0 flex-col gap-9 px-5 pb-8 pt-7 sm:px-8 lg:sticky lg:top-0 lg:h-screen lg:w-[24rem] lg:overflow-y-auto lg:py-9 xl:w-[27rem]">
+      <div className="av-fade flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="av-serif text-lg font-semibold text-[#f4efe3]">Lemora Vanam</p>
+          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-amber-200/80">
+            <ShieldCheck size={12} aria-hidden="true" />
+            Admin console
+          </p>
+        </div>
+
+        <nav aria-label="Page links" className="flex gap-2">
+          {links.map(({ label, icon: Icon, to }) => (
+            <button
+              key={label}
+              type="button"
+              title={label}
+              aria-label={label}
+              onClick={() => onNavigate(to)}
+              className={`flex h-10 w-10 items-center justify-center rounded-full border border-amber-200/25 text-amber-100 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#f5b83d] hover:text-[#f5b83d] ${FOCUS}`}
+            >
+              <Icon size={15} aria-hidden="true" />
+            </button>
+          ))}
+        </nav>
+      </div>
+
+      <div>
+        <h1 aria-label={HEADLINE} className="av-serif text-5xl font-semibold leading-[1.02] text-[#f4efe3] drop-shadow-[0_4px_28px_rgba(0,0,0,.5)] lg:text-[3.4rem] xl:text-6xl">
+          {words.map((w, i) => (
+            <span key={w} aria-hidden="true" className="block overflow-hidden pb-[.1em]">
+              <span className="av-word" style={{ animationDelay: `${0.12 + i * 0.12}s` }}>
+                {w}
+              </span>
+            </span>
+          ))}
+        </h1>
+
+        <p className="av-fade mt-5 max-w-sm text-sm leading-7 text-stone-300" style={{ animationDelay: "0.6s" }}>
+          {allClear
+            ? "Everyone is approved and every request is answered. Nothing is waiting on you."
+            : `${pendingCount} ${pendingCount === 1 ? "member is" : "members are"} awaiting approval and ${requestCount} ${requestCount === 1 ? "request is" : "requests are"} open.`}
+        </p>
+      </div>
+
+      <StatusDial {...dialProps} />
+
+      <div role="tablist" aria-label="Admin sections" aria-orientation="vertical" className="mt-auto flex gap-6 lg:flex-col lg:gap-1">
+        {tabs.map((t) => {
+          const active = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              id={`tab-${t.id}`}
+              aria-selected={active}
+              aria-controls={`panel-${t.id}`}
+              onClick={() => onTab(t.id)}
+              className={`group flex items-center gap-3 py-2 text-left ${FOCUS}`}
+            >
+              <span
+                aria-hidden="true"
+                className={`h-px bg-[#f5b83d] transition-all duration-500 ${active ? "w-10" : "w-3 opacity-40 group-hover:w-6 group-hover:opacity-100"}`}
+              />
+              <span
+                className={`av-serif text-2xl font-semibold transition-colors duration-300 ${
+                  active ? "text-[#f4efe3]" : "text-stone-500 group-hover:text-amber-200"
+                }`}
+              >
+                {t.label}
+              </span>
+              <span className={`text-xs ${active ? "text-[#f5b83d]" : "text-stone-500"}`}>{t.count}</span>
+            </button>
+          );
+        })}
+      </div>
+    </aside>
+  );
+});
+
+/* --- round action that opens into a label --- */
+function Pill({ tone, icon: Icon, label, ...props }) {
+  const styles =
+    tone === "go"
+      ? "border-emerald-300/30 text-emerald-200 hover:border-emerald-300/70 hover:bg-emerald-300/10"
+      : "border-rose-300/30 text-rose-200 hover:border-rose-300/70 hover:bg-rose-300/10";
+
+  return (
+    <button
+      type="button"
+      className={`av-pill inline-flex h-9 items-center gap-2 overflow-hidden rounded-full border px-3 text-xs transition-[color,background-color,border-color,transform] duration-300 ${styles} ${FOCUS}`}
+      {...props}
+    >
+      <Icon size={14} aria-hidden="true" className="shrink-0" />
+      <span className="av-lbl overflow-hidden whitespace-nowrap">{label}</span>
+    </button>
+  );
 }
 
-/* =====================================================
-   MAIN PAGE
-===================================================== */
+/* --- members --- */
+const MEMBER_COLS = "md:grid-cols-[minmax(0,1.8fr)_0.8fr_0.8fr_0.8fr_auto]";
 
+const MemberRow = memo(function MemberRow({ member: m, index, flash, onApprove, onSuspend }) {
+  const flashCls = flash === "go" ? "av-flash-go" : flash === "stop" ? "av-flash-stop" : "";
+
+  return (
+    <Reveal
+      as="li"
+      delay={Math.min(index, 5) * 50}
+      className={`av-row ${flashCls} grid grid-cols-1 gap-3 border-b border-[#f4efe3]/10 py-6 md:items-center md:gap-5 ${MEMBER_COLS}`}
+    >
+      <div className="min-w-0">
+        <p className="av-name av-serif truncate text-2xl font-semibold text-[#f4efe3]">{m.name}</p>
+        <p className="mt-1 truncate text-xs text-stone-400">{m.email}</p>
+        <p className="mt-0.5 text-[11px] text-stone-500">{m.id}</p>
+      </div>
+
+      <p className="flex items-center justify-between text-sm text-stone-200 md:block">
+        <span className="text-xs text-stone-500 md:hidden">Plan</span>
+        <span>
+          {m.plan}
+          <span className="block text-[11px] text-stone-500 md:mt-0.5">
+            {m.referrals} {m.referrals === 1 ? "referral" : "referrals"}
+          </span>
+        </span>
+      </p>
+
+      <p className="flex items-center justify-between md:block">
+        <span className="text-xs text-stone-500 md:hidden">Status</span>
+        <StatusMark status={m.status} />
+      </p>
+
+      <p className="flex items-center justify-between text-sm text-stone-300 md:block">
+        <span className="text-xs text-stone-500 md:hidden">Joined</span>
+        {m.joined}
+      </p>
+
+      <div className="flex md:justify-end">
+        {m.status !== "Active" ? (
+          <Pill tone="go" icon={Check} label="Approve" onClick={() => onApprove(m.id)} aria-label={`Approve ${m.name}`} />
+        ) : (
+          <Pill tone="stop" icon={X} label="Suspend" onClick={() => onSuspend(m.id)} aria-label={`Suspend ${m.name}`} />
+        )}
+      </div>
+    </Reveal>
+  );
+});
+
+const MembersPanel = memo(function MembersPanel({ rows, total, filter, query, onQuery, flash, onApprove, onSuspend, onClear }) {
+  return (
+    <section id="panel-members" role="tabpanel" aria-labelledby="tab-members">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+        <div>
+          <h2 className="av-serif text-4xl font-semibold text-[#f4efe3] sm:text-5xl">
+            {filter === "All" ? "Everyone" : `${filter} members`}
+          </h2>
+          <p className="mt-2 text-sm text-stone-400">
+            Showing {rows.length} of {total}. Data is demo until the API is connected.
+          </p>
+        </div>
+
+        <label className="group relative block w-full sm:w-72">
+          <span className="sr-only">Search members by name, email or ID</span>
+          <Search
+            size={15}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 text-stone-400 transition-colors duration-300 group-focus-within:text-[#f5b83d]"
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => onQuery(e.target.value)}
+            placeholder="Search name, email or ID"
+            className="w-full border-b border-[#f4efe3]/25 bg-transparent py-2.5 pl-7 pr-1 text-sm text-[#f4efe3] outline-none placeholder:text-stone-500"
+          />
+          <span
+            aria-hidden="true"
+            className="absolute inset-x-0 -bottom-px h-px origin-left scale-x-0 bg-[#f5b83d] transition-transform duration-500 group-focus-within:scale-x-100"
+          />
+        </label>
+      </div>
+
+      <div className="mt-10 hidden grid-cols-[minmax(0,1.8fr)_0.8fr_0.8fr_0.8fr_auto] gap-5 border-b border-[#f4efe3]/10 pb-3 text-xs text-stone-500 md:grid">
+        <span>Member</span>
+        <span>Plan</span>
+        <span>Status</span>
+        <span>Joined</span>
+        <span className="w-9 text-right" aria-hidden="true" />
+      </div>
+
+      {rows.length === 0 ? (
+        <div className="py-24">
+          <p className="av-serif text-3xl text-[#f4efe3]">No members match that.</p>
+          <p className="mt-3 text-sm text-stone-400">Try a different name, email or status.</p>
+          <button
+            type="button"
+            onClick={onClear}
+            className={`mt-6 text-sm text-amber-200 underline decoration-amber-300/40 underline-offset-4 hover:decoration-amber-300 ${FOCUS}`}
+          >
+            Clear search and filters
+          </button>
+        </div>
+      ) : (
+        <ul>
+          {rows.map((m, i) => (
+            <MemberRow
+              key={m.id}
+              member={m}
+              index={i}
+              flash={flash?.id === m.id ? flash.tone : null}
+              onApprove={onApprove}
+              onSuspend={onSuspend}
+            />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+});
+
+/* --- requests: a queue, one read at a time --- */
+const RequestsPanel = memo(function RequestsPanel({ requests, selectedId, leaving, onSelect, onResolve }) {
+  const current = requests.find((r) => r.id === selectedId) ?? requests[0];
+  const waiting = requests.filter((r) => r !== current);
+  const isLeaving = current ? leaving.includes(current.id) : false;
+
+  return (
+    <section id="panel-requests" role="tabpanel" aria-labelledby="tab-requests">
+      <h2 className="av-serif text-4xl font-semibold text-[#f4efe3] sm:text-5xl">Access requests</h2>
+      <p className="mt-2 text-sm text-stone-400">Purchase code and access code approvals, newest first.</p>
+
+      {!current ? (
+        <div className="py-24">
+          <span className="flex h-14 w-14 items-center justify-center rounded-full border border-emerald-300/50 text-emerald-200">
+            <Check size={22} aria-hidden="true" />
+          </span>
+          <p className="av-serif mt-6 text-3xl text-[#f4efe3]">All caught up.</p>
+          <p className="mt-2 text-sm text-stone-400">New access requests will show up here.</p>
+        </div>
+      ) : (
+        <>
+          <div key={current.id} className={`mt-14 ${isLeaving ? "av-out" : "av-swap"}`}>
+            <p className="flex items-center gap-2 text-xs text-amber-200/90">
+              <Ticket size={14} aria-hidden="true" />
+              {current.id} · {current.date}
+            </p>
+
+            <p className="av-serif mt-5 max-w-2xl text-4xl font-semibold leading-[1.1] text-[#f4efe3] sm:text-6xl">
+              {current.name} is asking for a {current.type.toLowerCase()}.
+            </p>
+            <p className="mt-4 text-sm text-stone-400">{current.email}</p>
+
+            <div className="mt-9 flex flex-wrap items-center gap-4">
+              <button
+                type="button"
+                disabled={isLeaving}
+                onClick={() => onResolve(current.id, true)}
+                aria-label={`Approve request ${current.id} from ${current.name}`}
+                className={`group inline-flex items-center gap-2 rounded-full bg-[#f5b83d] px-7 py-3.5 text-sm font-semibold text-[#1b1405] shadow-[0_10px_40px_rgba(245,184,61,.25)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_50px_rgba(245,184,61,.4)] active:scale-95 disabled:pointer-events-none disabled:opacity-60 ${FOCUS}`}
+              >
+                <Check size={16} aria-hidden="true" className="transition-transform duration-300 group-hover:scale-125" />
+                Approve
+              </button>
+              <button
+                type="button"
+                disabled={isLeaving}
+                onClick={() => onResolve(current.id, false)}
+                aria-label={`Decline request ${current.id} from ${current.name}`}
+                className={`inline-flex items-center gap-2 rounded-full border border-[#f4efe3]/30 px-7 py-3.5 text-sm text-[#f4efe3] transition-all duration-300 hover:border-rose-300/70 hover:bg-rose-300/10 hover:text-rose-100 active:scale-95 disabled:pointer-events-none disabled:opacity-60 ${FOCUS}`}
+              >
+                <X size={16} aria-hidden="true" />
+                Decline
+              </button>
+            </div>
+          </div>
+
+          {waiting.length > 0 && (
+            <div className="mt-20">
+              <p className="text-xs text-stone-500">Waiting after this ({waiting.length})</p>
+              <ul className="mt-3">
+                {waiting.map((r, i) => (
+                  <Reveal as="li" key={r.id} delay={i * 60} className="border-b border-[#f4efe3]/10">
+                    <button
+                      type="button"
+                      onClick={() => onSelect(r.id)}
+                      className={`group flex w-full items-center justify-between gap-4 py-4 text-left ${FOCUS}`}
+                    >
+                      <span className="min-w-0">
+                        <span className="av-serif block truncate text-xl text-stone-200 transition-all duration-300 group-hover:translate-x-2 group-hover:text-[#f5b83d]">
+                          {r.name}
+                        </span>
+                        <span className="mt-0.5 block text-xs text-stone-500">
+                          {r.type} · {r.date}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-xs text-stone-500 transition-colors duration-300 group-hover:text-amber-200">
+                        Review now
+                      </span>
+                    </button>
+                  </Reveal>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+});
+
+const Toast = memo(function Toast({ toast }) {
+  return (
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4">
+      {toast.text && (
+        <div
+          key={toast.id}
+          className="av-toast flex items-center gap-2 rounded-full border border-emerald-300/40 bg-[#051a16]/95 px-5 py-2.5 text-sm text-emerald-100 shadow-[0_14px_50px_rgba(0,0,0,.6)] backdrop-blur"
+        >
+          <Check size={14} aria-hidden="true" />
+          {toast.text}
+        </div>
+      )}
+    </div>
+  );
+});
+
+/* 7. ADMIN PAGE ---------------------------------------------------- */
 function Admin() {
   const navigate = useNavigate();
-  const toastTimer = useRef(0);
+
+  const progressRef = useRef(null);
+  const bgRef = useRef(null);
+  const scrimRef = useRef(null);
+  const ticksRef = useRef(null);
+  const timers = useRef({ toast: 0, flash: 0, leave: [] });
 
   const [tab, setTab] = useState("members");
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [members, setMembers] = useState(INITIAL_MEMBERS);
   const [requests, setRequests] = useState(INITIAL_REQUESTS);
-  const [toast, setToast] = useState("");
+  const [selectedId, setSelectedId] = useState(null);
+  const [leaving, setLeaving] = useState([]);
+  const [flash, setFlash] = useState(null);
+  const [toast, setToast] = useState({ id: 0, text: "" });
 
-  useEffect(() => () => clearTimeout(toastTimer.current), []);
+  const deferredQuery = useDeferredValue(query);
 
-  const notify = (message) => {
-    setToast(message);
-    clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(""), 2400);
-  };
+  useScrollFx({ progress: progressRef, bg: bgRef, scrim: scrimRef, ticks: ticksRef });
 
-  const stats = useMemo(() => {
-    const active = members.filter((m) => m.status === "Active").length;
-    const pending = members.filter((m) => m.status === "Pending").length;
-    const expired = members.filter((m) => m.status === "Expired").length;
+  useEffect(() => {
+    const t = timers.current;
+    return () => {
+      clearTimeout(t.toast);
+      clearTimeout(t.flash);
+      t.leave.forEach(clearTimeout);
+    };
+  }, []);
 
-    return { total: members.length, active, pending, expired };
+  /* derived */
+  const counts = useMemo(() => {
+    const c = { Active: 0, Pending: 0, Expired: 0, Suspended: 0 };
+    members.forEach((m) => {
+      if (c[m.status] !== undefined) c[m.status] += 1;
+    });
+    return c;
   }, [members]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-
+    const q = deferredQuery.trim().toLowerCase();
     return members.filter((m) => {
       const matchStatus = statusFilter === "All" || m.status === statusFilter;
       const matchQuery =
-        !q ||
-        m.name.toLowerCase().includes(q) ||
-        m.email.toLowerCase().includes(q) ||
-        m.id.toLowerCase().includes(q);
-
+        !q || m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q) || m.id.toLowerCase().includes(q);
       return matchStatus && matchQuery;
     });
-  }, [members, query, statusFilter]);
+  }, [members, deferredQuery, statusFilter]);
 
-  const approveMember = (id) => {
-    setMembers((prev) =>
-      prev.map((m) => (m.id === id ? { ...m, status: "Active" } : m)),
-    );
-    notify(`${id} approved.`);
-  };
+  const tabs = useMemo(
+    () => [
+      { id: "members", label: "Members", count: members.length },
+      { id: "requests", label: "Access requests", count: requests.length },
+    ],
+    [members.length, requests.length],
+  );
 
-  const suspendMember = (id) => {
-    setMembers((prev) =>
-      prev.map((m) => (m.id === id ? { ...m, status: "Suspended" } : m)),
-    );
-    notify(`${id} suspended.`);
-  };
+  /* actions: stable references keep memoised rows quiet */
+  const notify = useCallback((text) => {
+    setToast((t) => ({ id: t.id + 1, text }));
+    clearTimeout(timers.current.toast);
+    timers.current.toast = setTimeout(() => setToast((t) => ({ ...t, text: "" })), 2400);
+  }, []);
 
-  const resolveRequest = (id, approve) => {
-    setRequests((prev) => prev.filter((r) => r.id !== id));
-    notify(`${id} ${approve ? "approved" : "declined"}.`);
+  const setMemberStatus = useCallback(
+    (id, status, tone, verb) => {
+      setMembers((prev) => prev.map((m) => (m.id === id ? { ...m, status } : m)));
+      setFlash({ id, tone });
+      clearTimeout(timers.current.flash);
+      timers.current.flash = setTimeout(() => setFlash(null), 1000);
+      notify(`${id} ${verb}.`);
+    },
+    [notify],
+  );
+
+  const approveMember = useCallback((id) => setMemberStatus(id, "Active", "go", "approved"), [setMemberStatus]);
+  const suspendMember = useCallback((id) => setMemberStatus(id, "Suspended", "stop", "suspended"), [setMemberStatus]);
+
+  const resolveRequest = useCallback(
+    (id, approve) => {
+      setLeaving((l) => [...l, id]);
+      notify(`${id} ${approve ? "approved" : "declined"}.`);
+      const t = setTimeout(
+        () => {
+          setRequests((prev) => prev.filter((r) => r.id !== id));
+          setLeaving((l) => l.filter((x) => x !== id));
+          setSelectedId((s) => (s === id ? null : s));
+        },
+        prefersReducedMotion() ? 0 : 320,
+      );
+      timers.current.leave.push(t);
+    },
+    [notify],
+  );
+
+  const pickStatus = useCallback((s) => {
+    setTab("members");
+    setStatusFilter((f) => (s === "All" || f === s ? "All" : s));
+  }, []);
+
+  const clearFilters = useCallback(() => {
+    setQuery("");
+    setStatusFilter("All");
+  }, []);
+
+  const dialProps = {
+    counts,
+    totalMembers: members.length,
+    filter: statusFilter,
+    onPick: pickStatus,
+    ticksRef,
   };
 
   return (
-    <main className="fx relative min-h-screen w-full max-w-full overflow-x-clip bg-[#040d0b] text-[#f5e7c8]">
-      <Backdrop />
+    <main className="av-root relative min-h-screen w-full max-w-full overflow-x-clip bg-[#051a16] text-[#f4efe3]">
+      <style>{CSS}</style>
+      <Backdrop bgRef={bgRef} scrimRef={scrimRef} />
 
-      <div className="relative z-10 mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 lg:py-12">
-        {/* TOP BAR */}
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="amb animate-emblem text-2xl text-amber-300"
-            >
-              ✦
-            </span>
-            <div>
-              <p className="text-[10px] tracking-[5px] text-amber-200">
-                LEMORA VANAM
-              </p>
-              <p className="mt-1 flex items-center gap-2 font-cinzel text-lg font-bold text-[#f5e7c8] fx-text-glow">
-                <ShieldCheck size={16} className="text-amber-300" aria-hidden="true" />
-                Admin Console
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => navigate(ACCOUNT_PAGE)}
-              className={GHOST_BTN}
-            >
-              <UserRound size={14} aria-hidden="true" />
-              My Account
-            </button>
-
-            <button
-              type="button"
-              onClick={() => navigate(BACK_PAGE)}
-              className={GHOST_BTN}
-            >
-              <ArrowLeft size={14} aria-hidden="true" />
-              Dashboard
-            </button>
-          </div>
-        </header>
-
-        {/* HERO */}
-        <section className="mt-8 animate-rise">
-          <span className="inline-flex items-center gap-2 border border-amber-300/40 bg-amber-300/10 px-3 py-1 text-[9px] tracking-[2.5px] text-amber-200">
-            <ShieldCheck size={11} aria-hidden="true" />
-            ADMIN ACCESS
-          </span>
-
-          <h1 className="mt-4 font-cinzel text-3xl font-bold leading-tight sm:text-4xl fx-text-hero">
-            Membership Control Center
-          </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-7 text-stone-300">
-            Review members, approve access requests and keep the community
-            running smoothly.
-          </p>
-        </section>
-
-        {/* STATS */}
+      <div aria-hidden="true" className="fixed inset-x-0 top-0 z-50 h-0.5">
         <div
-          className="mt-7 grid animate-rise gap-3 sm:grid-cols-2 lg:grid-cols-4"
-          style={{ animationDelay: "0.12s" }}
-        >
-          <StatCard
-            icon={Users}
-            label="TOTAL MEMBERS"
-            value={String(stats.total).padStart(2, "0")}
-            hint="All registered accounts"
-          />
-          <StatCard
-            icon={BadgeCheck}
-            label="ACTIVE"
-            value={String(stats.active).padStart(2, "0")}
-            hint="Currently subscribed"
-          />
-          <StatCard
-            icon={Clock}
-            label="PENDING"
-            value={String(stats.pending).padStart(2, "0")}
-            hint="Awaiting approval"
-          />
-          <StatCard
-            icon={Ticket}
-            label="REQUESTS"
-            value={String(requests.length).padStart(2, "0")}
-            hint="Open access requests"
-          />
-        </div>
-
-        {/* TABS */}
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          {[
-            { id: "members", label: "MEMBERS", count: stats.total },
-            { id: "requests", label: "ACCESS REQUESTS", count: requests.length },
-          ].map((t) => {
-            const active = tab === t.id;
-
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTab(t.id)}
-                aria-pressed={active}
-                className={`relative inline-flex items-center gap-2 border px-4 py-2.5 text-[10px] tracking-[2px] transition-all duration-300 ${FOCUS} ${
-                  active
-                    ? "border-amber-300/70 bg-amber-300 text-[#18241c] shadow-[0_0_22px_rgba(223,183,109,0.3)]"
-                    : "border-amber-200/25 bg-black/25 text-amber-100 hover:border-amber-300/60 hover:bg-black/40"
-                }`}
-              >
-                {t.label}
-                <span
-                  className={`min-w-5 px-1 py-0.5 text-center text-[9px] ${
-                    active ? "bg-[#18241c]/15" : "bg-white/10"
-                  }`}
-                >
-                  {t.count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* MEMBERS */}
-        {tab === "members" && (
-          <section className={`${PANEL} mt-3 animate-rise`}>
-            <div className="flex flex-col gap-3 border-b border-amber-200/15 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <label className="relative block w-full sm:max-w-xs">
-                <span className="sr-only">Search members</span>
-                <Search
-                  size={15}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400"
-                />
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search name, email or ID"
-                  className={`${FIELD} pl-9`}
-                />
-              </label>
-
-              <div className="flex flex-wrap gap-1" role="group" aria-label="Filter by status">
-                {["All", "Active", "Pending", "Expired", "Suspended"].map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => setStatusFilter(s)}
-                    aria-pressed={statusFilter === s}
-                    className={`border px-2.5 py-1.5 text-[9px] tracking-[1.5px] transition-colors duration-300 ${FOCUS} ${
-                      statusFilter === s
-                        ? "border-amber-300/70 bg-amber-300/15 text-amber-200"
-                        : "border-amber-200/20 text-stone-400 hover:border-amber-300/50 hover:text-amber-200"
-                    }`}
-                  >
-                    {s.toUpperCase()}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* COLUMN HEADER */}
-            <div className="hidden grid-cols-[1.5fr_0.7fr_0.6fr_0.7fr_auto] items-center gap-3 border-b border-amber-200/10 px-4 py-2.5 text-[9px] tracking-[2px] text-stone-500 md:grid">
-              <span>MEMBER</span>
-              <span>PLAN</span>
-              <span>STATUS</span>
-              <span>JOINED</span>
-              <span className="text-right">ACTION</span>
-            </div>
-
-            {filtered.length === 0 ? (
-              <div className="px-4 py-12 text-center">
-                <p className="font-cinzel text-lg text-[#f5e7c8]">
-                  No members found
-                </p>
-                <p className="mt-2 text-sm text-stone-400">
-                  Try a different name, email or status filter.
-                </p>
-              </div>
-            ) : (
-              <ul className="divide-y divide-amber-200/10">
-                {filtered.map((m, i) => (
-                  <li
-                    key={m.id}
-                    className="group/row grid grid-cols-1 gap-3 px-4 py-3.5 transition-colors duration-300 hover:bg-amber-300/[0.04] md:grid-cols-[1.5fr_0.7fr_0.6fr_0.7fr_auto] md:items-center"
-                    style={{ animation: `rise .45s ease ${i * 0.04}s backwards` }}
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-amber-300/40 bg-amber-300/10 text-[11px] font-bold text-amber-200">
-                        {m.name
-                          .split(" ")
-                          .map((p) => p[0])
-                          .slice(0, 2)
-                          .join("")}
-                      </span>
-
-                      <div className="min-w-0">
-                        <p className="truncate text-sm text-stone-100">{m.name}</p>
-                        <p className="truncate text-[11px] text-stone-400">
-                          {m.email}
-                        </p>
-                        <p className="mt-0.5 text-[9px] tracking-[1.5px] text-stone-500 md:hidden">
-                          {m.id}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-3 md:block">
-                      <span className="text-[9px] tracking-[2px] text-stone-500 md:hidden">
-                        PLAN
-                      </span>
-                      <span className="text-xs text-stone-200">{m.plan}</span>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-3 md:block">
-                      <span className="text-[9px] tracking-[2px] text-stone-500 md:hidden">
-                        STATUS
-                      </span>
-                      <StatusBadge status={m.status} />
-                    </div>
-
-                    <div className="flex items-center justify-between gap-3 md:block">
-                      <span className="text-[9px] tracking-[2px] text-stone-500 md:hidden">
-                        JOINED
-                      </span>
-                      <span className="text-[11px] text-stone-300">{m.joined}</span>
-                    </div>
-
-                    <div className="flex items-center justify-end gap-2">
-                      {m.status !== "Active" ? (
-                        <button
-                          type="button"
-                          onClick={() => approveMember(m.id)}
-                          className={`inline-flex items-center gap-1 border border-emerald-300/40 bg-emerald-400/10 px-2.5 py-1.5 text-[9px] tracking-[1.5px] text-emerald-200 transition-all duration-300 hover:bg-emerald-400/20 ${FOCUS}`}
-                        >
-                          <Check size={11} aria-hidden="true" />
-                          APPROVE
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => suspendMember(m.id)}
-                          className={`inline-flex items-center gap-1 border border-red-300/30 bg-red-400/5 px-2.5 py-1.5 text-[9px] tracking-[1.5px] text-red-200/90 transition-all duration-300 hover:bg-red-400/15 ${FOCUS}`}
-                        >
-                          <X size={11} aria-hidden="true" />
-                          SUSPEND
-                        </button>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-amber-200/10 px-4 py-3 text-[10px] tracking-[1.5px] text-stone-500">
-              <span>
-                SHOWING {filtered.length} OF {members.length} MEMBERS
-              </span>
-              <span>DATA IS DEMO UNTIL THE API IS CONNECTED</span>
-            </div>
-          </section>
-        )}
-
-        {/* ACCESS REQUESTS */}
-        {tab === "requests" && (
-          <section className={`${PANEL} mt-3 animate-rise`}>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200/15 p-4">
-              <div>
-                <h2 className="font-cinzel text-lg font-bold text-[#f5e7c8] fx-text-glow">
-                  Open Requests
-                </h2>
-                <p className="mt-1 text-[11px] text-stone-400">
-                  Purchase code and access code approvals.
-                </p>
-              </div>
-
-              <span className="border border-amber-300/40 bg-amber-300/10 px-3 py-1 text-[9px] tracking-[2px] text-amber-200">
-                {requests.length} PENDING
-              </span>
-            </div>
-
-            {requests.length === 0 ? (
-              <div className="px-4 py-14 text-center">
-                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-emerald-300/50 text-emerald-200">
-                  <Check size={20} aria-hidden="true" />
-                </span>
-                <p className="mt-4 font-cinzel text-lg text-[#f5e7c8]">
-                  All caught up
-                </p>
-                <p className="mt-2 text-sm text-stone-400">
-                  There are no open access requests right now.
-                </p>
-              </div>
-            ) : (
-              <ul className="divide-y divide-amber-200/10">
-                {requests.map((r, i) => (
-                  <li
-                    key={r.id}
-                    className="flex flex-col gap-3 px-4 py-4 transition-colors duration-300 hover:bg-amber-300/[0.04] sm:flex-row sm:items-center sm:justify-between"
-                    style={{ animation: `rise .45s ease ${i * 0.05}s backwards` }}
-                  >
-                    <div className="flex min-w-0 items-start gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-amber-300/40 bg-black/25 text-amber-200">
-                        <Ticket size={15} aria-hidden="true" />
-                      </span>
-
-                      <div className="min-w-0">
-                        <p className="truncate text-sm text-stone-100">{r.name}</p>
-                        <p className="truncate text-[11px] text-stone-400">
-                          {r.email}
-                        </p>
-                        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[9px] tracking-[1.5px] text-stone-500">
-                          <span className="text-amber-200/80">{r.id}</span>
-                          <span>{r.type.toUpperCase()}</span>
-                          <span>{r.date}</span>
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex shrink-0 items-center gap-2 sm:justify-end">
-                      <button
-                        type="button"
-                        onClick={() => resolveRequest(r.id, true)}
-                        className={`inline-flex items-center gap-1 border border-emerald-300/40 bg-emerald-400/10 px-3 py-2 text-[9px] tracking-[1.5px] text-emerald-200 transition-all duration-300 hover:bg-emerald-400/20 ${FOCUS}`}
-                      >
-                        <Check size={12} aria-hidden="true" />
-                        APPROVE
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => resolveRequest(r.id, false)}
-                        className={`inline-flex items-center gap-1 border border-red-300/30 bg-red-400/5 px-3 py-2 text-[9px] tracking-[1.5px] text-red-200/90 transition-all duration-300 hover:bg-red-400/15 ${FOCUS}`}
-                      >
-                        <X size={12} aria-hidden="true" />
-                        DECLINE
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        )}
-
-        <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 text-[10px] tracking-[2px] text-stone-500">
-          <span>© 2026 LEMORA VANAM • ADMIN</span>
-          <span>ACTIVE {stats.active} / {stats.total}</span>
-        </footer>
+          ref={progressRef}
+          className="h-full origin-left bg-gradient-to-r from-[#f5b83d] to-[#5bc79b]"
+          style={{ transform: "scaleX(0)" }}
+        />
       </div>
 
-      {/* TOAST */}
-      <div
-        aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4"
-      >
-        {toast && (
-          <div className="flex items-center gap-2 border border-emerald-300/50 bg-[#0b1f1b]/95 px-4 py-2.5 text-xs text-emerald-100 shadow-[0_10px_40px_rgba(0,0,0,0.6)] backdrop-blur">
-            <Check size={14} aria-hidden="true" />
-            {toast}
-          </div>
-        )}
+      <div className="relative z-10 mx-auto w-full max-w-[90rem] lg:flex">
+        <Rail
+          pendingCount={counts.Pending}
+          requestCount={requests.length}
+          dialProps={dialProps}
+          tab={tab}
+          onTab={setTab}
+          tabs={tabs}
+          onNavigate={navigate}
+        />
+
+        <div className="min-w-0 flex-1 px-5 pb-16 pt-8 sm:px-8 lg:py-14 lg:pl-10 lg:pr-12">
+          {tab === "members" ? (
+            <MembersPanel
+              rows={filtered}
+              total={members.length}
+              filter={statusFilter}
+              query={query}
+              onQuery={setQuery}
+              flash={flash}
+              onApprove={approveMember}
+              onSuspend={suspendMember}
+              onClear={clearFilters}
+            />
+          ) : (
+            <RequestsPanel
+              requests={requests}
+              selectedId={selectedId}
+              leaving={leaving}
+              onSelect={setSelectedId}
+              onResolve={resolveRequest}
+            />
+          )}
+
+          <footer className="mt-20 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500">
+            <span>© 2026 Lemora Vanam · Admin</span>
+            <span>
+              {counts.Active} of {members.length} members active
+            </span>
+          </footer>
+        </div>
       </div>
+
+      <Toast toast={toast} />
     </main>
   );
 }

@@ -160,6 +160,33 @@ function Particles({ count = 8 }) {
     );
 }
 
+// Decodes random characters into the real code, then settles.
+function ScrambleText({ text, duration = 1100 }) {
+    const [display, setDisplay] = useState("");
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#*+";
+
+    useEffect(() => {
+        if (!text) return undefined;
+        let raf = 0;
+        const start = performance.now();
+        const tick = (now) => {
+            const p = Math.min(1, (now - start) / duration);
+            const settled = Math.floor(p * text.length);
+            setDisplay(
+                text
+                    .split("")
+                    .map((ch, i) => (i < settled ? ch : ch === " " ? " " : chars[Math.floor(Math.random() * chars.length)]))
+                    .join(""),
+            );
+            if (p < 1) raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+        return () => cancelAnimationFrame(raf);
+    }, [text, duration]);
+
+    return <span aria-label={text}>{display}</span>;
+}
+
 /* ============================== Page =============================== */
 export default function PurchaseCode() {
     const [code, setCode] = useState("");
@@ -302,17 +329,23 @@ export default function PurchaseCode() {
                             <p className="mt-2 text-sm leading-6 text-stone-200">Enter your approved purchase code below to continue.</p>
 
                             {submitted ? (
-                                <p
-                                    className="mt-6 flex items-center gap-3 text-sm text-emerald-200"
-                                    style={{ animation: "wordUp .6s ease both" }}
-                                    role="status"
-                                >
-                                    <svg className="pc-check-circle h-9 w-9 shrink-0" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-                                        <circle cx="16" cy="16" r="15" stroke="currentColor" strokeWidth="1.5" className="text-emerald-300" />
-                                        <path className="pc-check-path text-emerald-300" d="M9 16.5l5 5 9-10" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-                                    </svg>
-                                    <span>Code submitted. Awaiting admin approval.</span>
-                                </p>
+                                <div style={{ animation: "fadeIn .5s ease both" }}>
+                                    <p className={`${LABEL} mt-7`}>SUBMITTED CODE</p>
+                                    <p className="mt-1 font-['Cinzel',serif] text-[clamp(1.35rem,4vw,1.9rem)] tracking-[6px] text-amber-200 [text-shadow:0_0_18px_rgba(252,211,77,.3)]">
+                                        <ScrambleText text={code.trim()} />
+                                    </p>
+                                    <p
+                                        className="mt-4 flex items-center gap-3 text-sm text-emerald-200"
+                                        style={{ animation: "wordUp .6s ease both" }}
+                                        role="status"
+                                    >
+                                        <svg className="pc-check-circle h-9 w-9 shrink-0" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                                            <circle cx="16" cy="16" r="15" stroke="currentColor" strokeWidth="1.5" className="text-emerald-300" />
+                                            <path className="pc-check-path text-emerald-300" d="M9 16.5l5 5 9-10" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                                        </svg>
+                                        <span>Code submitted. Awaiting admin approval.</span>
+                                    </p>
+                                </div>
                             ) : (
                                 <form onSubmit={onSubmit} noValidate className="mt-6">
                                     <label className="sr-only" htmlFor="purchase-code">Purchase code</label>

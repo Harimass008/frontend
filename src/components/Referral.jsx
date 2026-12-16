@@ -198,6 +198,7 @@ export default function Referral() {
   const glowRef = useRef(null);
   const inputRef = useRef(null);
   const doneTimer = useRef(0);
+  const scrambleRaf = useRef(0);
   const shakeTimer = useRef(0);
   const alive = useRef(true);
   const navigate = useNavigate();
@@ -220,6 +221,7 @@ export default function Referral() {
       alive.current = false;
       clearTimeout(doneTimer.current);
       clearTimeout(shakeTimer.current);
+      cancelAnimationFrame(scrambleRaf.current);
     };
   }, []);
 
@@ -230,6 +232,25 @@ export default function Referral() {
     shakeTimer.current = setTimeout(() => setShaking(false), 450);
     inputRef.current?.focus();
   }, []);
+
+  // decode the verified code before moving on
+  const scrambleTo = (final) => {
+    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    const started = performance.now();
+    const tick = (now) => {
+      if (!alive.current) return;
+      const p = Math.min(1, (now - started) / 520);
+      const reveal = Math.floor(p * final.length);
+      setCode(
+        final
+          .split("")
+          .map((ch, i) => (i < reveal ? ch : chars[Math.floor(Math.random() * chars.length)]))
+          .join(""),
+      );
+      if (p < 1) scrambleRaf.current = requestAnimationFrame(tick);
+    };
+    scrambleRaf.current = requestAnimationFrame(tick);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -250,9 +271,10 @@ export default function Referral() {
       }
       setStatus("done");
       setNotice({ key: "success", error: false });
+      scrambleTo(c);
       doneTimer.current = setTimeout(() => {
         if (alive.current) navigate(PRODUCT_PAGE, { state: { referralCode: c } });
-      }, 300);
+      }, 900);
     } catch {
       if (!alive.current) return;
       setStatus("idle");
@@ -273,8 +295,7 @@ export default function Referral() {
       {/* background image + vignette so text reads without a box */}
       <div className="pointer-events-none fixed inset-0 -z-20" style={BG_STYLE} aria-hidden="true" />
       <div
-        className="pointer-events-none fixed inset-0 -z-10"
-        style={{ background: "radial-gradient(ellipse at center, rgba(3,12,10,.35) 0%, rgba(0,0,0,.7) 100%)" }}
+        className="pointer-events-none fixed inset-0 -z-10 lm-veil"
         aria-hidden="true"
       />
 

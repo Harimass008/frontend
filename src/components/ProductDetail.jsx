@@ -1,107 +1,136 @@
 import React, { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import dashboard from "../assets/dashboard.png";
+import { AnimatePresence, motion, useInView, useReducedMotion, useScroll, useSpring } from "motion/react";
+import { ArrowRight, Leaf, Sprout, Wheat, Droplets, CheckCircle2 } from "lucide-react";
 import productJar from "../assets/product-jar.png";
 import imageKit from "../assets/kit.png";
 import imageGen from "../assets/gen.png";
 import imageOut from "../assets/out.png";
+import imageMale from "../assets/Male.png";
+import imageFemale from "../assets/Female.png";
 import { useLang } from "../i18n/context";
 import { splitGraphemes, translateText } from "../i18n/translator";
 
 /* ============================ Settings ============================ */
 
-const BG_IMAGE = dashboard;
 const NEXT_PAGE = "/wellness-needs";
 const PRODUCT_NAME = "[Official Product Name]";
 
 /* Six stories. While the user scrolls, the image, number, title and text
    all change IN THE SAME PLACE, one after another.
-   TEMP images for some stories: swap `image` with your own files later.
-   `tint` only shifts the colour mood. */
+   TEMP images for some stories: swap `image` with your own files later. */
 const STORIES = [
+    { image: imageMale, fit: "cover", title: "Active Adults", tag: "Busy lifestyles", text: "Convenient nutrition for people with busy schedules and active lifestyles." },
     { image: imageKit, title: "Growing Kids", tag: "Everyday support", text: "Everyday nutritional support for growing children as part of a balanced diet." },
-    { image: imageGen, title: "Active Adults", tag: "Busy lifestyles", text: "Convenient nutrition for people with busy schedules and active lifestyles." },
-    { image: imageGen, tint: "hue-rotate(-25deg) saturate(1.15)", title: "Fitness Enthusiasts", tag: "Training partner", text: "A simple addition that complements your fitness routine and daily effort." },
+    { image: imageGen, title: "Fitness Enthusiasts", tag: "Training partner", text: "A simple addition that complements your fitness routine and daily effort." },
     { image: imageOut, title: "Women's Wellness", tag: "Every stage of life", text: "Nutrition-conscious choices for different stages of a woman's life." },
-    { image: imageKit, tint: "hue-rotate(35deg) saturate(1.1)", title: "Senior Wellness", tag: "Gentle & easy", text: "An easy, comfortable nutritional option for older adults." },
+    { image: imageFemale, fit: "cover", title: "Senior Wellness", tag: "Gentle & easy", text: "An easy, comfortable nutritional option for older adults." },
     { image: productJar, title: "Family Nutrition", tag: "One shared habit", text: "One jar, one habit, shared by the whole family at the same table." },
 ];
 
-const BG_ZOOM_MAX = 1.12;
-const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300";
+/* Feature markers sit in the margin beside the jar so the photo keeps its own colour. */
+const INGREDIENTS = [
+    { id: "herbal", label: "Herbal Blend", note: "Rooted in traditional botanicals", x: 11, y: 27, to: [34, 12], pos: "left-0 top-[2%] text-left", Icon: Leaf },
+    { id: "fibre", label: "Natural Fibre", note: "Gentle everyday support", x: 89, y: 38, to: [66, 11], pos: "right-0 top-[1%] text-right", Icon: Wheat },
+    { id: "protein", label: "Plant Protein", note: "Plant-based nourishment", x: 11, y: 73, to: [34, 88], pos: "left-0 bottom-[2%] text-left", Icon: Sprout },
+    { id: "balance", label: "Daily Balance", note: "One simple habit for the family", x: 89, y: 66, to: [66, 90], pos: "right-0 bottom-[2%] text-right", Icon: Droplets },
+];
 
-/* ============================== Styles ============================= */
+const hotspotPath = ({ x, y, to }) => `M${x} ${y} Q${(x + to[0]) / 2} ${y} ${to[0]} ${to[1]}`;
+
+const BLOBS = [
+    "60% 40% 55% 45% / 50% 60% 40% 50%",
+    "42% 58% 46% 54% / 58% 44% 56% 42%",
+    "55% 45% 38% 62% / 46% 56% 44% 54%",
+];
+const PARTICLES = Array.from({ length: 8 }, (_, i) => ({ left: (i * 37 + 9) % 100, dur: 14 + (i % 6) * 2, delay: -(i * 1.8), size: 7 + (i % 3) * 3 }));
+const MOTES = Array.from({ length: 7 }, (_, i) => ({
+    left: 10 + ((i * 29) % 80),
+    top: 20 + ((i * 17) % 60),
+    dur: 5 + (i % 4),
+    delay: -i * 0.9,
+    size: 3 + (i % 3) * 1.5,
+}));
+
+const EASE = [0.2, 0.8, 0.2, 1];
+const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e9b95a]";
+const SERIF = "font-['Fraunces',serif]";
+const SANS = "font-['Hanken_Grotesk',sans-serif]";
+const pad = (n) => String(n).padStart(2, "0");
+
+/* Neutral shadow instead of a coloured glow, so the image keeps its own colours.
+   If the jar PNG shows a black box, set JAR_BLEND to "mix-blend-screen". */
+const IMG_SHADOW = "drop-shadow(0 16px 18px rgba(0,0,0,.45))";
+const JAR_BLEND = "";
 
 const css = `
-@keyframes bg-zoom { from { transform: scale(1) } to { transform: scale(${BG_ZOOM_MAX}) } }
-@keyframes bg-in   { from { opacity: 0 } to { opacity: 1 } }
-@keyframes float   { 0% { transform: translateY(0); opacity: 0 } 20% { opacity: 1 } 100% { transform: translateY(-110vh); opacity: 0 } }
-@keyframes rise    { from { opacity: 0; transform: translateY(18px) } to { opacity: 1; transform: none } }
-@keyframes grow    { from { transform: scaleX(0); opacity: 0 } to { transform: scaleX(1); opacity: 1 } }
-@keyframes emblem  { 0%,100% { transform: rotate(0) scale(1) } 50% { transform: rotate(180deg) scale(1.2) } }
-@keyframes letter  { from { opacity: 0; transform: translateY(16px) } to { opacity: 1; transform: none } }
-@keyframes ripple  { from { transform: translate(-50%,-50%) scale(0); opacity: .6 } to { transform: translate(-50%,-50%) scale(1); opacity: 0 } }
-@keyframes badge   { from { opacity: 0; transform: translateY(-10px) } to { opacity: 1; transform: none } }
-@keyframes pfloat  { 0%,100% { transform: translateY(0) rotate(0deg) } 50% { transform: translateY(-12px) rotate(.6deg) } }
-@keyframes sfloat  { 0%,100% { transform: translateY(0) scale(1) } 50% { transform: translateY(-10px) scale(1.03) } }
-@keyframes phalo   { 0%,100% { opacity: .5; transform: scale(.94) } 50% { opacity: .95; transform: scale(1.06) } }
-@keyframes pspin   { to { transform: rotate(360deg) } }
-@keyframes psheen  { 0% { transform: translateX(-170%) rotate(14deg); opacity: 0 } 22% { opacity: .45 } 60%,100% { transform: translateX(230%) rotate(14deg); opacity: 0 } }
-@keyframes ptwinkle{ 0%,100% { opacity: .15; transform: scale(.7) } 50% { opacity: 1; transform: scale(1) } }
-@keyframes bsheen  { 0% { transform: translateX(-130%) skewX(-20deg) } 60%,100% { transform: translateX(260%) skewX(-20deg) } }
-@keyframes cue     { 0% { transform: scaleY(0); transform-origin: top } 50% { transform: scaleY(1); transform-origin: top } 51% { transform: scaleY(1); transform-origin: bottom } 100% { transform: scaleY(0); transform-origin: bottom } }
-@keyframes beam    { 0%,100% { opacity: .35 } 50% { opacity: .8 } }
-@keyframes tick    { 0%,100% { opacity: .35 } 50% { opacity: 1 } }
-
-/* big outlined number, like the reference */
-.ol { color: transparent; -webkit-text-stroke: 1.5px rgba(245,231,200,.85); text-shadow: none; filter: drop-shadow(0 0 14px rgba(255,210,120,.3)) }
-
-@media (prefers-reduced-motion: reduce) {
-  .fx, .fx *, .fx *::before, .fx *::after {
-    animation-duration: .01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: .01ms !important;
-  }
-  .amb { animation: none !important; }
-  .amb-hide { display: none !important; }
-}
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,400&family=Hanken+Grotesk:wght@400;500;600&display=swap');
+.ol { color: transparent; -webkit-text-stroke: 1.5px rgba(241,234,215,.6) }
 `;
 const STYLE_TAG = <style>{css}</style>;
 
-const rise = (delay) => ({ animation: `rise .6s cubic-bezier(.2,.8,.2,1) ${delay}s backwards` });
-const BG_ANIM = { animation: "bg-zoom 36s ease-in-out infinite alternate, bg-in 1s ease backwards" };
-
-/* Scroll scrubbing helper.
-   The stage owns a CSS variable --p (scroll progress, 0 … N-1).
-   Each layer i computes its distance d = i - p and derives opacity/position from it,
-   so everything is driven by the scroll itself (no re-render on every frame). */
-const ABS_D = "max(var(--d), calc(var(--d) * -1))";
-const scrub = (i, { travel = "60px", fade = 1.8, extra = "" } = {}) => ({
-    "--i": i,
-    "--d": "calc(var(--i) - var(--p, 0))",
-    opacity: `calc(1 - min(1, ${ABS_D} * ${fade}))`,
-    transform: `translateY(calc(var(--d) * ${travel})) ${extra}`,
-    willChange: "transform, opacity",
-});
-
-const PARTICLES = Array.from({ length: 8 }, (_, i) => ({
-    left: (i * 37 + 9) % 100,
-    dur: 10 + (i % 6),
-    delay: (i % 8) * 0.9,
-}));
-
-const SPARKLES = [
-    { left: "4%", top: "22%", d: 0 },
-    { left: "92%", top: "34%", d: 1.3 },
-    { left: "84%", top: "74%", d: 2.6 },
-];
-
-const reducedMotionQuery =
-    typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
-
-const pad = (n) => String(n).padStart(2, "0");
-
 /* ============================ Components =========================== */
+
+/* soft cream dust floating around the image, no theme colour */
+function Motes({ reduce }) {
+    if (reduce) return null;
+    return (
+        <span aria-hidden="true" className="pointer-events-none absolute inset-[-10%] z-0">
+            {MOTES.map(({ left, top, dur, delay, size }, i) => (
+                <motion.span
+                    key={i}
+                    className="absolute rounded-full bg-[#f1ead7]/60"
+                    style={{ left: `${left}%`, top: `${top}%`, width: size, height: size }}
+                    animate={{ y: [0, -26, 0], opacity: [0, 0.7, 0] }}
+                    transition={{ duration: dur, delay, repeat: Infinity, ease: "easeInOut" }}
+                />
+            ))}
+        </span>
+    );
+}
+
+/* dark contact shadow under the image, shrinks while the image floats up */
+function GroundShadow({ reduce }) {
+    return (
+        <motion.span
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-[6%] left-[15%] z-0 h-[7%] w-[70%] rounded-[50%] bg-black/45 blur-md"
+            animate={reduce ? undefined : { scaleX: [1, 0.85, 1], opacity: [0.9, 0.55, 0.9] }}
+            transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
+        />
+    );
+}
+
+/* drifting organic blobs + falling leaves, replaces the old background image */
+function Backdrop({ reduce }) {
+    return (
+        <div className="pointer-events-none fixed inset-0 -z-20 overflow-hidden bg-[#0f1d16]" aria-hidden="true">
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_15%_10%,#24402c_0%,transparent_55%),radial-gradient(ellipse_at_90%_85%,#3a3217_0%,transparent_50%)]" />
+            {[
+                { c: "radial-gradient(closest-side, rgba(92,128,84,.55), transparent)", cls: "-left-28 -top-24 h-[34rem] w-[34rem]", i: 0, d: 28 },
+                { c: "radial-gradient(closest-side, rgba(233,185,90,.3), transparent)", cls: "-right-28 top-1/3 h-[32rem] w-[32rem]", i: 1, d: 34 },
+            ].map(({ c, cls, i, d }) => (
+                <motion.span
+                    key={i}
+                    className={`absolute ${cls}`}
+                    style={{ background: c, borderRadius: BLOBS[i] }}
+                    animate={reduce ? undefined : { borderRadius: [BLOBS[i], BLOBS[i + 1], BLOBS[i]], rotate: [0, 30, 0] }}
+                    transition={{ duration: d, repeat: Infinity, ease: "easeInOut" }}
+                />
+            ))}
+            {!reduce &&
+                PARTICLES.map(({ left, dur, delay, size }, i) => (
+                    <motion.span
+                        key={i}
+                        className="absolute -bottom-4 hidden bg-[#cfe0a8]/60 shadow-[0_0_8px_2px_rgba(233,185,90,.35)] md:block"
+                        style={{ left: `${left}%`, width: size, height: size * 1.6, borderRadius: "80% 0 80% 0" }}
+                        animate={{ y: ["0vh", "-110vh"], x: [0, i % 2 ? 40 : -40, 0], rotate: [0, 180, 360], opacity: [0, 0.8, 0] }}
+                        transition={{ duration: dur, delay, repeat: Infinity, ease: "linear" }}
+                    />
+                ))}
+        </div>
+    );
+}
 
 const AnimatedText = memo(function AnimatedText({ text, start = 0.05 }) {
     const { lang } = useLang();
@@ -110,120 +139,207 @@ const AnimatedText = memo(function AnimatedText({ text, start = 0.05 }) {
     const words = String(display).split(" ");
     return (
         <>
-            {words.map((word, wi) => (
-                <React.Fragment key={wi}>
-                    <span className="inline-block whitespace-nowrap">
-                        {splitGraphemes(word).map((ch, ci) => (
-                            <span
-                                key={ci}
-                                className="inline-block"
-                                style={{ animation: `letter .5s cubic-bezier(.2,.8,.2,1) ${(start + n++ * 0.015).toFixed(3)}s backwards` }}
-                            >
-                                {ch}
-                            </span>
-                        ))}
-                    </span>
-                    {wi < words.length - 1 ? " " : null}
-                </React.Fragment>
-            ))}
+            <span className="sr-only">{display}</span>
+            <span aria-hidden="true">
+                {words.map((word, wi) => (
+                    <React.Fragment key={wi}>
+                        <span className="inline-block whitespace-nowrap">
+                            {splitGraphemes(word).map((ch, ci) => (
+                                <motion.span
+                                    key={ci}
+                                    className="inline-block"
+                                    initial={{ opacity: 0, y: 18 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ duration: 0.5, ease: EASE, delay: start + n++ * 0.015 }}
+                                >
+                                    {ch}
+                                </motion.span>
+                            ))}
+                        </span>
+                        {wi < words.length - 1 ? " " : null}
+                    </React.Fragment>
+                ))}
+            </span>
         </>
     );
 });
 
-/* Hero jar: floating, glowing halo, orbit rings, pointer tilt */
-function ProductShowcase({ image, alt }) {
+function IngredientHotspots() {
+    const [active, setActive] = useState(null);
+    const current = INGREDIENTS.find((item) => item.id === active);
+
+    return (
+        <div className="absolute inset-0 z-30 hidden sm:block">
+            <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full text-[#e9b95a]" fill="none">
+                {current && (
+                    <motion.path
+                        key={current.id}
+                        d={hotspotPath(current)}
+                        stroke="currentColor"
+                        strokeWidth="1.2"
+                        strokeOpacity=".8"
+                        strokeDasharray="2 2"
+                        vectorEffect="non-scaling-stroke"
+                        initial={{ pathLength: 0, opacity: 0 }}
+                        animate={{ pathLength: 1, opacity: 1 }}
+                        transition={{ duration: 0.45, ease: "easeOut" }}
+                    />
+                )}
+            </svg>
+
+            {INGREDIENTS.map((item) => {
+                const open = active === item.id;
+                return (
+                    <motion.button
+                        key={item.id}
+                        type="button"
+                        aria-label={`${item.label}: ${item.note}`}
+                        aria-expanded={open}
+                        onClick={() => setActive(open ? null : item.id)}
+                        onPointerDown={(e) => e.preventDefault()}
+                        whileHover={{ scale: 1.2 }}
+                        whileTap={{ scale: 0.92 }}
+                        className={`absolute z-30 grid h-9 w-9 place-items-center rounded-full border transition-colors duration-300 ${FOCUS} ${
+                            open ? "border-[#e9b95a] bg-[#e9b95a] text-[#1a2a1c] shadow-[0_0_16px_rgba(233,185,90,.6)]" : "border-[#e9b95a]/60 bg-[#0f1d16]/70 text-[#e9b95a] backdrop-blur"
+                        }`}
+                        style={{ left: `${item.x}%`, top: `${item.y}%`, x: "-50%", y: "-50%" }}
+                    >
+                        <item.Icon size={15} aria-hidden="true" />
+                    </motion.button>
+                );
+            })}
+
+            <AnimatePresence>
+                {current && (
+                    <motion.div
+                        key={current.id}
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: 6 }}
+                        transition={{ duration: 0.3, ease: "easeOut" }}
+                        className={`pointer-events-none absolute w-[42%] ${current.pos}`}
+                    >
+                        <p className={`${SANS} text-[11px] font-semibold uppercase tracking-[0.16em] text-[#f1ead7]`}>{current.label}</p>
+                        <p className={`${SANS} mt-1 text-xs leading-4 text-[#b9c9a3]`}>{current.note}</p>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+        </div>
+    );
+}
+
+/* Hero jar: original image colours, neutral ground shadow and soft dust */
+function ProductShowcase({ image, alt, reduce }) {
     const ref = useRef(null);
 
-    const onMove = useCallback((e) => {
-        const el = ref.current;
-        if (!el || e.pointerType !== "mouse" || reducedMotionQuery?.matches) return;
-        const r = el.getBoundingClientRect();
-        const px = (e.clientX - r.left) / r.width - 0.5;
-        const py = (e.clientY - r.top) / r.height - 0.5;
-        el.style.transform = `perspective(1100px) rotateX(${(-py * 9).toFixed(2)}deg) rotateY(${(px * 11).toFixed(2)}deg) translate3d(${(px * 10).toFixed(1)}px, ${(py * 6).toFixed(1)}px, 0)`;
-    }, []);
+    const onMove = useCallback(
+        (e) => {
+            const el = ref.current;
+            if (!el || e.pointerType !== "mouse" || reduce) return;
+            const r = el.getBoundingClientRect();
+            const px = (e.clientX - r.left) / r.width - 0.5;
+            const py = (e.clientY - r.top) / r.height - 0.5;
+            el.style.transform = `perspective(1100px) rotateX(${(-py * 9).toFixed(2)}deg) rotateY(${(px * 11).toFixed(2)}deg) translate3d(${(px * 10).toFixed(1)}px, ${(py * 6).toFixed(1)}px, 0)`;
+        },
+        [reduce]
+    );
     const onLeave = useCallback(() => {
         if (ref.current) ref.current.style.transform = "";
     }, []);
 
     return (
-        <div className="relative flex min-h-0 items-center justify-center" style={rise(0.3)}>
-            <div className="amb relative aspect-square h-[30svh] max-h-full sm:h-[34svh] lg:h-[46svh]" style={{ animation: "pfloat 7s ease-in-out infinite" }}>
-                <div
-                    aria-hidden="true"
-                    className="amb pointer-events-none absolute left-1/2 top-1/2 h-[125%] w-[125%] -translate-x-1/2 -translate-y-1/2 rounded-full"
-                    style={{
-                        background: "radial-gradient(circle, rgba(241,214,157,.30), rgba(46,125,100,.18) 46%, transparent 70%)",
-                        animation: "phalo 7s ease-in-out infinite",
-                    }}
-                />
-                <div aria-hidden="true" className="amb pointer-events-none absolute inset-[-6%] rounded-full border border-amber-200/20" style={{ animation: "pspin 44s linear infinite" }}>
-                    <span className="absolute left-1/2 top-0 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-200 shadow-[0_0_12px_3px_rgba(255,210,120,.55)]" />
-                </div>
-                <div aria-hidden="true" className="amb pointer-events-none absolute inset-[4%] rounded-full border border-dashed border-amber-200/10" style={{ animation: "pspin 70s linear infinite reverse" }} />
+        <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.9, delay: 0.3, ease: EASE }}
+            className="relative flex min-h-0 items-center justify-center"
+        >
+            <div className="relative aspect-square h-[30svh] max-h-full sm:h-[34svh] lg:h-[46svh]">
+                <Motes reduce={reduce} />
+                <GroundShadow reduce={reduce} />
 
-                <div
-                    ref={ref}
-                    onPointerMove={onMove}
-                    onPointerLeave={onLeave}
-                    className="relative h-full w-full transition-transform duration-300 ease-out will-change-transform"
+                <motion.div
+                    className="absolute inset-0"
+                    animate={reduce ? undefined : { y: [0, -12, 0] }}
+                    transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
                 >
-                    <img
-                        src={image}
-                        alt={alt}
-                        decoding="async"
-                        fetchPriority="high"
-                        draggable={false}
-                        className="relative z-10 h-full w-full select-none object-contain mix-blend-screen"
-                        style={{ filter: "drop-shadow(0 18px 24px rgba(0,0,0,.55))" }}
-                    />
-                    <span aria-hidden="true" className="amb-hide pointer-events-none absolute inset-0 z-20 overflow-hidden rounded-[26%]">
-                        <span
-                            className="absolute -inset-y-12 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent"
-                            style={{ animation: "psheen 7s ease-in-out 1.6s infinite" }}
-                        />
-                    </span>
-                </div>
-
-                {SPARKLES.map((s) => (
-                    <span
-                        key={s.left}
+                    <motion.div
                         aria-hidden="true"
-                        className="amb-hide pointer-events-none absolute text-base text-amber-200/80"
-                        style={{ left: s.left, top: s.top, animation: `ptwinkle 3.4s ease-in-out ${s.d}s infinite` }}
-                    >
-                        ✦
-                    </span>
-                ))}
+                        className="absolute inset-[-12%] rounded-full border border-dashed border-[#f1ead7]/15"
+                        animate={reduce ? undefined : { rotate: 360 }}
+                        transition={{ duration: 70, repeat: Infinity, ease: "linear" }}
+                    />
+
+                    <div ref={ref} onPointerMove={onMove} onPointerLeave={onLeave} className="relative h-full w-full transition-transform duration-300 ease-out will-change-transform">
+                        <img
+                            src={image}
+                            alt={alt}
+                            decoding="async"
+                            fetchPriority="high"
+                            draggable={false}
+                            className={`relative z-10 h-full w-full select-none object-contain ${JAR_BLEND}`}
+                            style={{ filter: IMG_SHADOW }}
+                        />
+                    </div>
+
+                    <IngredientHotspots />
+                </motion.div>
             </div>
+        </motion.div>
+    );
+}
+
+/* Final call-to-action, pinned to the bottom of the last screen */
+function ExploreButton({ onExplore, reduce }) {
+    const [rip, setRip] = useState(null);
+    const onDown = (e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        setRip({ x: e.clientX - r.left, y: e.clientY - r.top, k: e.timeStamp });
+    };
+    const clear = useCallback(() => setRip(null), []);
+    return (
+        <div className="pointer-events-none absolute inset-x-5 bottom-6 flex justify-center sm:inset-x-8 lg:inset-x-10">
+            <motion.button
+                type="button"
+                onClick={onExplore}
+                onPointerDown={onDown}
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 1.2, ease: EASE }}
+                whileHover={{ y: -3, scale: 1.02 }}
+                whileTap={{ scale: 0.97 }}
+                className={`${SANS} group pointer-events-auto relative flex min-h-12 w-full max-w-xs items-center justify-center gap-3 overflow-hidden rounded-full bg-gradient-to-r from-[#e9b95a] via-[#f6dc9a] to-[#d99a2b] px-6 py-3 text-center text-xs font-bold tracking-[0.14em] text-[#1a2a1c] shadow-[0_0_28px_rgba(233,185,90,.45)] ${FOCUS}`}
+            >
+                <motion.span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-white/20"
+                    animate={reduce ? undefined : { x: ["-130%", "260%"], skewX: -20 }}
+                    transition={{ duration: 3.6, repeat: Infinity, ease: "easeInOut", repeatDelay: 1.2 }}
+                />
+                {rip && (
+                    <motion.span
+                        key={rip.k}
+                        aria-hidden="true"
+                        onAnimationComplete={clear}
+                        initial={{ scale: 0, opacity: 0.5 }}
+                        animate={{ scale: 1, opacity: 0 }}
+                        transition={{ duration: 0.7, ease: "easeOut" }}
+                        className="pointer-events-none absolute -ml-36 -mt-36 h-72 w-72 rounded-full bg-white/40"
+                        style={{ left: rip.x, top: rip.y }}
+                    />
+                )}
+                <span className="relative leading-tight">EXPLORE YOUR WELLNESS NEEDS</span>
+                <ArrowRight size={16} aria-hidden="true" className="relative shrink-0 transition-transform duration-300 group-hover:translate-x-1.5" />
+            </motion.button>
         </div>
     );
 }
 
-/* Triangle guide lines around the capsule (decorative, like the reference) */
-function Guides() {
-    return (
-        <svg
-            aria-hidden="true"
-            viewBox="0 0 100 140"
-            className="pointer-events-none absolute left-1/2 top-1/2 hidden h-[80svh] w-[57svh] -translate-x-1/2 -translate-y-1/2 text-amber-200 lg:block"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="0.35"
-            strokeDasharray="1.2 1.6"
-            opacity="0.5"
-        >
-            <path d="M50 2 L3 136 M50 2 L97 136 M3 136 L97 136" vectorEffect="non-scaling-stroke" />
-        </svg>
-    );
-}
-
 /* Scroll-driven stage: image + number + title + text swap in one place */
-function Stories({ scrollerRef, onExplore }) {
+function Stories({ scrollerRef, reduce }) {
     const trackRef = useRef(null);
     const stageRef = useRef(null);
     const [active, setActive] = useState(0);
-    const [rip, setRip] = useState(null);
     const total = STORIES.length;
 
     useEffect(() => {
@@ -239,7 +355,6 @@ function Stories({ scrollerRef, onExplore }) {
             const vh = sc.clientHeight || 1;
             const top = track.getBoundingClientRect().top - sc.getBoundingClientRect().top;
             const p = Math.min(total - 1, Math.max(0, -top / vh));
-            stage.style.setProperty("--p", p.toFixed(3));
             const a = Math.round(p);
             if (a !== last) {
                 last = a;
@@ -265,14 +380,11 @@ function Stories({ scrollerRef, onExplore }) {
         const track = trackRef.current;
         if (!sc || !track) return;
         const base = track.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
-        sc.scrollTo({ top: base + i * sc.clientHeight, behavior: reducedMotionQuery?.matches ? "auto" : "smooth" });
+        sc.scrollTo({ top: base + i * sc.clientHeight, behavior: reduce ? "auto" : "smooth" });
     };
 
-    const onButtonDown = (e) => {
-        const r = e.currentTarget.getBoundingClientRect();
-        setRip({ x: e.clientX - r.left, y: e.clientY - r.top, k: e.timeStamp });
-    };
-    const clearRipple = useCallback(() => setRip(null), []);
+    const story = STORIES[active];
+    const swap = { initial: { opacity: 0, y: 16, scale: 0.97 }, animate: { opacity: 1, y: 0, scale: 1 }, exit: { opacity: 0, y: -12, transition: { duration: 0.2 } }, transition: { duration: 0.4, ease: EASE } };
 
     return (
         <section ref={trackRef} aria-label="Who it is for" className="relative" style={{ height: `${total * 100}svh` }}>
@@ -284,89 +396,61 @@ function Stories({ scrollerRef, onExplore }) {
             </div>
 
             <div ref={stageRef} className="sticky top-0 h-[100svh] overflow-hidden">
-                <Guides />
-
-                {/* light beams */}
-                <div
-                    aria-hidden="true"
-                    className="amb pointer-events-none absolute left-1/2 top-0 h-full w-[70%] -translate-x-1/2"
-                    style={{
-                        background: "radial-gradient(ellipse at 50% 0%, rgba(241,214,157,.16), transparent 60%)",
-                        animation: "beam 6s ease-in-out infinite",
-                    }}
-                />
-
                 <div className="relative z-10 mx-auto grid h-full max-w-6xl content-center gap-3 px-5 pb-20 pt-14 sm:px-8 lg:grid-cols-[1fr_auto_1fr] lg:items-stretch lg:gap-10 lg:px-10 lg:py-20">
-                    {/* LEFT: meta lines + big title */}
+                    {/* LEFT: meta + big title */}
                     <div className="order-2 flex flex-col items-center justify-end text-center lg:order-1 lg:items-start lg:justify-between lg:text-left">
-                        <div className="relative hidden h-16 w-full font-mono text-[11px] tracking-[3px] text-amber-200 lg:block">
-                            {STORIES.map((s, i) => (
-                                <div key={s.title} aria-hidden="true" className="absolute inset-0 space-y-2" style={scrub(i, { travel: "34px" })}>
-                                    <p><span className="text-amber-300/70">FOR&nbsp;&nbsp;&nbsp;&nbsp;:</span> {s.title.toUpperCase()}</p>
-                                    <p><span className="text-amber-300/70">FOCUS&nbsp;&nbsp;:</span> {s.tag.toUpperCase()}</p>
-                                    <p><span className="text-amber-300/70">STAGE&nbsp;&nbsp;:</span> {pad(i + 1)} / {pad(total)}</p>
-                                </div>
-                            ))}
+                        <div className={`${SANS} relative hidden h-20 w-full text-sm text-[#b9c9a3] lg:block`}>
+                            <AnimatePresence initial={false}>
+                                <motion.div key={active} {...swap} className="absolute inset-0 space-y-1.5">
+                                    <p><span className="text-[#e9b95a]">For</span>&nbsp;&nbsp;&nbsp;{story.title}</p>
+                                    <p><span className="text-[#e9b95a]">Focus</span>&nbsp;&nbsp;{story.tag}</p>
+                                    <p><span className="text-[#e9b95a]">Stage</span>&nbsp;&nbsp;{pad(active + 1)} / {pad(total)}</p>
+                                </motion.div>
+                            </AnimatePresence>
                         </div>
 
                         <div className="relative h-12 w-full sm:h-14 lg:h-36">
-                            {STORIES.map((s, i) => (
-                                <h2
-                                    key={s.title}
-                                    aria-hidden={i !== active}
-                                    className="absolute inset-x-0 bottom-0 font-['Cinzel',serif] text-3xl font-bold leading-[1.05] text-[#f5e7c8] sm:text-4xl lg:text-4xl xl:text-5xl"
-                                    style={scrub(i, { travel: "70px" })}
+                            <AnimatePresence initial={false}>
+                                <motion.h2
+                                    key={active}
+                                    {...swap}
+                                    className={`${SERIF} absolute inset-x-0 bottom-0 text-2xl font-bold leading-[1.05] text-[#f1ead7] sm:text-4xl lg:text-5xl xl:text-6xl`}
                                 >
-                                    {s.title}
-                                </h2>
-                            ))}
+                                    {story.title}
+                                </motion.h2>
+                            </AnimatePresence>
                         </div>
                     </div>
 
-                    {/* CENTER: the capsule where the image changes in place */}
+                    {/* CENTER: organic arch where the image changes in place */}
                     <div className="order-1 flex items-center justify-center lg:order-2">
                         <div className="relative aspect-[0.62] h-[34svh] sm:h-[38svh] lg:h-[56svh]">
-                            <span
-                                aria-hidden="true"
-                                className="amb pointer-events-none absolute inset-[-14%] rounded-full"
-                                style={{ background: "radial-gradient(circle, rgba(241,214,157,.26), rgba(46,125,100,.14) 50%, transparent 72%)", animation: "phalo 6s ease-in-out infinite" }}
-                            />
-                            <span aria-hidden="true" className="amb pointer-events-none absolute inset-[-3%] rounded-[999px] border border-dashed border-amber-200/25" style={{ animation: "phalo 5s ease-in-out infinite" }} />
-
-                            {/* glass capsule: colour slowly shifts while scrolling */}
-                            <div
-                                aria-hidden="true"
-                                className="absolute inset-0 rounded-[999px] border border-amber-200/30"
-                                style={{
-                                    background: "linear-gradient(170deg, rgba(46,125,100,.5), rgba(223,183,109,.18) 55%, rgba(5,13,11,.4))",
-                                    filter: "hue-rotate(calc(var(--p, 0) * 16deg))",
-                                    boxShadow: "inset 0 0 40px rgba(241,214,157,.12), 0 0 40px rgba(46,125,100,.25)",
-                                }}
-                            />
+                            <Motes reduce={reduce} />
+                            <GroundShadow reduce={reduce} />
+                            <svg aria-hidden="true" viewBox="0 0 200 320" preserveAspectRatio="none" fill="none" className="pointer-events-none absolute inset-0 h-full w-full text-[#f1ead7]">
+                                <path d="M12 302C10 150 60 12 100 12C140 12 190 150 188 302" stroke="currentColor" strokeWidth=".8" strokeOpacity=".22" strokeLinecap="round" />
+                                <path d="M28 302C26 176 68 40 100 40C132 40 174 176 172 302" stroke="currentColor" strokeWidth=".55" strokeOpacity=".12" strokeLinecap="round" />
+                            </svg>
 
                             <div className="absolute inset-[-8%]">
-                                {STORIES.map((s, i) => (
-                                    <div
-                                        key={s.title}
-                                        className="absolute inset-0"
-                                        style={scrub(i, {
-                                            travel: "32%",
-                                            fade: 1.5,
-                                            extra: `scale(calc(1 - min(1, ${ABS_D}) * .3)) rotate(calc(var(--d) * 12deg))`,
-                                        })}
-                                    >
-                                        <div className="amb h-full w-full p-[7%]" style={{ animation: `sfloat ${6 + (i % 3)}s ease-in-out ${i * 0.5}s infinite` }}>
+                                <AnimatePresence initial={false}>
+                                    <motion.div key={active} {...swap} className="absolute inset-0">
+                                        <motion.div
+                                            className="h-full w-full p-[7%]"
+                                            animate={reduce ? undefined : { y: [0, -10, 0] }}
+                                            transition={{ duration: 6 + (active % 3), repeat: Infinity, ease: "easeInOut" }}
+                                        >
                                             <img
-                                                src={s.image}
-                                                alt={i === active ? s.title : ""}
+                                                src={story.image}
+                                                alt={story.title}
                                                 decoding="async"
                                                 draggable={false}
-                                                className="h-full w-full select-none object-contain mix-blend-screen"
-                                                style={{ filter: `${s.tint ? `${s.tint} ` : ""}drop-shadow(0 16px 22px rgba(0,0,0,.5))` }}
+                                                className={`h-full w-full select-none ${story.fit === "cover" ? "rounded-[45%_45%_2rem_2rem] object-cover" : "object-contain"}`}
+                                                style={{ filter: IMG_SHADOW }}
                                             />
-                                        </div>
-                                    </div>
-                                ))}
+                                        </motion.div>
+                                    </motion.div>
+                                </AnimatePresence>
                             </div>
                         </div>
                     </div>
@@ -374,55 +458,28 @@ function Stories({ scrollerRef, onExplore }) {
                     {/* RIGHT: giant outlined number, text, action */}
                     <div className="order-3 flex flex-col items-center text-center lg:items-end lg:justify-between lg:text-right">
                         <div className="relative h-12 w-full sm:h-14 lg:h-44">
-                            {STORIES.map((s, i) => (
-                                <div key={s.title} aria-hidden="true" className="absolute inset-0 flex items-start justify-center lg:justify-end" style={scrub(i, { travel: "90px", fade: 1.6 })}>
-                                    <span className="ol font-['Cinzel',serif] text-5xl font-bold leading-none sm:text-6xl lg:text-[9rem]">{pad(i + 1)}</span>
-                                </div>
-                            ))}
+                            <AnimatePresence initial={false}>
+                                <motion.div key={active} {...swap} className="absolute inset-0 flex items-start justify-center lg:justify-end">
+                                    <span className={`ol ${SERIF} text-5xl font-bold leading-none sm:text-6xl lg:text-[9rem]`}>{pad(active + 1)}</span>
+                                </motion.div>
+                            </AnimatePresence>
                         </div>
 
                         <div className="flex w-full flex-col items-center gap-3 lg:items-end">
-                            <div className="relative h-24 w-full max-w-xs lg:h-28">
-                                {STORIES.map((s, i) => (
-                                    <p
-                                        key={s.title}
-                                        aria-hidden={i !== active}
-                                        className="absolute inset-0 text-sm leading-6 text-stone-200"
-                                        style={scrub(i, { travel: "50px" })}
-                                    >
-                                        {s.text}
-                                    </p>
-                                ))}
-                            </div>
-
-                            {/* centered at the bottom of the screen */}
-                            <div className="pointer-events-none absolute inset-x-5 bottom-5 flex justify-center sm:inset-x-8 lg:inset-x-10">
-                            <button
-                                type="button"
-                                onClick={onExplore}
-                                onPointerDown={onButtonDown}
-                                className={`group pointer-events-auto relative flex h-12 w-full max-w-xs items-center justify-center gap-3 overflow-hidden rounded-full bg-gradient-to-r from-[#e8b84a] via-[#ffe29a] to-[#d99a2b] px-6 text-xs font-bold tracking-[2px] text-[#1a1305] [text-shadow:none] shadow-[0_8px_24px_-10px_rgba(232,184,74,0.8)] transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-12px_rgba(255,200,90,0.9)] active:translate-y-0 active:scale-[0.98] ${FOCUS}`}
-                            >
-                                <span aria-hidden="true" className="amb pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-white/45" style={{ animation: "bsheen 3.6s ease-in-out infinite" }} />
-                                {rip && (
-                                    <span
-                                        key={rip.k}
-                                        aria-hidden="true"
-                                        onAnimationEnd={clearRipple}
-                                        className="amb-hide pointer-events-none absolute h-72 w-72 rounded-full bg-white/60"
-                                        style={{ left: rip.x, top: rip.y, animation: "ripple .7s ease-out both" }}
-                                    />
-                                )}
-                                <span className="relative">EXPLORE YOUR WELLNESS NEEDS</span>
-                                <span className="relative transition-transform duration-300 group-hover:translate-x-1.5" aria-hidden="true">→</span>
-                            </button>
+                            <div className="relative h-28 w-full max-w-xs">
+                                <AnimatePresence initial={false}>
+                                    <motion.p key={active} {...swap} className={`${SANS} absolute inset-0 text-[0.9375rem] leading-relaxed text-[#d6dcc4]`}>
+                                        {story.text}
+                                    </motion.p>
+                                </AnimatePresence>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                {/* vertical progress lines on the right edge (tap to jump) */}
+                {/* side spine with leaf nodes (tap to jump) */}
                 <div className="absolute right-1.5 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-1 sm:right-4" role="tablist" aria-label="Choose story">
+                    <span aria-hidden="true" className="pointer-events-none absolute inset-y-3 left-1/2 w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-[#e9b95a]/40 to-transparent" />
                     {STORIES.map((s, i) => (
                         <button
                             key={s.title}
@@ -431,11 +488,18 @@ function Stories({ scrollerRef, onExplore }) {
                             aria-selected={i === active}
                             aria-label={s.title}
                             onClick={() => goTo(i)}
-                            className={`flex h-7 w-5 items-center justify-center ${FOCUS}`}
+                            className={`relative flex h-8 w-6 items-center justify-center ${FOCUS}`}
                         >
-                            <span
-                                className={`block w-[2px] rounded-full transition-all duration-500 ${i === active ? "h-6 bg-amber-300 shadow-[0_0_10px_2px_rgba(255,210,120,.6)]" : "h-3 bg-amber-200/30"}`}
-                            />
+                            {i === active ? (
+                                <motion.span
+                                    layoutId="story-active-rail"
+                                    transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                                    className="block h-3 w-3 bg-[#e9b95a] shadow-[0_0_14px_3px_rgba(233,185,90,.6)]"
+                                    style={{ borderRadius: "80% 0 80% 0" }}
+                                />
+                            ) : (
+                                <span className="block h-2 w-2 bg-[#e9b95a]/40 transition-colors duration-300 hover:bg-[#e9b95a]" style={{ borderRadius: "80% 0 80% 0" }} />
+                            )}
                         </button>
                     ))}
                 </div>
@@ -449,84 +513,111 @@ function Stories({ scrollerRef, onExplore }) {
 export default function ProductDetail() {
     const navigate = useNavigate();
     const { state } = useLocation();
+    const reduce = useReducedMotion();
     const referralCode = state?.referralCode;
     const scrollerRef = useRef(null);
+    const introRef = useRef(null);
+    const introInView = useInView(introRef, { amount: 0.3, once: true });
+
+    const { scrollYProgress } = useScroll({ container: scrollerRef });
+    const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 24 });
 
     const onExplore = useCallback(() => navigate(NEXT_PAGE, { state: { referralCode } }), [navigate, referralCode]);
 
     return (
         <main
             ref={scrollerRef}
-            className="fx relative isolate h-[100svh] w-full max-w-full snap-y snap-proximity overflow-y-auto overflow-x-hidden bg-black text-stone-200 [text-shadow:0_1px_3px_rgba(0,0,0,0.75)]"
+            className="relative isolate h-[100svh] w-full max-w-full snap-y snap-proximity overflow-y-auto overflow-x-hidden bg-[#0f1d16] text-[#f1ead7]"
         >
             {STYLE_TAG}
+            <Backdrop reduce={reduce} />
 
-            {/* Fixed background image: slow zoom + dark overlay */}
-            <div className="pointer-events-none fixed inset-0 -z-20 overflow-hidden" aria-hidden="true">
-                <div className="amb h-full w-full" style={BG_ANIM}>
-                    <img src={BG_IMAGE} alt="" decoding="async" draggable={false} className="h-full w-full object-cover object-center" />
-                    <div className="absolute inset-0" style={{ background: "linear-gradient(rgba(5,13,11,.66), rgba(5,13,11,.9))" }} />
-                </div>
-                <span className="absolute -left-24 -top-24 h-[34rem] w-[34rem] rounded-full" style={{ background: "radial-gradient(circle, rgba(223,183,109,.2), transparent 68%)" }} />
-                <span className="absolute -right-24 top-1/3 h-[32rem] w-[32rem] rounded-full" style={{ background: "radial-gradient(circle, rgba(46,125,100,.28), transparent 68%)" }} />
-            </div>
-
-            <div className="amb-hide pointer-events-none fixed inset-0 -z-10 hidden overflow-hidden md:block" aria-hidden="true">
-                {PARTICLES.map(({ left, dur, delay }, i) => (
-                    <span
-                        key={i}
-                        className="absolute bottom-[-10px] h-[3px] w-[3px] rounded-full bg-amber-200 opacity-0 shadow-[0_0_10px_2px_rgba(255,210,120,0.5)]"
-                        style={{ left: `${left}%`, animation: `float ${dur}s linear ${delay}s infinite both` }}
-                    />
-                ))}
-            </div>
+            {/* scroll progress, a thin growing vine */}
+            <motion.div aria-hidden="true" className="fixed inset-x-0 top-0 z-50 h-[3px] origin-left bg-gradient-to-r from-[#e9b95a] to-[#f6dc9a] shadow-[0_0_10px_rgba(233,185,90,.7)]" style={{ scaleX: progress }} />
 
             {/* header stays on top while scrolling (zero height so it does not push content) */}
             <header className="pointer-events-none sticky top-0 z-40 h-0">
-                <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 pt-4 sm:px-8 lg:px-10" style={{ animation: "badge .7s ease .1s backwards" }}>
-                    <p className="flex items-center gap-2 text-[11px] tracking-[5px] text-amber-200">
-                        <span aria-hidden="true" className="amb inline-block text-lg text-amber-300" style={{ animation: "emblem 6s ease-in-out infinite" }}>✦</span>
+                <motion.div
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.7, delay: 0.1 }}
+                    className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 pt-4 sm:px-8 lg:px-10"
+                >
+                    <p className={`${SANS} flex items-center gap-2 text-[12px] font-semibold tracking-[0.3em] text-[#f1ead7]`}>
+                        <motion.span aria-hidden="true" className="inline-block" animate={reduce ? undefined : { rotate: [-10, 10, -10] }} transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}>
+                            <Sprout size={20} />
+                        </motion.span>
                         LEMORA VANAM
                     </p>
-                    {referralCode && <p className="text-[11px] tracking-[2px] text-emerald-200">✓ REFERRAL {referralCode} APPLIED</p>}
-                </div>
+                    {referralCode && (
+                        <p className={`${SANS} flex items-center gap-1.5 rounded-full bg-[#e9b95a]/15 px-3 py-1 text-[12px] font-medium tracking-[0.08em] text-[#f6dc9a] ring-1 ring-[#e9b95a]/40`}>
+                            <CheckCircle2 size={14} aria-hidden="true" /> REFERRAL {referralCode} APPLIED
+                        </p>
+                    )}
+                </motion.div>
             </header>
 
-            {/* SCREEN 1: intro */}
-            <section className="relative snap-start">
-                <div className="mx-auto grid h-[100svh] max-w-6xl content-center items-center gap-3 px-5 pb-10 pt-14 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:gap-10 lg:px-10">
-                    <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
-                        <h1 className="max-w-xl font-['Cinzel',serif] text-[1.7rem] font-bold leading-tight text-[#f5e7c8] sm:text-4xl lg:text-5xl">
-                            <span className="sr-only">Nutrition That Fits Every Generation.</span>
-                            <span aria-hidden="true"><AnimatedText text="Nutrition That Fits Every Generation." /></span>
+            {/* SCREEN 1…6: scroll-driven stories, first thing on the page */}
+            <Stories scrollerRef={scrollerRef} reduce={reduce} />
+
+            {/* LAST SCREEN: product intro (mounts when scrolled into view so its entrance animation plays) */}
+            <section ref={introRef} className="relative h-[100svh] snap-start">
+                {introInView && (
+                <>
+                <div className="mx-auto grid h-[100svh] max-w-6xl content-start items-center gap-3 px-5 pb-44 pt-20 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:grid-rows-[minmax(0,1fr)] lg:gap-10 lg:px-10 lg:pt-24">
+                    <div className="flex flex-col items-center self-start text-center lg:items-start lg:text-left">
+                        <h1 className={`${SERIF} max-w-xl text-[1.7rem] font-bold leading-tight text-[#f1ead7] sm:text-4xl lg:text-5xl`}>
+                            <AnimatedText text="Nutrition That Fits Every Generation." />
                         </h1>
-                        <p className="mt-3 max-w-md text-xs leading-6 text-stone-200 sm:text-sm" style={rise(0.6)}>
+
+                        <motion.p
+                            initial={{ opacity: 0, y: 18 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.6, delay: 0.6, ease: EASE }}
+                            className={`${SANS} mt-3 max-w-md text-sm leading-6 text-[#d6dcc4] sm:text-base`}
+                        >
                             One nutritional product, multiple lifestyle possibilities.
-                        </p>
-                        <span aria-hidden="true" className="mt-3 block h-px w-40 origin-left bg-gradient-to-r from-amber-300 to-transparent lg:mt-5" style={{ animation: "grow .8s ease .9s backwards" }} />
-                        <div className="mt-3 lg:mt-5" style={rise(0.8)}>
-                            <p className="text-[11px] tracking-[4px] text-amber-300">PRODUCT NAME</p>
-                            <p className="mt-1 bg-gradient-to-r from-[#fff3c4] via-[#e9b95a] to-[#fff3c4] bg-clip-text font-['Cinzel',serif] text-lg font-bold text-transparent sm:text-2xl lg:text-3xl">
-                                {PRODUCT_NAME}
-                            </p>
-                        </div>
-                        <p className="mt-3 hidden max-w-md text-sm leading-7 text-stone-200 lg:block" style={rise(0.95)}>
+                        </motion.p>
+
+                        <motion.p
+                            initial={{ opacity: 0, y: 18 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.6, delay: 0.75, ease: EASE }}
+                            className={`${SANS} mt-3 hidden max-w-md text-[15px] leading-7 text-[#d6dcc4] lg:block`}
+                        >
                             A convenient nutritional powder designed to complement everyday dietary routines, whether you are busy, active or building healthy habits for the whole family.
-                        </p>
+                        </motion.p>
+
                     </div>
 
-                    <ProductShowcase image={productJar} alt="Lemora Vanam Premium wild herbal powder jar" />
+                    <ProductShowcase image={productJar} alt="Lemora Vanam Premium wild herbal powder jar" reduce={reduce} />
                 </div>
 
-                {/* scroll cue */}
-                <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-4 flex flex-col items-center gap-2" style={rise(1.6)}>
-                    <span className="text-[10px] tracking-[5px] text-amber-200/80">SCROLL</span>
-                    <span className="amb block h-8 w-px bg-amber-300" style={{ animation: "cue 2s ease-in-out infinite" }} />
+                {/* product name pinned to the bottom of the screen */}
+                <div className="pointer-events-none absolute inset-x-0 bottom-28 lg:bottom-24">
+                    <div className="mx-auto flex max-w-6xl flex-col items-center px-5 text-center sm:px-8 lg:items-start lg:px-10 lg:text-left">
+                        <motion.span
+                            aria-hidden="true"
+                            initial={{ scaleX: 0, opacity: 0 }}
+                            animate={{ scaleX: 1, opacity: 1 }}
+                            transition={{ duration: 0.8, delay: 0.9 }}
+                            className="mb-3 block h-px w-40 origin-left bg-gradient-to-r from-[#e9b95a] to-transparent"
+                        />
+                        <motion.div
+                            initial={{ opacity: 0, y: 18 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.6, delay: 1, ease: EASE }}
+                        >
+                            <p className={`${SANS} text-[12px] font-semibold tracking-[0.25em] text-[#e9b95a]`}>PRODUCT NAME</p>
+                            <p className={`${SERIF} mt-1 text-lg font-bold text-[#f6dc9a] sm:text-2xl lg:text-3xl`}>{PRODUCT_NAME}</p>
+                        </motion.div>
+                    </div>
                 </div>
+
+                <ExploreButton onExplore={onExplore} reduce={reduce} />
+                </>
+                )}
             </section>
-
-            {/* SCREEN 2…7: scroll-driven stories, same place, one by one */}
-            <Stories scrollerRef={scrollerRef} onExplore={onExplore} />
         </main>
     );
 }
