@@ -1,67 +1,76 @@
 import React, { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import dashboard from "../assets/dashboard.png";
 import { useLang } from "../i18n/context";
 import { splitGraphemes, translateText } from "../i18n/translator";
 
 /* ============================ Settings ============================ */
 
-const BG_IMAGE = dashboard;          // background image (unchanged)
-const BG_ZOOM_MAX = 1.15;
 const BACK_PAGE = "/product-detail"; // "Back" opens this page
 const NEXT_PAGE = "/recommendation"; // "Continue" opens this page
 
 /* type: "single" = one answer, "multi" = many answers */
 const QUESTIONS = [
+  { id: "gender", q: "What is your gender?", type: "single", options: ["Male", "Female", "Other"] },
   {
-    id: "audience",
-    q: "Who is this product intended for?",
+    id: "ageGroup",
+    q: "Which age group do you belong to?",
     type: "single",
-    options: ["Myself", "My Child", "My Parents", "My Family"],
+    options: ["12–20 years", "21–30 years", "31–40 years", "41–50 years", "51–60 years", "Above 60 years"],
   },
   {
-    id: "age",
-    q: "What is your age group?",
+    id: "physicalActivity",
+    q: "Do you regularly engage in physical activities or exercise?",
     type: "single",
-    options: ["Below 12 years", "13–18 years", "19–30 years", "31–45 years", "46–60 years", "Above 60 years"],
-  },
-  {
-    id: "interest",
-    q: "What is your primary wellness interest?",
-    type: "single",
-    options: [
-      "Everyday Nutrition",
-      "Energy & Active Lifestyle",
-      "Fitness & Exercise",
-      "Children's Nutrition",
-      "Women's Wellness",
-      "Senior Nutrition",
-      "Family Wellness",
-    ],
-  },
-  {
-    id: "lifestyle",
-    q: "What best describes your lifestyle?",
-    type: "single",
-    options: ["Mostly sedentary", "Moderately active", "Highly active", "Regular gym / fitness routine"],
-  },
-  {
-    id: "allergy",
-    q: "Do you have any dietary restrictions or known allergies?",
-    type: "yesno", // Yes / No + text box when Yes
     options: ["Yes", "No"],
   },
   {
-    id: "concerns",
-    q: "Are there any specific nutritional concerns you would like us to know about?",
+    id: "healthConditions",
+    q: "Do you currently have any of the following health conditions?",
     type: "multi",
     options: [
-      "General nutritional support",
-      "Weight management goals",
-      "Fitness nutrition",
-      "Women's nutritional needs",
-      "Other",
+      "No health issues",
+      "Diabetes",
+      "High Blood Pressure (Hypertension)",
+      "Heart Disease",
+      "Kidney-Related Problems",
+      "Thyroid Disorders",
+      "Menopause-Related Issues",
+      "Irregular Menstruation",
+      "Nutritional or Vitamin Deficiencies",
+      "Asthma",
+      "Anaemia",
+      "Obesity",
+      "Arthritis",
+      "Fatty Liver Disease",
+      "Polycystic Ovary Syndrome (PCOS)",
+      "Osteoporosis",
+      "Breast Cancer",
+      "Other (Please Specify)",
     ],
+  },
+  {
+    id: "medicineSystem",
+    q: "Which system of medicine do you currently follow or prefer?",
+    type: "single",
+    options: ["Ayurveda", "Siddha", "Allopathy (Modern Medicine)", "Homeopathy", "Other"],
+  },
+  {
+    id: "medicationDuration",
+    q: "How long have you been taking medication for your health conditions?",
+    type: "single",
+    options: ["Less than 1 year", "1–3 years", "3–6 years", "6–10 years", "More than 10 years", "Not currently taking any medication"],
+  },
+  {
+    id: "monthlyHealthcareSpend",
+    q: "Approximately how much do you spend on healthcare and medical expenses per month?",
+    type: "single",
+    options: ["Below ₹1,000", "₹1,000–₹3,000", "₹3,000–₹6,000", "₹6,000–₹10,000", "More than ₹10,000"],
+  },
+  {
+    id: "purchaseFor",
+    q: "Who are you planning to purchase products for?",
+    type: "single",
+    options: ["For personal use", "For family members", "For others"],
   },
 ];
 
@@ -73,8 +82,6 @@ const FOCUS =
 /* .amb = looping / ambient animation (off for reduced motion)
    .amb-hide = decorative effect (hidden for reduced motion) */
 const css = `
-@keyframes bg-zoom { from { transform: scale(1) } to { transform: scale(${BG_ZOOM_MAX}) } }
-@keyframes bg-in   { from { opacity: 0 } to { opacity: 1 } }
 @keyframes rise    { from { opacity: 0; transform: translateY(18px) } to { opacity: 1; transform: none } }
 @keyframes grow    { from { transform: scaleX(0); opacity: 0 } to { transform: scaleX(1); opacity: 1 } }
 @keyframes emblem  { 0%,100% { transform: rotate(0) scale(1) } 50% { transform: rotate(180deg) scale(1.2) } }
@@ -98,9 +105,12 @@ const css = `
 @keyframes drift2 { 0% { transform: translate(0,0) scale(1) }   50% { transform: translate(-24vw,-12vh) scale(1.2) } 100% { transform: translate(-8vw,-28vh) scale(.9) } }
 @keyframes drift3 { 0% { transform: translate(0,0) scale(.9) }  50% { transform: translate(16vw,-20vh) scale(1.3) } 100% { transform: translate(-14vw,-6vh) scale(1) } }
 @keyframes blob   { 0%,100% { border-radius: 60% 40% 55% 45% / 50% 60% 40% 50% } 50% { border-radius: 42% 58% 46% 54% / 58% 44% 56% 42% } }
-@keyframes leaf   { 0% { opacity: 0; transform: translate3d(0,0,0) rotate(0) } 12% { opacity: .85 } 50% { transform: translate3d(var(--sx, 40px), -55vh, 0) rotate(180deg) } 100% { opacity: 0; transform: translate3d(0, -112vh, 0) rotate(360deg) } }
+@keyframes rays { 0% { opacity: .45; transform: rotate(-4deg) } 100% { opacity: .9; transform: rotate(4deg) } }
 @keyframes shimmer { from { background-position: 120% 0 } to { background-position: -120% 0 } }
 @keyframes ringspin { to { transform: rotate(360deg) } }
+
+/* swaying light rays */
+.pc-rays { left: -30%; top: -25%; width: 160%; height: 120%; transform-origin: 50% 0; background: repeating-linear-gradient(105deg, transparent 0 70px, rgba(255,226,154,.07) 70px 120px, transparent 120px 230px); -webkit-mask-image: linear-gradient(180deg, #000, transparent 70%); mask-image: linear-gradient(180deg, #000, transparent 70%); animation: rays 9s ease-in-out infinite alternate }
 
 /* scroll reveal */
 .reveal { opacity: 0; transform: translateY(40px) scale(.97); filter: blur(6px); transition: opacity .8s cubic-bezier(.2,.8,.2,1), transform .8s cubic-bezier(.2,.8,.2,1), filter .8s ease; transition-delay: var(--d, 0s); }
@@ -131,20 +141,17 @@ const rise = (delay) => ({ animation: `rise .8s ease ${delay}s backwards` });
 
 /* ============================ Static data ========================== */
 
+const HILLS = [
+  { color: "rgba(26,92,66,.55)", h: "46vh", k: -26, d: "M0 150 C160 60 300 90 460 130 C640 175 760 70 940 90 C1120 110 1260 40 1440 100 L1440 320 L0 320Z" },
+  { color: "rgba(14,62,46,.75)", h: "34vh", k: -44, d: "M0 120 C140 170 300 60 480 100 C660 140 800 190 980 130 C1140 80 1300 120 1440 70 L1440 320 L0 320Z" },
+  { color: "rgba(6,28,22,.95)", h: "22vh", k: -70, d: "M0 90 C180 40 320 140 520 90 C720 40 860 120 1040 80 C1220 40 1340 110 1440 60 L1440 320 L0 320Z" },
+];
+
 const ORBS = [
   { left: "-8%", top: "-10%", size: 620, color: "rgba(92,128,84,.5)", anim: "drift1", dur: 22 },
   { left: "55%", top: "5%", size: 560, color: "rgba(233,185,90,.26)", anim: "drift2", dur: 26, gold: true },
   { left: "20%", top: "55%", size: 600, color: "rgba(46,125,100,.3)", anim: "drift3", dur: 30, extra: true },
 ];
-
-const LEAVES = Array.from({ length: 14 }, (_, i) => ({
-  left: (i * 37 + 7) % 100,
-  dur: 14 + (i % 6) * 2,
-  delay: -(i * 1.9),
-  w: 7 + (i % 3) * 3,
-  sx: (i % 2 ? 1 : -1) * (30 + (i % 4) * 14),
-  extra: i >= 7,
-}));
 
 const reducedMotionQuery =
   typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
@@ -178,7 +185,162 @@ function useReveal() {
 
 /* ============================ Components =========================== */
 
-/* Backdrop: background image (kept) + drifting orbs, pointer spotlight,
+const LEAF_COLORS = ["96,150,84", "150,196,110", "232,184,74", "64,128,98", "198,222,140"];
+
+const makeLeaf = (w, h, anywhere) => ({
+  x: Math.random() * w,
+  y: anywhere ? Math.random() * h : -60,
+  z: Math.random(), /* 0 = near, 1 = far */
+  size: 14 + Math.random() * 16,
+  ay: Math.random() * 6.283, /* flip angle (gives the 3D turn) */
+  az: Math.random() * 6.283, /* in-plane spin */
+  vy: 16 + Math.random() * 22,
+  vx: (Math.random() - 0.5) * 14,
+  spinY: 0.6 + Math.random() * 1.4,
+  spinZ: (Math.random() - 0.5) * 0.8,
+  phase: Math.random() * 6.283,
+  rgb: LEAF_COLORS[Math.floor(Math.random() * LEAF_COLORS.length)],
+});
+
+function LeafScene3D({ progress = 0 }) {
+  const ref = useRef(null);
+  const progRef = useRef(progress);
+  progRef.current = progress;
+
+  useEffect(() => {
+    const canvas = ref.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return undefined;
+
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ptr = { x: 0, y: 0, tx: 0, ty: 0 };
+    let w = window.innerWidth;
+    let h = window.innerHeight;
+    let raf = 0;
+    let last = 0;
+    let t = 0;
+    const small = w < 640;
+    const leaves = Array.from({ length: small ? 12 : 24 }, () => makeLeaf(w, h, true)).sort((a, b) => b.z - a.z);
+    const flies = Array.from({ length: small ? 10 : 22 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 0.6 + Math.random() * 1.6,
+      sp: 0.15 + Math.random() * 0.3,
+      ph: Math.random() * 6.283,
+    }));
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const drawLeaf = (l, scroll) => {
+      const depth = 1 - l.z; /* 1 = near */
+      const s = 0.45 + depth * 1.1;
+      const flip = Math.cos(l.ay); /* squashes the leaf like a real 3D turn */
+      const px = l.x - ptr.x * 70 * depth;
+      const py = ((l.y - ptr.y * 45 * depth - scroll * (0.05 + depth * 0.2)) % (h + 120) + (h + 120)) % (h + 120) - 60;
+      const size = l.size * s;
+      const light = 0.35 + 0.65 * Math.abs(flip); /* brighter when facing you */
+      const alpha = (0.18 + 0.5 * depth) * light;
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(l.az);
+      ctx.scale(Math.max(0.08, Math.abs(flip)) * size * 0.55, size);
+      ctx.beginPath();
+      ctx.moveTo(0, -1);
+      ctx.bezierCurveTo(0.95, -0.5, 0.95, 0.5, 0, 1);
+      ctx.bezierCurveTo(-0.95, 0.5, -0.95, -0.5, 0, -1);
+      ctx.fillStyle = `rgba(${l.rgb},${alpha.toFixed(2)})`;
+      ctx.fill();
+      ctx.lineWidth = 0.05;
+      ctx.strokeStyle = `rgba(255,243,196,${(alpha * 0.9).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.moveTo(0, -1);
+      ctx.lineTo(0, 1);
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const draw = () => {
+      ctx.clearRect(0, 0, w, h);
+      const scroll = window.scrollY;
+      leaves.forEach((l) => drawLeaf(l, scroll));
+
+      /* fireflies */
+      flies.forEach((f) => {
+        const fx = (f.x + Math.sin(t * f.sp + f.ph) * 0.06) * w - ptr.x * 30;
+        const fy = (f.y + Math.cos(t * f.sp * 0.8 + f.ph) * 0.05) * h - ptr.y * 20;
+        const pulse = (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 1.6 + f.ph))) * (0.6 + 0.6 * progRef.current);
+        ctx.shadowColor = "rgba(252,211,77,0.95)";
+        ctx.shadowBlur = 12 + progRef.current * 12;
+        ctx.fillStyle = `rgba(255,236,170,${pulse.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(fx, fy, f.r, 0, 6.283);
+        ctx.fill();
+      });
+      ctx.shadowBlur = 0;
+    };
+
+    const frame = (now) => {
+      const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+      last = now;
+      t += dt;
+      ptr.x += (ptr.tx - ptr.x) * 0.06;
+      ptr.y += (ptr.ty - ptr.y) * 0.06;
+      leaves.forEach((l) => {
+        const depth = 1 - l.z;
+        l.y += l.vy * (0.5 + depth) * dt;
+        l.x += (l.vx + Math.sin(t * 0.7 + l.phase) * 18) * dt;
+        l.ay += l.spinY * dt;
+        l.az += l.spinZ * dt;
+        if (l.y > h + 60) Object.assign(l, makeLeaf(w, h, false), { z: l.z });
+        if (l.x > w + 60) l.x = -40;
+        if (l.x < -60) l.x = w + 40;
+      });
+      draw();
+      raf = requestAnimationFrame(frame);
+    };
+
+    const onMove = (e) => {
+      if (e.pointerType && e.pointerType !== "mouse") return;
+      ptr.tx = e.clientX / window.innerWidth - 0.5;
+      ptr.ty = e.clientY / window.innerHeight - 0.5;
+    };
+    const onVisibility = () => {
+      cancelAnimationFrame(raf);
+      if (!document.hidden && !reduce) {
+        last = performance.now();
+        raf = requestAnimationFrame(frame);
+      }
+    };
+
+    resize();
+    draw();
+    if (!reduce) {
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+      window.addEventListener("pointermove", onMove, { passive: true });
+      document.addEventListener("visibilitychange", onVisibility);
+    }
+    window.addEventListener("resize", resize);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("pointermove", onMove);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
+  return <canvas ref={ref} className="absolute inset-0 h-full w-full" />;
+}
+
+/* Backdrop: forest gradient + drifting orbs, pointer spotlight,
    dot grid, parallax, gold glow that grows with progress, floating leaves */
 function Backdrop({ progress }) {
   const ref = useRef(null);
@@ -231,11 +393,25 @@ function Backdrop({ progress }) {
       style={{ "--px": "50%", "--py": "30%", "--nx": 0, "--ny": 0, "--sy": 0 }}
       aria-hidden="true"
     >
-      {/* background image: slow zoom + darkening overlay (unchanged) */}
-      <div className="amb absolute inset-0" style={{ animation: "bg-zoom 12s ease-in-out infinite alternate, bg-in 1.2s ease backwards" }}>
-        <img src={BG_IMAGE} alt="" decoding="async" draggable={false} className="h-full w-full object-cover object-center" />
-        <div className="absolute inset-0" style={{ background: "linear-gradient(rgba(5,13,11,.6), rgba(5,13,11,.88))" }} />
-      </div>
+      {/* forest base: deep green gradient + soft sun glow at the top */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_-10%,#164536_0%,#0a1f1b_52%,#050f0c_100%)]" />
+      <div className="absolute left-1/2 top-[-18%] h-[60vh] w-[60vh] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,226,154,.22),transparent_68%)]" />
+
+      {/* layered hills: 3 depths that slide with the pointer */}
+      {HILLS.map((hill, i) => (
+        <div
+          key={i}
+          className="absolute -left-[6%] bottom-0 w-[112%] will-change-transform"
+          style={{ height: hill.h, transform: `translate3d(calc(var(--nx) * ${hill.k}px), 0, 0)` }}
+        >
+          <svg viewBox="0 0 1440 320" preserveAspectRatio="none" className="h-full w-full">
+            <path d={hill.d} fill={hill.color} />
+          </svg>
+        </div>
+      ))}
+
+      {/* swaying light rays */}
+      <div className="pc-rays amb absolute" />
 
       {/* orbs with parallax */}
       <div
@@ -283,23 +459,8 @@ function Backdrop({ progress }) {
         style={{ background: "radial-gradient(420px circle at var(--px) var(--py), rgba(241,214,157,.12), transparent 60%)" }}
       />
 
-      {/* drifting leaves */}
-      <div className="amb-hide absolute inset-0">
-        {LEAVES.map(({ left, dur, delay, w, sx, extra }, i) => (
-          <span
-            key={i}
-            className={`absolute bottom-[-20px] bg-[#cfe0a8]/60 opacity-0 shadow-[0_0_8px_2px_rgba(233,185,90,.3)] will-change-transform ${extra ? "hidden md:block" : ""}`}
-            style={{
-              left: `${left}%`,
-              width: w,
-              height: w * 1.6,
-              borderRadius: "80% 0 80% 0",
-              "--sx": `${sx}px`,
-              animation: `leaf ${dur}s linear ${delay}s infinite both`,
-            }}
-          />
-        ))}
-      </div>
+      {/* real 3D leaves + fireflies (glow grows with progress) */}
+      <LeafScene3D progress={progress} />
     </div>
   );
 }
@@ -399,6 +560,12 @@ function QuestionCard({ index, total, question, answered, invalid, delay, childr
     const r = el.getBoundingClientRect();
     el.style.setProperty("--mx", `${(e.clientX - r.left).toFixed(0)}px`);
     el.style.setProperty("--my", `${(e.clientY - r.top).toFixed(0)}px`);
+    const px = (e.clientX - r.left) / r.width - 0.5;
+    const py = (e.clientY - r.top) / r.height - 0.5;
+    el.style.transform = `perspective(1000px) rotateX(${(-py * 3).toFixed(2)}deg) rotateY(${(px * 3).toFixed(2)}deg)`;
+  }, []);
+  const onLeave = useCallback(() => {
+    if (ref.current) ref.current.style.transform = "";
   }, []);
   const last = index === total - 1;
 
@@ -438,8 +605,9 @@ function QuestionCard({ index, total, question, answered, invalid, delay, childr
           ref={ref}
           id={`card-${index}`}
           onPointerMove={onMove}
+          onPointerLeave={onLeave}
           aria-labelledby={`q-${index}`}
-          className={`group/q relative mb-4 min-w-0 flex-1 scroll-mt-24 overflow-hidden rounded-2xl border bg-[#0c201c]/45 p-5 backdrop-blur-lg transition-all duration-500 hover:-translate-y-0.5 ${invalid
+          className={`group/q relative mb-4 min-w-0 flex-1 scroll-mt-24 overflow-hidden rounded-2xl border bg-[#0c201c]/45 p-5 backdrop-blur-lg transition-[border-color,box-shadow,transform] duration-300 ${invalid
               ? "border-red-400/70"
               : answered
                 ? "border-amber-300/50 shadow-[0_8px_34px_rgba(223,183,109,0.14)]"
@@ -480,7 +648,7 @@ function QuestionCard({ index, total, question, answered, invalid, delay, childr
 /* ============================== Page =============================== */
 
 export default function WellnessGoals() {
-  const allergyRef = useRef(null);
+  const otherHealthConditionRef = useRef(null);
   const doneTimer = useRef(0);
   const advTimer = useRef(0);
   const alive = useRef(true);
@@ -490,13 +658,15 @@ export default function WellnessGoals() {
   const referralCode = state?.referralCode; // sent from the earlier pages
 
   const [answers, setAnswers] = useState({
-    audience: "",
-    age: "",
-    interest: "",
-    lifestyle: "",
-    allergy: "",        // "Yes" | "No"
-    allergyText: "",
-    concerns: [],       // multi select
+    gender: "",
+    ageGroup: "",
+    physicalActivity: "",
+    healthConditions: [],
+    otherHealthConditionText: "",
+    medicineSystem: "",
+    medicationDuration: "",
+    monthlyHealthcareSpend: "",
+    purchaseFor: "",
   });
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState("idle"); // idle | done
@@ -528,10 +698,9 @@ export default function WellnessGoals() {
 
   const setSingle = (id, value) => {
     const firstTime = !answers[id];
-    setAnswers((a) => ({ ...a, [id]: a[id] === value && id === "allergy" ? a[id] : value }));
+    setAnswers((a) => ({ ...a, [id]: value }));
     clearError(id);
-    if (id === "allergy" && value === "Yes") setTimeout(() => allergyRef.current?.focus(), 150);
-    else if (firstTime) advanceFrom(id);
+    if (firstTime) advanceFrom(id);
   };
 
   const toggleMulti = (id, value) => {
@@ -543,8 +712,13 @@ export default function WellnessGoals() {
   };
 
   const isAnswered = (q) => {
-    if (q.type === "multi") return answers[q.id].length > 0;
-    if (q.type === "yesno") return answers.allergy === "No" || (answers.allergy === "Yes" && answers.allergyText.trim().length > 0);
+    if (q.type === "multi") {
+      if (answers[q.id].length === 0) return false;
+      if (q.id === "healthConditions" && answers[q.id].includes("Other (Please Specify)")) {
+        return answers.otherHealthConditionText.trim().length > 0;
+      }
+      return true;
+    }
     return Boolean(answers[q.id]);
   };
 
@@ -561,14 +735,18 @@ export default function WellnessGoals() {
 
     const firstBad = QUESTIONS.find((q) => next[q.id]);
     if (firstBad) {
-      document.getElementById(`q-${QUESTIONS.indexOf(firstBad)}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
-      if (firstBad.id === "allergy" && answers.allergy === "Yes") allergyRef.current?.focus();
+      document.getElementById(`card-${QUESTIONS.indexOf(firstBad)}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (firstBad.id === "healthConditions" && answers.healthConditions.includes("Other (Please Specify)")) {
+        otherHealthConditionRef.current?.focus();
+      }
       return;
     }
 
     const payload = {
       ...answers,
-      allergyText: answers.allergy === "Yes" ? answers.allergyText.trim() : "",
+      otherHealthConditionText: answers.healthConditions.includes("Other (Please Specify)")
+        ? answers.otherHealthConditionText.trim()
+        : "",
     };
     // TODO: send `payload` to your API here
     // await fetch("/api/wellness", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
@@ -675,36 +853,28 @@ export default function WellnessGoals() {
               )}
 
               {q.type === "multi" && (
-                <div role="group" aria-labelledby={`q-${i}`} className="flex flex-wrap gap-2">
-                  {q.options.map((opt) => (
-                    <Chip key={opt} role="checkbox" label={opt} selected={answers[q.id].includes(opt)} onClick={() => toggleMulti(q.id, opt)} />
-                  ))}
-                </div>
-              )}
-
-              {q.type === "yesno" && (
                 <>
-                  <div role="radiogroup" aria-labelledby={`q-${i}`} className="flex flex-wrap gap-2">
+                  <div role="group" aria-labelledby={`q-${i}`} className="flex flex-wrap gap-2">
                     {q.options.map((opt) => (
-                      <Chip key={opt} role="radio" label={opt} selected={answers.allergy === opt} onClick={() => setSingle("allergy", opt)} />
+                      <Chip key={opt} role="checkbox" label={opt} selected={answers[q.id].includes(opt)} onClick={() => toggleMulti(q.id, opt)} />
                     ))}
                   </div>
 
-                  {answers.allergy === "Yes" && (
+                  {q.id === "healthConditions" && answers.healthConditions.includes("Other (Please Specify)") && (
                     <div className="overflow-hidden" style={{ animation: "slidedown .4s ease backwards" }}>
-                      <label htmlFor="allergy-text" className="mb-2 mt-4 block text-[11px] text-stone-400">
-                        If yes, please specify.
+                      <label htmlFor="other-health-condition" className="mb-2 mt-4 block text-[11px] text-stone-400">
+                        Please specify your other health condition.
                       </label>
                       <input
-                        ref={allergyRef}
-                        id="allergy-text"
+                        ref={otherHealthConditionRef}
+                        id="other-health-condition"
                         type="text"
-                        value={answers.allergyText}
+                        value={answers.otherHealthConditionText}
                         onChange={(e) => {
-                          setAnswers((a) => ({ ...a, allergyText: e.target.value }));
-                          clearError("allergy");
+                          setAnswers((a) => ({ ...a, otherHealthConditionText: e.target.value }));
+                          clearError("healthConditions");
                         }}
-                        placeholder="Restrictions or allergies"
+                        placeholder="Specify the health condition"
                         maxLength={120}
                         autoComplete="off"
                         className="w-full rounded-xl border border-amber-200/25 bg-white/[0.06] px-4 py-2.5 text-sm text-[#f5e7c8] outline-none transition-all duration-300 placeholder:text-stone-500 hover:border-amber-300/60 focus:border-amber-300 focus:shadow-[0_0_18px_rgba(223,183,109,0.2)]"

@@ -17,7 +17,6 @@ import {
   Users,
   Briefcase,
 } from "lucide-react";
-import dashboard from "../assets/dashboard.png";
 import {
   emptyAddress,
   formatAddress,
@@ -81,7 +80,6 @@ const UA_CSS = `
 @keyframes ua-growY  { from { transform: scaleY(0) } to { transform: scaleY(1) } }
 @keyframes ua-spin   { to { transform: rotate(360deg) } }
 @keyframes ua-angle  { to { --ua-angle: 360deg } }
-@keyframes ua-rise   { 0% { transform: translateY(0); opacity: 0 } 15%,80% { opacity: .9 } 100% { transform: translateY(-105vh); opacity: 0 } }
 @keyframes ua-ring   { from { transform: scale(.4); opacity: .9 } to { transform: scale(2.6); opacity: 0 } }
 @keyframes ua-in     { from { opacity: 0; transform: translateY(36px) scale(.96); filter: blur(8px) } to { opacity: 1; transform: none; filter: none } }
 @keyframes ua-swap   { from { opacity: 0; transform: translateX(28px); filter: blur(4px) } to { opacity: 1; transform: none; filter: none } }
@@ -98,7 +96,6 @@ const UA_CSS = `
 .ua-out  { animation: ua-out .35s ease-in forwards; pointer-events: none }
 
 .ua-draw  { transform-origin: left; animation: ua-grow 1.4s cubic-bezier(.2,.8,.2,1) .5s both }
-.ua-spark { opacity: 0; animation: ua-rise linear infinite }
 
 /* ---------- open sections: no panel, only a gold hairline ---------- */
 .ua-box { position: relative; height: 100%; text-shadow: 0 1px 2px #000, 0 0 12px rgba(0,0,0,.9); font-weight: 500 }
@@ -175,18 +172,21 @@ input:checked + .ua-switch::after { transform: translateX(18px); background: #18
 
 @keyframes ua-shimmer { from { background-position: 120% 0 } to { background-position: -120% 0 } }
 
+/* backdrop: swaying light rays */
+@keyframes ua-rays { 0% { opacity: .45; transform: rotate(-4deg) } 100% { opacity: .9; transform: rotate(4deg) } }
+.ua-rays { left: -30%; top: -25%; width: 160%; height: 120%; transform-origin: 50% 0; background: repeating-linear-gradient(105deg, transparent 0 70px, rgba(255,226,154,.07) 70px 120px, transparent 120px 230px); -webkit-mask-image: linear-gradient(180deg, #000, transparent 70%); mask-image: linear-gradient(180deg, #000, transparent 70%); animation: ua-rays 9s ease-in-out infinite alternate }
+
 /* scroll reveal */
 .ua-reveal { opacity: 0; transform: translateY(36px) scale(.97); transition: opacity .7s cubic-bezier(.2,.8,.2,1), transform .7s cubic-bezier(.2,.8,.2,1); transition-delay: var(--d, 0s) }
 .ua-reveal.in { opacity: 1; transform: none }
 
 @media (prefers-reduced-motion: reduce) {
   .ua-in, .ua-swap, .ua-draw, .ua-avatar::before, .ua-ripple, .ua-box::before, .ua-icon,
-  .ua-shine::after, .ua-shake, .ua-pop, .ua-bar, .ua-line, .ua-pending { animation: none !important }
-    .ua-spark { display: none }
-    .ua-amb { animation: none !important }
-    .ua-wave, .ua-ring { display: none }
-    .ua-reveal { opacity: 1; transform: none }
-    .ua-tilt { transform: none !important }
+  .ua-shine::after, .ua-shake, .ua-pop, .ua-bar, .ua-line, .ua-pending, .ua-rays { animation: none !important }
+  .ua-amb { animation: none !important }
+  .ua-wave, .ua-ring { display: none }
+  .ua-reveal { opacity: 1; transform: none }
+  .ua-tilt { transform: none !important }
 }
 `;
 
@@ -211,8 +211,18 @@ const SMALL_BTN =
   `inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm tracking-[1.5px] transition duration-300 hover:-translate-y-0.5 active:scale-95 ${FOCUS}`;
 
 /* =====================================================
-   BACKGROUND: image + interactive colour pattern
+   BACKGROUND (hard-coded, no image)
+   forest gradient, light rays, parallax hills, real 3D
+   falling leaves + fireflies (canvas), orbs, pointer
+   dot-grid / spotlight, cursor ring, click waves and the
+   scroll progress line.
 ===================================================== */
+
+const HILLS = [
+  { color: "rgba(26,92,66,.55)", h: "46vh", k: -26, d: "M0 150 C160 60 300 90 460 130 C640 175 760 70 940 90 C1120 110 1260 40 1440 100 L1440 320 L0 320Z" },
+  { color: "rgba(14,62,46,.75)", h: "34vh", k: -44, d: "M0 120 C140 170 300 60 480 100 C660 140 800 190 980 130 C1140 80 1300 120 1440 70 L1440 320 L0 320Z" },
+  { color: "rgba(6,28,22,.95)", h: "22vh", k: -70, d: "M0 90 C180 40 320 140 520 90 C720 40 860 120 1040 80 C1220 40 1340 110 1440 60 L1440 320 L0 320Z" },
+];
 
 const ORBS = [
   { left: "-10%", top: "-14%", size: 600, color: "rgba(223,183,109,.26)", anim: "ua-d1", dur: 24 },
@@ -221,9 +231,162 @@ const ORBS = [
   { left: "62%", top: "60%", size: 520, color: "rgba(241,214,157,.18)", anim: "ua-d4", dur: 26, extra: true },
 ];
 
-/* Background image + interactive colour pattern on top:
-   image (slow zoom) -> drifting colour orbs with pointer/scroll parallax
-   -> dot grid that lights up around the pointer -> spotlight -> sparkles */
+/* ---------- 3D leaves + fireflies (canvas) ---------- */
+const LEAF_COLORS = ["96,150,84", "150,196,110", "232,184,74", "64,128,98", "198,222,140"];
+
+const makeLeaf = (w, h, anywhere) => ({
+  x: Math.random() * w,
+  y: anywhere ? Math.random() * h : -60,
+  z: Math.random(), /* 0 = near, 1 = far */
+  size: 14 + Math.random() * 16,
+  ay: Math.random() * 6.283, /* flip angle (gives the 3D turn) */
+  az: Math.random() * 6.283, /* in-plane spin */
+  vy: 16 + Math.random() * 22,
+  vx: (Math.random() - 0.5) * 14,
+  spinY: 0.6 + Math.random() * 1.4,
+  spinZ: (Math.random() - 0.5) * 0.8,
+  phase: Math.random() * 6.283,
+  rgb: LEAF_COLORS[Math.floor(Math.random() * LEAF_COLORS.length)],
+});
+
+function LeafScene3D() {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const canvas = ref.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return undefined;
+
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ptr = { x: 0, y: 0, tx: 0, ty: 0 };
+    let w = window.innerWidth;
+    let h = window.innerHeight;
+    let raf = 0;
+    let last = 0;
+    let t = 0;
+    const small = w < 640;
+    const leaves = Array.from({ length: small ? 12 : 24 }, () => makeLeaf(w, h, true)).sort((a, b) => b.z - a.z);
+    const flies = Array.from({ length: small ? 10 : 22 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 0.6 + Math.random() * 1.6,
+      sp: 0.15 + Math.random() * 0.3,
+      ph: Math.random() * 6.283,
+    }));
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const drawLeaf = (l, scroll) => {
+      const depth = 1 - l.z; /* 1 = near */
+      const s = 0.45 + depth * 1.1;
+      const flip = Math.cos(l.ay); /* squashes the leaf like a real 3D turn */
+      const px = l.x - ptr.x * 70 * depth;
+      const py = ((l.y - ptr.y * 45 * depth - scroll * (0.05 + depth * 0.2)) % (h + 120) + (h + 120)) % (h + 120) - 60;
+      const size = l.size * s;
+      const light = 0.35 + 0.65 * Math.abs(flip); /* brighter when facing you */
+      const alpha = (0.18 + 0.5 * depth) * light;
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(l.az);
+      ctx.scale(Math.max(0.08, Math.abs(flip)) * size * 0.55, size);
+      ctx.beginPath();
+      ctx.moveTo(0, -1);
+      ctx.bezierCurveTo(0.95, -0.5, 0.95, 0.5, 0, 1);
+      ctx.bezierCurveTo(-0.95, 0.5, -0.95, -0.5, 0, -1);
+      ctx.fillStyle = `rgba(${l.rgb},${alpha.toFixed(2)})`;
+      ctx.fill();
+      ctx.lineWidth = 0.05;
+      ctx.strokeStyle = `rgba(255,243,196,${(alpha * 0.9).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.moveTo(0, -1);
+      ctx.lineTo(0, 1);
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const draw = () => {
+      ctx.clearRect(0, 0, w, h);
+      const scroll = window.scrollY;
+      leaves.forEach((l) => drawLeaf(l, scroll));
+
+      /* fireflies */
+      flies.forEach((f) => {
+        const fx = (f.x + Math.sin(t * f.sp + f.ph) * 0.06) * w - ptr.x * 30;
+        const fy = (f.y + Math.cos(t * f.sp * 0.8 + f.ph) * 0.05) * h - ptr.y * 20;
+        const pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 1.6 + f.ph));
+        ctx.shadowColor = "rgba(252,211,77,0.95)";
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = `rgba(255,236,170,${pulse.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(fx, fy, f.r, 0, 6.283);
+        ctx.fill();
+      });
+      ctx.shadowBlur = 0;
+    };
+
+    const frame = (now) => {
+      const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+      last = now;
+      t += dt;
+      ptr.x += (ptr.tx - ptr.x) * 0.06;
+      ptr.y += (ptr.ty - ptr.y) * 0.06;
+      leaves.forEach((l) => {
+        const depth = 1 - l.z;
+        l.y += l.vy * (0.5 + depth) * dt;
+        l.x += (l.vx + Math.sin(t * 0.7 + l.phase) * 18) * dt;
+        l.ay += l.spinY * dt;
+        l.az += l.spinZ * dt;
+        if (l.y > h + 60) Object.assign(l, makeLeaf(w, h, false), { z: l.z });
+        if (l.x > w + 60) l.x = -40;
+        if (l.x < -60) l.x = w + 40;
+      });
+      draw();
+      raf = requestAnimationFrame(frame);
+    };
+
+    const onMove = (e) => {
+      if (e.pointerType && e.pointerType !== "mouse") return;
+      ptr.tx = e.clientX / window.innerWidth - 0.5;
+      ptr.ty = e.clientY / window.innerHeight - 0.5;
+    };
+    const onVisibility = () => {
+      cancelAnimationFrame(raf);
+      if (!document.hidden && !reduce) {
+        last = performance.now();
+        raf = requestAnimationFrame(frame);
+      }
+    };
+
+    resize();
+    draw();
+    if (!reduce) {
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+      window.addEventListener("pointermove", onMove, { passive: true });
+      document.addEventListener("visibilitychange", onVisibility);
+    }
+    window.addEventListener("resize", resize);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("pointermove", onMove);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
+  return <canvas ref={ref} className="absolute inset-0 h-full w-full" />;
+}
+
+
+/* ---------- Backdrop ---------- */
 function Backdrop() {
   const ref = useRef(null);
   const [waves, setWaves] = useState([]);
@@ -236,6 +399,7 @@ function Backdrop() {
     let py = null;
     let sy = 0;
     let sp = 0;
+    const timers = new Set();
 
     const apply = () => {
       raf = 0;
@@ -267,7 +431,11 @@ function Backdrop() {
       onMove(e);
       const id = e.timeStamp + Math.random();
       setWaves((w) => [...w.slice(-4), { id, x: e.clientX, y: e.clientY }]);
-      setTimeout(() => setWaves((w) => w.filter((v) => v.id !== id)), 900);
+      const t = setTimeout(() => {
+        timers.delete(t);
+        setWaves((w) => w.filter((v) => v.id !== id));
+      }, 900);
+      timers.add(t);
     };
 
     window.addEventListener("pointermove", onMove, { passive: true });
@@ -277,6 +445,7 @@ function Backdrop() {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onDown);
       window.removeEventListener("scroll", onScroll);
+      timers.forEach(clearTimeout);
       if (raf) cancelAnimationFrame(raf);
     };
   }, []);
@@ -285,20 +454,28 @@ function Backdrop() {
     <div
       ref={ref}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 -z-20 overflow-hidden"
+      className="pointer-events-none fixed inset-0 -z-20 overflow-hidden bg-[#050f0c]"
       style={{ "--px": "50%", "--py": "30%", "--nx": 0, "--ny": 0, "--sy": 0 }}
     >
-      {/* background image (unchanged) */}
-      <div className="h-full w-full animate-bg-zoom">
-        <img
-          src={dashboard}
-          alt=""
-          decoding="async"
-          draggable={false}
-          className="h-full w-full object-cover object-center"
-        />
-        <div className="absolute inset-0 lm-veil" />
-      </div>
+      {/* forest base + sun glow */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_-10%,#164536_0%,#0a1f1b_52%,#050f0c_100%)]" />
+      <div className="absolute left-1/2 top-[-18%] h-[60vh] w-[60vh] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,226,154,.22),transparent_68%)]" />
+
+      {/* swaying light rays */}
+      <div className="ua-rays absolute" />
+
+      {/* layered hills (parallax with the pointer) */}
+      {HILLS.map((hill, i) => (
+        <div
+          key={i}
+          className="absolute -left-[6%] bottom-0 w-[112%] will-change-transform"
+          style={{ height: hill.h, transform: `translate3d(calc(var(--nx) * ${hill.k}px), 0, 0)` }}
+        >
+          <svg viewBox="0 0 1440 320" preserveAspectRatio="none" className="h-full w-full">
+            <path d={hill.d} fill={hill.color} />
+          </svg>
+        </div>
+      ))}
 
       {/* orbs with pointer + scroll parallax */}
       <div
@@ -321,6 +498,9 @@ function Backdrop() {
         ))}
       </div>
 
+      {/* real 3D leaves + fireflies */}
+      <LeafScene3D />
+
       {/* bright dot grid revealed around the pointer */}
       <div
         className="absolute inset-0 opacity-70"
@@ -332,7 +512,7 @@ function Backdrop() {
         }}
       />
 
-      {/* soft spotlight following the pointer */}
+      {/* pointer spotlight */}
       <div
         className="absolute inset-0"
         style={{ background: "radial-gradient(420px circle at var(--px) var(--py), rgba(241,214,157,.13), transparent 60%)" }}
@@ -350,19 +530,6 @@ function Backdrop() {
       {/* click waves */}
       {waves.map((w) => (
         <span key={w.id} className="ua-wave" style={{ left: w.x, top: w.y }} />
-      ))}
-
-      {/* rising gold sparkles */}
-      {Array.from({ length: 12 }, (_, i) => (
-        <span
-          key={`s${i}`}
-          className="ua-spark absolute bottom-0 h-1 w-1 rounded-full bg-amber-200 shadow-[0_0_8px_2px_rgba(255,201,77,.8)]"
-          style={{
-            left: `${(i * 41 + 9) % 100}%`,
-            animationDuration: `${10 + (i % 5) * 3}s`,
-            animationDelay: `${(i % 6) * 1.2}s`,
-          }}
-        />
       ))}
     </div>
   );
@@ -922,426 +1089,426 @@ function UserAccount() {
             title="Everything about your membership"
             text="Profile, delivery, activity and security, all in one place."
           />
-        <div className="grid gap-5 lg:grid-cols-[0.85fr_1.15fr]">
-          {/* PROFILE CARD */}
-          <Box delay={0.55} className="flex flex-col">
-            <div className="flex flex-col items-center border-b border-amber-200/15 px-5 pb-5 pt-7 text-center">
-              <span className="ua-avatar">
-                <span className="flex h-20 w-20 items-center justify-center rounded-full border border-amber-300/60 bg-[#0b1f1b] font-cinzel text-2xl font-bold text-amber-100 fx-box-glow">
-                  {MEMBER.initials}
+          <div className="grid gap-5 lg:grid-cols-[0.85fr_1.15fr]">
+            {/* PROFILE CARD */}
+            <Box delay={0.55} className="flex flex-col">
+              <div className="flex flex-col items-center border-b border-amber-200/15 px-5 pb-5 pt-7 text-center">
+                <span className="ua-avatar">
+                  <span className="flex h-20 w-20 items-center justify-center rounded-full border border-amber-300/60 bg-[#0b1f1b] font-cinzel text-2xl font-bold text-amber-100 fx-box-glow">
+                    {MEMBER.initials}
+                  </span>
                 </span>
-              </span>
 
-              <p className="mt-4 max-w-full truncate font-cinzel text-lg font-bold text-[#f5e7c8] fx-text-glow">
-                {MEMBER.name}
-              </p>
-              <p className="max-w-full truncate text-sm font-medium text-[#f1e9d6]">{MEMBER.email}</p>
-              <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-300/30 bg-emerald-400/10 px-3 py-1 text-sm tracking-[2px] text-emerald-200">
-                <Check size={10} aria-hidden="true" />
-                {MEMBER.status.toUpperCase()}
-              </span>
-              <p className={`${LABEL} mt-5`}>LEMORA PREMIUM MEMBERSHIP</p>
-              <p className="mt-1 font-cinzel text-3xl font-bold text-[#f5e7c8] fx-text-hero">
-                ₹{MEMBER.amount} <span className="text-base font-medium text-amber-100">{MEMBER.period}</span>
-              </p>
-            </div>
+                <p className="mt-4 max-w-full truncate font-cinzel text-lg font-bold text-[#f5e7c8] fx-text-glow">
+                  {MEMBER.name}
+                </p>
+                <p className="max-w-full truncate text-sm font-medium text-[#f1e9d6]">{MEMBER.email}</p>
+                <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-300/30 bg-emerald-400/10 px-3 py-1 text-sm tracking-[2px] text-emerald-200">
+                  <Check size={10} aria-hidden="true" />
+                  {MEMBER.status.toUpperCase()}
+                </span>
+                <p className={`${LABEL} mt-5`}>LEMORA PREMIUM MEMBERSHIP</p>
+                <p className="mt-1 font-cinzel text-3xl font-bold text-[#f5e7c8] fx-text-hero">
+                  ₹{MEMBER.amount} <span className="text-base font-medium text-amber-100">{MEMBER.period}</span>
+                </p>
+              </div>
 
-            <dl className="space-y-2 px-5 py-4">
-              {[
-                ["Member ID", MEMBER.memberId],
-                ["Phone", MEMBER.phone],
-                ["Plan", currentPlan],
-                ["Joined", MEMBER.joined],
-              ].map(([label, value], i) => (
-                <div
-                  key={label}
-                  className="ua-swap"
-                  style={{ "--d": `${0.8 + i * 0.1}s` }}
-                >
-                  <div className="ua-tile flex items-start justify-between gap-4 px-4 py-3">
-                    <dt className={LABEL}>{label.toUpperCase()}</dt>
-                    <dd className="max-w-[62%] text-right text-sm font-medium leading-5 text-[#f1e9d6]">
-                      {value}
-                    </dd>
+              <dl className="space-y-2 px-5 py-4">
+                {[
+                  ["Member ID", MEMBER.memberId],
+                  ["Phone", MEMBER.phone],
+                  ["Plan", currentPlan],
+                  ["Joined", MEMBER.joined],
+                ].map(([label, value], i) => (
+                  <div
+                    key={label}
+                    className="ua-swap"
+                    style={{ "--d": `${0.8 + i * 0.1}s` }}
+                  >
+                    <div className="ua-tile flex items-start justify-between gap-4 px-4 py-3">
+                      <dt className={LABEL}>{label.toUpperCase()}</dt>
+                      <dd className="max-w-[62%] text-right text-sm font-medium leading-5 text-[#f1e9d6]">
+                        {value}
+                      </dd>
+                    </div>
                   </div>
+                ))}
+              </dl>
+
+              <div className="mt-auto p-5 pt-1">
+                <p className={LABEL}>YOUR REFERRAL CODE</p>
+
+                <div className="mt-2 flex items-stretch gap-2">
+                  <span className="flex min-w-0 flex-1 items-center justify-center rounded-2xl border border-dashed border-amber-100/80 bg-black/55 px-4 py-3 font-cinzel text-base font-bold tracking-[3px] text-amber-50 drop-shadow-[0_0_8px_rgba(255,230,140,0.95)] fx-text-shimmer">
+                    {MEMBER.referralCode}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={copyCode}
+                    aria-label="Copy referral code"
+                    className={`relative flex w-12 shrink-0 items-center justify-center rounded-2xl border transition duration-300 active:scale-90 ${FOCUS} ${
+                      copied
+                        ? "border-emerald-300/70 bg-emerald-400/15 text-emerald-200"
+                        : "border-amber-200/30 bg-black/25 text-amber-100 hover:border-amber-300/70 hover:bg-black/45"
+                    }`}
+                  >
+                    {copied && <span key={copyKey} aria-hidden="true" className="ua-ripple" />}
+                    <span key={copied ? "ok" : "copy"} className="ua-pop">
+                      {copied ? (
+                        <Check size={16} aria-hidden="true" />
+                      ) : (
+                        <Copy size={16} aria-hidden="true" />
+                      )}
+                    </span>
+                  </button>
                 </div>
-              ))}
-            </dl>
 
-            <div className="mt-auto p-5 pt-1">
-              <p className={LABEL}>YOUR REFERRAL CODE</p>
-
-              <div className="mt-2 flex items-stretch gap-2">
-                <span className="flex min-w-0 flex-1 items-center justify-center rounded-2xl border border-dashed border-amber-100/80 bg-black/55 px-4 py-3 font-cinzel text-base font-bold tracking-[3px] text-amber-50 drop-shadow-[0_0_8px_rgba(255,230,140,0.95)] fx-text-shimmer">
-                  {MEMBER.referralCode}
-                </span>
+                <p aria-live="polite" className="mt-2 h-4 text-sm text-[#e6dabd]">
+                  {copied ? "Code copied to clipboard." : "Share this code to invite friends."}
+                </p>
 
                 <button
                   type="button"
-                  onClick={copyCode}
-                  aria-label="Copy referral code"
-                  className={`relative flex w-12 shrink-0 items-center justify-center rounded-2xl border transition duration-300 active:scale-90 ${FOCUS} ${
-                    copied
-                      ? "border-emerald-300/70 bg-emerald-400/15 text-emerald-200"
-                      : "border-amber-200/30 bg-black/25 text-amber-100 hover:border-amber-300/70 hover:bg-black/45"
-                  }`}
+                  onClick={() => navigate(NEXT_PAGE)}
+                  className={`${PRIMARY_BTN} mt-3 w-full`}
                 >
-                  {copied && <span key={copyKey} aria-hidden="true" className="ua-ripple" />}
-                  <span key={copied ? "ok" : "copy"} className="ua-pop">
-                    {copied ? (
-                      <Check size={16} aria-hidden="true" />
-                    ) : (
-                      <Copy size={16} aria-hidden="true" />
-                    )}
-                  </span>
+                  Invite a Friend
                 </button>
               </div>
+            </Box>
 
-              <p aria-live="polite" className="mt-2 h-4 text-sm text-[#e6dabd]">
-                {copied ? "Code copied to clipboard." : "Share this code to invite friends."}
-              </p>
-
-              <button
-                type="button"
-                onClick={() => navigate(NEXT_PAGE)}
-                className={`${PRIMARY_BTN} mt-3 w-full`}
-              >
-                Invite a Friend
-              </button>
-            </div>
-          </Box>
-
-          {/* TABBED PANEL */}
-          <Box delay={0.68}>
-            <div className="flex justify-center border-b border-amber-200/15 p-4">
-              <div
-                ref={tabsRef}
-                className="relative flex flex-wrap justify-center gap-1 rounded-[26px] border border-amber-200/15 bg-black/35 p-1.5"
-                role="tablist"
-                aria-label="Account sections"
-              >
-                {/* sliding pill */}
-                {ind && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute z-0 rounded-full bg-gradient-to-r from-amber-200 to-amber-300 shadow-[0_0_22px_rgba(223,183,109,0.55)] transition-all duration-500 ease-[cubic-bezier(.3,1.4,.5,1)]"
-                    style={ind}
-                  />
-                )}
-
-                {TABS.map((t) => (
-                  <TabButton
-                    key={t.id}
-                    id={t.id}
-                    active={tab === t.id}
-                    onClick={() => setTab(t.id)}
-                  >
-                    {t.label.toUpperCase()}
-                  </TabButton>
-                ))}
-              </div>
-            </div>
-
-            {/* key makes the content animate on every tab change */}
-            <div key={`${tab}-${formOpen}`} className="ua-swap p-5 sm:p-6">
-              {tab === "overview" && (
-                <div>
-                  <h2 className={TITLE}>Membership Overview</h2>
-                  <p className="mt-2 text-sm leading-7 text-[#f1e9d6]">
-                    Your Lemora Premium membership is active. All member areas,
-                    referrals and purchase code requests are available.
-                  </p>
-
-                  <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                    {[
-                      ["Profile details", "Complete", "100%"],
-                      ["Wellness questionnaire", "Complete", "100%"],
-                      ["Purchase code approval", "Approved", "100%"],
-                      ["Referral approvals", "2 pending", "65%"],
-                    ].map(([label, value, width], i) => (
-                      <div key={label} className="ua-tile p-4">
-                        <p className="text-sm font-medium text-[#f1e9d6]">{label}</p>
-                        <p className="mt-1 font-cinzel text-base font-bold text-amber-100">
-                          {value}
-                        </p>
-                        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-black/45">
-                          <span
-                            className="ua-bar block h-full rounded-full bg-gradient-to-r from-emerald-400/70 to-amber-200 shadow-[0_0_10px_rgba(223,183,109,0.6)]"
-                            style={{ width, "--d": `${0.2 + i * 0.15}s` }}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="ua-tile mt-4 flex flex-wrap items-center justify-between gap-3 p-4">
-                    <div className="flex min-w-0 flex-1 items-start gap-3">
-                      <span className="ua-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-300/40 text-amber-300">
-                        <MapPin size={15} aria-hidden="true" />
-                      </span>
-
-                      <div className="min-w-0">
-                        <p className="text-sm tracking-[2px] text-amber-100">
-                          DELIVERY ADDRESS
-                        </p>
-                        <p className="mt-1 break-words text-sm leading-5 text-[#f1e9d6]">
-                          {formatAddress(defaultAddress)}
-                        </p>
-                      </div>
-                    </div>
-
-                    <button type="button" onClick={() => setTab("delivery")} className={GHOST_BTN}>
-                      Manage
-                    </button>
-                  </div>
-
-                  <div className="mt-6 flex flex-wrap gap-2">
-                    <button type="button" onClick={() => navigate(BACK_PAGE)} className={PRIMARY_BTN}>
-                      Back to Dashboard
-                    </button>
-                    <button type="button" onClick={() => setTab("security")} className={GHOST_BTN}>
-                      Account Security
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {tab === "delivery" && (
-                <div>
-                  {formOpen ? (
-                    <div>
-                      <h2 className={TITLE}>
-                        {draft.id ? "Edit Delivery Address" : "Add Delivery Address"}
-                      </h2>
-
-                      <Ask
-                        steps={ADDRESS_STEPS}
-                        values={draft}
-                        onChange={(key, v) =>
-                          updateDraft(key, key === "pincode" ? v.replace(/\D/g, "") : v)
-                        }
-                        onDone={saveAddress}
-                        doneLabel={draft.id ? "Save Changes" : "Add Address"}
-                        onCancel={closeAddressForm}
-                      >
-                        <p className="font-cinzel text-2xl text-[#f5e7c8]">Is this home or work?</p>
-                        <div className="mt-4 grid grid-cols-3 gap-2">
-                          {ADDRESS_LABELS.map(({ id, icon: Icon }) => (
-                            <label key={id}>
-                              <input
-                                type="radio"
-                                name="address-label"
-                                checked={draft.label === id}
-                                onChange={() => updateDraft("label", id)}
-                                className="sr-only"
-                              />
-                              <span className="ua-chip">
-                                <Icon size={14} aria-hidden="true" />
-                                {id}
-                              </span>
-                            </label>
-                          ))}
-                        </div>
-                        <p className="my-4 text-sm leading-6 text-[#f1e9d6]">
-                          {draft.name}, {draft.line1}, {draft.city}, {draft.state} - {draft.pincode}
-                        </p>
-                        <Toggle
-                          checked={draft.isDefault}
-                          onChange={(e) => updateDraft("isDefault", e.target.checked)}
-                        >
-                          Make this my default delivery address
-                        </Toggle>
-                      </Ask>
-                    </div>
-                  ) : (
-                    <div>
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                          <h2 className={TITLE}>Delivery Details</h2>
-                          <p className="mt-1 text-sm leading-5 text-[#e6dabd]">
-                            Where your Lemora products should be delivered.
-                          </p>
-                        </div>
-
-                        <button type="button" onClick={openNewAddress} className={GHOST_BTN}>
-                          <Plus size={13} aria-hidden="true" />
-                          Add Address
-                        </button>
-                      </div>
-
-                      {addresses.length === 0 ? (
-                        <div className="mt-5 rounded-2xl border border-dashed border-amber-200/30 px-4 py-10 text-center">
-                          <span className="ua-icon inline-block text-amber-300">
-                            <MapPin size={28} aria-hidden="true" />
-                          </span>
-                          <p className="mt-3 font-cinzel text-base text-[#f5e7c8]">
-                            No delivery address saved
-                          </p>
-                          <p className="mt-1 text-sm text-[#e6dabd]">
-                            Add one to receive your membership kit.
-                          </p>
-                        </div>
-                      ) : (
-                        <ul className="mt-4 space-y-3">
-                          {addresses.map((a, i) => (
-                            <li
-                              key={a.id}
-                              className={removing.includes(a.id) ? "ua-out" : "ua-swap"}
-                              style={{ "--d": `${i * 0.1}s` }}
-                            >
-                              <div className="ua-tile p-4">
-                                <div className="flex items-start justify-between gap-3">
-                                  <div className="min-w-0">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                      <span className="rounded-full border border-amber-300/40 bg-amber-300/10 px-2.5 py-0.5 text-[13px] tracking-[2px] text-amber-100">
-                                        {(a.label || "Address").toUpperCase()}
-                                      </span>
-
-                                      {a.isDefault && (
-                                        <span className="ua-pop items-center gap-1 rounded-full border border-emerald-300/40 bg-emerald-400/10 px-2.5 py-0.5 text-[13px] tracking-[1.5px] text-emerald-200">
-                                          <Star size={8} aria-hidden="true" />
-                                          DEFAULT
-                                        </span>
-                                      )}
-                                    </div>
-
-                                    <p className="mt-2 text-sm text-[#e6dabd]">
-                                      {a.name}
-                                      <span className="text-[#e6dabd]"> • {a.phone}</span>
-                                    </p>
-
-                                    <p className="mt-1 break-words text-sm leading-5 text-[#f1e9d6]">
-                                      {a.line1}
-                                      {a.line2 ? `, ${a.line2}` : ""}
-                                    </p>
-                                    <p className="text-sm leading-5 text-[#f1e9d6]">
-                                      {a.city}, {a.state} - {a.pincode}
-                                    </p>
-                                  </div>
-
-                                  <span className="ua-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-300/30 text-amber-300">
-                                    <MapPin size={14} aria-hidden="true" />
-                                  </span>
-                                </div>
-
-                                <div className="mt-3 flex flex-wrap gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={() => openEditAddress(a)}
-                                    className={`${SMALL_BTN} border-amber-200/25 text-amber-100 hover:border-amber-300/70`}
-                                  >
-                                    <PencilLine size={11} aria-hidden="true" />
-                                    EDIT
-                                  </button>
-
-                                  {!a.isDefault && (
-                                    <button
-                                      type="button"
-                                      onClick={() => makeDefault(a.id)}
-                                      className={`${SMALL_BTN} border-amber-200/25 text-[#f1e9d6] hover:border-amber-300/70`}
-                                    >
-                                      <Star size={11} aria-hidden="true" />
-                                      SET DEFAULT
-                                    </button>
-                                  )}
-
-                                  <button
-                                    type="button"
-                                    onClick={() => removeAddress(a.id)}
-                                    aria-label={`Delete ${a.label} address`}
-                                    className={`${SMALL_BTN} ml-auto border-red-300/25 bg-red-400/5 text-red-200/90 hover:border-red-300/70 hover:bg-red-400/15`}
-                                  >
-                                    <Trash2 size={11} aria-hidden="true" />
-                                    DELETE
-                                  </button>
-                                </div>
-                              </div>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {tab === "activity" && (
-                <div>
-                  <h2 className={TITLE}>Recent Activity</h2>
-
-                  <ol className="relative mt-5 space-y-3 pl-10">
+            {/* TABBED PANEL */}
+            <Box delay={0.68}>
+              <div className="flex justify-center border-b border-amber-200/15 p-4">
+                <div
+                  ref={tabsRef}
+                  className="relative flex flex-wrap justify-center gap-1 rounded-[26px] border border-amber-200/15 bg-black/35 p-1.5"
+                  role="tablist"
+                  aria-label="Account sections"
+                >
+                  {/* sliding pill */}
+                  {ind && (
                     <span
                       aria-hidden="true"
-                      className="ua-line absolute bottom-4 left-3 top-4 w-px bg-gradient-to-b from-emerald-300/70 via-amber-300/60 to-transparent"
+                      className="absolute z-0 rounded-full bg-gradient-to-r from-amber-200 to-amber-300 shadow-[0_0_22px_rgba(223,183,109,0.55)] transition-all duration-500 ease-[cubic-bezier(.3,1.4,.5,1)]"
+                      style={ind}
                     />
-                    {ACTIVITY.map((item, i) => (
-                      <li
-                        key={item.title}
-                        className="ua-swap relative"
-                        style={{ "--d": `${i * 0.14}s` }}
-                      >
-                        <span
-                          className={`absolute -left-10 top-1/2 -mt-3 flex h-6 w-6 items-center justify-center rounded-full border bg-[#0b1f1b] text-[13px] ${
-                            item.tone === "done"
-                              ? "border-emerald-300/60 text-emerald-200"
-                              : "ua-pending border-amber-300/70 text-amber-100"
-                          }`}
-                        >
-                          {item.tone === "done" ? "✓" : "•"}
+                  )}
+
+                  {TABS.map((t) => (
+                    <TabButton
+                      key={t.id}
+                      id={t.id}
+                      active={tab === t.id}
+                      onClick={() => setTab(t.id)}
+                    >
+                      {t.label.toUpperCase()}
+                    </TabButton>
+                  ))}
+                </div>
+              </div>
+
+              {/* key makes the content animate on every tab change */}
+              <div key={`${tab}-${formOpen}`} className="ua-swap p-5 sm:p-6">
+                {tab === "overview" && (
+                  <div>
+                    <h2 className={TITLE}>Membership Overview</h2>
+                    <p className="mt-2 text-sm leading-7 text-[#f1e9d6]">
+                      Your Lemora Premium membership is active. All member areas,
+                      referrals and purchase code requests are available.
+                    </p>
+
+                    <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                      {[
+                        ["Profile details", "Complete", "100%"],
+                        ["Wellness questionnaire", "Complete", "100%"],
+                        ["Purchase code approval", "Approved", "100%"],
+                        ["Referral approvals", "2 pending", "65%"],
+                      ].map(([label, value, width], i) => (
+                        <div key={label} className="ua-tile p-4">
+                          <p className="text-sm font-medium text-[#f1e9d6]">{label}</p>
+                          <p className="mt-1 font-cinzel text-base font-bold text-amber-100">
+                            {value}
+                          </p>
+                          <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-black/45">
+                            <span
+                              className="ua-bar block h-full rounded-full bg-gradient-to-r from-emerald-400/70 to-amber-200 shadow-[0_0_10px_rgba(223,183,109,0.6)]"
+                              style={{ width, "--d": `${0.2 + i * 0.15}s` }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="ua-tile mt-4 flex flex-wrap items-center justify-between gap-3 p-4">
+                      <div className="flex min-w-0 flex-1 items-start gap-3">
+                        <span className="ua-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-300/40 text-amber-300">
+                          <MapPin size={15} aria-hidden="true" />
                         </span>
 
-                        <div className="ua-tile px-4 py-3">
-                          <p className="text-sm text-[#e6dabd]">{item.title}</p>
-                          <p className="mt-0.5 text-sm text-[#e6dabd]">{item.meta}</p>
+                        <div className="min-w-0">
+                          <p className="text-sm tracking-[2px] text-amber-100">
+                            DELIVERY ADDRESS
+                          </p>
+                          <p className="mt-1 break-words text-sm leading-5 text-[#f1e9d6]">
+                            {formatAddress(defaultAddress)}
+                          </p>
                         </div>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              )}
+                      </div>
 
-              {tab === "security" && (
-                <div>
-                  <div className="flex items-center gap-3">
-                    <span className="ua-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-amber-300/40 bg-amber-300/10 text-amber-300">
-                      <ShieldCheck size={20} aria-hidden="true" />
-                    </span>
-                    <div>
-                      <h2 className={TITLE}>Security</h2>
-                      <p className="text-sm font-medium leading-5 text-[#f1e9d6]">Update your password.</p>
-                    </div>
-                  </div>
-
-                  {notice ? (
-                    <div className="ua-swap mt-8">
-                      <p className="text-sm text-emerald-200">{notice}</p>
-                      <button type="button" onClick={clearSecurity} className={`${GHOST_BTN} mt-4`}>
-                        Start again
+                      <button type="button" onClick={() => setTab("delivery")} className={GHOST_BTN}>
+                        Manage
                       </button>
                     </div>
-                  ) : (
-                    <>
-                      <Ask
-                        key={resetKey}
-                        steps={PASSWORD_STEPS.map((s) => ({ ...s, type: reveal ? "text" : "password" }))}
-                        values={passwords}
-                        onChange={updatePassword}
-                        onDone={submitSecurity}
-                        doneLabel="Update Password"
-                        onCancel={clearSecurity}
-                      />
-                      <div className="mt-4">
-                        <Toggle checked={reveal} onChange={(e) => setReveal(e.target.checked)}>
-                          Show passwords
-                        </Toggle>
+
+                    <div className="mt-6 flex flex-wrap gap-2">
+                      <button type="button" onClick={() => navigate(BACK_PAGE)} className={PRIMARY_BTN}>
+                        Back to Dashboard
+                      </button>
+                      <button type="button" onClick={() => setTab("security")} className={GHOST_BTN}>
+                        Account Security
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {tab === "delivery" && (
+                  <div>
+                    {formOpen ? (
+                      <div>
+                        <h2 className={TITLE}>
+                          {draft.id ? "Edit Delivery Address" : "Add Delivery Address"}
+                        </h2>
+
+                        <Ask
+                          steps={ADDRESS_STEPS}
+                          values={draft}
+                          onChange={(key, v) =>
+                            updateDraft(key, key === "pincode" ? v.replace(/\D/g, "") : v)
+                          }
+                          onDone={saveAddress}
+                          doneLabel={draft.id ? "Save Changes" : "Add Address"}
+                          onCancel={closeAddressForm}
+                        >
+                          <p className="font-cinzel text-2xl text-[#f5e7c8]">Is this home or work?</p>
+                          <div className="mt-4 grid grid-cols-3 gap-2">
+                            {ADDRESS_LABELS.map(({ id, icon: Icon }) => (
+                              <label key={id}>
+                                <input
+                                  type="radio"
+                                  name="address-label"
+                                  checked={draft.label === id}
+                                  onChange={() => updateDraft("label", id)}
+                                  className="sr-only"
+                                />
+                                <span className="ua-chip">
+                                  <Icon size={14} aria-hidden="true" />
+                                  {id}
+                                </span>
+                              </label>
+                            ))}
+                          </div>
+                          <p className="my-4 text-sm leading-6 text-[#f1e9d6]">
+                            {draft.name}, {draft.line1}, {draft.city}, {draft.state} - {draft.pincode}
+                          </p>
+                          <Toggle
+                            checked={draft.isDefault}
+                            onChange={(e) => updateDraft("isDefault", e.target.checked)}
+                          >
+                            Make this my default delivery address
+                          </Toggle>
+                        </Ask>
                       </div>
-                    </>
-                  )}
-                </div>
-              )}
-            </div>
-          </Box>
-        </div>
+                    ) : (
+                      <div>
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div>
+                            <h2 className={TITLE}>Delivery Details</h2>
+                            <p className="mt-1 text-sm leading-5 text-[#e6dabd]">
+                              Where your Lemora products should be delivered.
+                            </p>
+                          </div>
+
+                          <button type="button" onClick={openNewAddress} className={GHOST_BTN}>
+                            <Plus size={13} aria-hidden="true" />
+                            Add Address
+                          </button>
+                        </div>
+
+                        {addresses.length === 0 ? (
+                          <div className="mt-5 rounded-2xl border border-dashed border-amber-200/30 px-4 py-10 text-center">
+                            <span className="ua-icon inline-block text-amber-300">
+                              <MapPin size={28} aria-hidden="true" />
+                            </span>
+                            <p className="mt-3 font-cinzel text-base text-[#f5e7c8]">
+                              No delivery address saved
+                            </p>
+                            <p className="mt-1 text-sm text-[#e6dabd]">
+                              Add one to receive your membership kit.
+                            </p>
+                          </div>
+                        ) : (
+                          <ul className="mt-4 space-y-3">
+                            {addresses.map((a, i) => (
+                              <li
+                                key={a.id}
+                                className={removing.includes(a.id) ? "ua-out" : "ua-swap"}
+                                style={{ "--d": `${i * 0.1}s` }}
+                              >
+                                <div className="ua-tile p-4">
+                                  <div className="flex items-start justify-between gap-3">
+                                    <div className="min-w-0">
+                                      <div className="flex flex-wrap items-center gap-2">
+                                        <span className="rounded-full border border-amber-300/40 bg-amber-300/10 px-2.5 py-0.5 text-[13px] tracking-[2px] text-amber-100">
+                                          {(a.label || "Address").toUpperCase()}
+                                        </span>
+
+                                        {a.isDefault && (
+                                          <span className="ua-pop items-center gap-1 rounded-full border border-emerald-300/40 bg-emerald-400/10 px-2.5 py-0.5 text-[13px] tracking-[1.5px] text-emerald-200">
+                                            <Star size={8} aria-hidden="true" />
+                                            DEFAULT
+                                          </span>
+                                        )}
+                                      </div>
+
+                                      <p className="mt-2 text-sm text-[#e6dabd]">
+                                        {a.name}
+                                        <span className="text-[#e6dabd]"> • {a.phone}</span>
+                                      </p>
+
+                                      <p className="mt-1 break-words text-sm leading-5 text-[#f1e9d6]">
+                                        {a.line1}
+                                        {a.line2 ? `, ${a.line2}` : ""}
+                                      </p>
+                                      <p className="text-sm leading-5 text-[#f1e9d6]">
+                                        {a.city}, {a.state} - {a.pincode}
+                                      </p>
+                                    </div>
+
+                                    <span className="ua-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-300/30 text-amber-300">
+                                      <MapPin size={14} aria-hidden="true" />
+                                    </span>
+                                  </div>
+
+                                  <div className="mt-3 flex flex-wrap gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => openEditAddress(a)}
+                                      className={`${SMALL_BTN} border-amber-200/25 text-amber-100 hover:border-amber-300/70`}
+                                    >
+                                      <PencilLine size={11} aria-hidden="true" />
+                                      EDIT
+                                    </button>
+
+                                    {!a.isDefault && (
+                                      <button
+                                        type="button"
+                                        onClick={() => makeDefault(a.id)}
+                                        className={`${SMALL_BTN} border-amber-200/25 text-[#f1e9d6] hover:border-amber-300/70`}
+                                      >
+                                        <Star size={11} aria-hidden="true" />
+                                        SET DEFAULT
+                                      </button>
+                                    )}
+
+                                    <button
+                                      type="button"
+                                      onClick={() => removeAddress(a.id)}
+                                      aria-label={`Delete ${a.label} address`}
+                                      className={`${SMALL_BTN} ml-auto border-red-300/25 bg-red-400/5 text-red-200/90 hover:border-red-300/70 hover:bg-red-400/15`}
+                                    >
+                                      <Trash2 size={11} aria-hidden="true" />
+                                      DELETE
+                                    </button>
+                                  </div>
+                                </div>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {tab === "activity" && (
+                  <div>
+                    <h2 className={TITLE}>Recent Activity</h2>
+
+                    <ol className="relative mt-5 space-y-3 pl-10">
+                      <span
+                        aria-hidden="true"
+                        className="ua-line absolute bottom-4 left-3 top-4 w-px bg-gradient-to-b from-emerald-300/70 via-amber-300/60 to-transparent"
+                      />
+                      {ACTIVITY.map((item, i) => (
+                        <li
+                          key={item.title}
+                          className="ua-swap relative"
+                          style={{ "--d": `${i * 0.14}s` }}
+                        >
+                          <span
+                            className={`absolute -left-10 top-1/2 -mt-3 flex h-6 w-6 items-center justify-center rounded-full border bg-[#0b1f1b] text-[13px] ${
+                              item.tone === "done"
+                                ? "border-emerald-300/60 text-emerald-200"
+                                : "ua-pending border-amber-300/70 text-amber-100"
+                            }`}
+                          >
+                            {item.tone === "done" ? "✓" : "•"}
+                          </span>
+
+                          <div className="ua-tile px-4 py-3">
+                            <p className="text-sm text-[#e6dabd]">{item.title}</p>
+                            <p className="mt-0.5 text-sm text-[#e6dabd]">{item.meta}</p>
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
+
+                {tab === "security" && (
+                  <div>
+                    <div className="flex items-center gap-3">
+                      <span className="ua-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-amber-300/40 bg-amber-300/10 text-amber-300">
+                        <ShieldCheck size={20} aria-hidden="true" />
+                      </span>
+                      <div>
+                        <h2 className={TITLE}>Security</h2>
+                        <p className="text-sm font-medium leading-5 text-[#f1e9d6]">Update your password.</p>
+                      </div>
+                    </div>
+
+                    {notice ? (
+                      <div className="ua-swap mt-8">
+                        <p className="text-sm text-emerald-200">{notice}</p>
+                        <button type="button" onClick={clearSecurity} className={`${GHOST_BTN} mt-4`}>
+                          Start again
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <Ask
+                          key={resetKey}
+                          steps={PASSWORD_STEPS.map((s) => ({ ...s, type: reveal ? "text" : "password" }))}
+                          values={passwords}
+                          onChange={updatePassword}
+                          onDone={submitSecurity}
+                          doneLabel="Update Password"
+                          onCancel={clearSecurity}
+                        />
+                        <div className="mt-4">
+                          <Toggle checked={reveal} onChange={(e) => setReveal(e.target.checked)}>
+                            Show passwords
+                          </Toggle>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            </Box>
+          </div>
         </section>
 
         <footer className="mt-16 flex flex-wrap items-center justify-between gap-2 text-[13px] tracking-[2px] text-[#e6dabd]">

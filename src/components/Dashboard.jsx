@@ -1,18 +1,19 @@
 import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import dashboard from "../assets/dashboard.png"; // background image: unchanged
-import profilePhoto from "../assets/profile.png"; // profile icon image
+import profilePhoto from "../assets/profile.png"; // profile icon image (unchanged)
 import { useLang } from "../i18n/context";
 import { splitGraphemes, translateText } from "../i18n/translator";
 
-/* ============================ SETTINGS ============================ */
+/* ======================================================================
+   1. SETTINGS
+   ====================================================================== */
 
 const PLAN = { name: "Lemora Premium Membership", amount: 999, period: "/ Year" };
 const REFERRAL_PAGE = "/referral";
 const ACCOUNT_PAGE = "/account";
 
+// Pointer effect tuning
 const BASE_SCALE = 1.1, ZOOM_RANGE = 0.1, PAN = 3, SMOOTH = 0.08, GLOW = 180;
-const IMAGE_SHADE = "linear-gradient(rgba(5,13,11,.2), rgba(5,13,11,.4))";
 
 const BENEFITS = [
   "Access to product information",
@@ -34,14 +35,119 @@ const TERMS = [
 const FOCUS =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300";
 
-/* ========================= BACKGROUND DATA ======================== */
+/* ======================================================================
+   2. 3D BACKGROUND: STYLES + DATA
+   ====================================================================== */
 
+/* Classes prefixed "s3-" belong to the 3D scene only, so nothing here can clash with
+   your global CSS / Tailwind animations (amb, amb-hide, fx, animate-* ... all unchanged).
+   .s3-paused is set on <main> while the browser tab is hidden. */
+const SCENE_CSS = `
+@keyframes s3-bob      { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-26px) } }
+@keyframes s3-spin     { from { transform: rotateX(-16deg) rotateY(0) } to { transform: rotateX(-16deg) rotateY(360deg) } }
+@keyframes s3-tumble   { from { transform: rotateX(0) rotateY(0) } to { transform: rotateX(360deg) rotateY(360deg) } }
+@keyframes s3-grid     { from { background-position: 0 0 } to { background-position: 0 64px } }
+@keyframes s3-sun      { 0%,100% { opacity: .7; scale: 1 } 50% { opacity: 1; scale: 1.12 } }
+
+.s3-scene { perspective: 1100px; perspective-origin: 50% 42%; }
+.s3-3d    { transform-style: preserve-3d; }
+.s3-world { will-change: transform; }
+
+/* moving perspective floor */
+.s3-floor {
+  position: absolute; left: -60%; width: 220%; top: 50%; height: 150%;
+  transform-origin: 50% 0; transform: rotateX(72deg);
+  background-image:
+    linear-gradient(rgba(241,200,100,.34) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(241,200,100,.34) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 55%, transparent 100%);
+          mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 55%, transparent 100%);
+  animation: s3-grid 3.2s linear infinite;
+}
+
+/* glowing triangle: gold fill + dark inner cut-out = outlined triangle (flat, spins in 3D) */
+.s3-tri { position: relative; width: 110px; height: 100px; }
+.s3-tri i { position: absolute; clip-path: polygon(50% 0, 0 100%, 100% 100%); }
+.s3-tri i:nth-child(1) {
+  inset: 0;
+  background: linear-gradient(180deg, #fff3c4 0%, #e0a73a 55%, #9a6d1f 100%);
+  opacity: .9;
+  filter: drop-shadow(0 0 10px rgba(255,200,90,.5));
+}
+.s3-tri i:nth-child(2) {
+  inset: 26px 20px 9px;
+  background: linear-gradient(180deg, rgba(10,36,29,.92), rgba(5,18,14,.96));
+}
+
+/* glass cube with glowing edges */
+.s3-cube { position: relative; width: 60px; height: 60px; }
+.s3-cube i {
+  position: absolute; inset: 0;
+  border: 1px solid rgba(252,211,77,.7);
+  background: linear-gradient(135deg, rgba(252,211,77,.16), rgba(252,211,77,.02));
+  box-shadow: inset 0 0 14px rgba(252,211,77,.25);
+}
+.s3-cube i:nth-child(1) { transform: translateZ(30px); }
+.s3-cube i:nth-child(2) { transform: rotateY(90deg)  translateZ(30px); }
+.s3-cube i:nth-child(3) { transform: rotateY(180deg) translateZ(30px); }
+.s3-cube i:nth-child(4) { transform: rotateY(270deg) translateZ(30px); }
+.s3-cube i:nth-child(5) { transform: rotateX(90deg)  translateZ(30px); }
+.s3-cube i:nth-child(6) { transform: rotateX(-90deg) translateZ(30px); }
+
+/* gyroscope: three great circles forming a sphere */
+.s3-gyro { position: relative; width: 460px; height: 460px; }
+.s3-gyro i {
+  position: absolute; inset: 0; border-radius: 50%;
+  border: 1px solid rgba(252,211,77,.32);
+  box-shadow: 0 0 18px rgba(252,211,77,.12), inset 0 0 18px rgba(252,211,77,.08);
+}
+.s3-gyro i:nth-child(1) { transform: rotateY(0deg); }
+.s3-gyro i:nth-child(2) { transform: rotateY(60deg); }
+.s3-gyro i:nth-child(3) { transform: rotateY(120deg); }
+
+/* save battery: nothing loops while the tab is hidden */
+.s3-paused .s3-loop, .s3-paused .s3-floor { animation-play-state: paused !important; }
+
+/* reduced motion: keep the still scene, stop every loop */
+@media (prefers-reduced-motion: reduce) {
+  .s3-loop, .s3-floor { animation: none !important; }
+}
+`;
+// Created once, so React never rebuilds it
+const SCENE_STYLE_TAG = <style>{SCENE_CSS}</style>;
+
+// Deep emerald night (replaces the old background image)
+const SCENE_BG = "radial-gradient(ellipse at 62% 40%, #123b2f 0%, #08201a 42%, #030a08 100%)";
+const SUN_STYLE = {
+  background: "radial-gradient(circle, rgba(255,214,120,.5), rgba(255,170,60,.12) 45%, transparent 70%)",
+  animation: "s3-sun 8s ease-in-out infinite",
+};
+
+/* Soft colour blobs (they use your existing drift1..drift4 keyframes) */
 const ORBS = [
   { left: "-8%", top: "-10%", size: 620, color: "rgba(223,183,109,.22)", anim: "drift1", dur: 22 },
   { left: "55%", top: "-5%", size: 560, color: "rgba(46,125,100,.32)", anim: "drift2", dur: 26 },
   { left: "10%", top: "55%", size: 600, color: "rgba(46,125,100,.28)", anim: "drift3", dur: 30, extra: true },
   { left: "60%", top: "58%", size: 520, color: "rgba(241,214,157,.18)", anim: "drift4", dur: 24, extra: true },
 ];
+
+/* Floating 3D objects.
+   left/top = position (%), z = depth (px, negative = further away), k = scale,
+   spin / bob = seconds per rotation / float, extra = hidden on small screens */
+const SOLIDS = [
+  { kind: "triangle", left: "46%", top: "14%", z: -160, k: 1.2, spin: 28, bob: 7, delay: 0 },
+  { kind: "triangle", left: "90%", top: "20%", z: -280, k: 1.6, spin: 36, bob: 9, delay: -3 },
+  { kind: "triangle", left: "42%", top: "70%", z: 40, k: 0.7, spin: 22, bob: 6, delay: -2, extra: true },
+  { kind: "triangle", left: "3%", top: "76%", z: -60, k: 0.6, spin: 24, bob: 8, delay: -5, extra: true },
+  { kind: "cube", left: "93%", top: "74%", z: -80, k: 0.9, spin: 20, bob: 8, delay: -1 },
+  { kind: "cube", left: "50%", top: "44%", z: -220, k: 0.7, spin: 26, bob: 10, delay: -4, extra: true },
+  { kind: "cube", left: "4%", top: "8%", z: 80, k: 0.5, spin: 18, bob: 7, delay: -6, extra: true },
+];
+
+/* ======================================================================
+   3. BACKGROUND DATA (fireflies, card sparkles)
+   ====================================================================== */
 
 const PARTICLES = Array.from({ length: 24 }, (_, i) => ({
   left: (i * 37) % 100,
@@ -50,16 +156,27 @@ const PARTICLES = Array.from({ length: 24 }, (_, i) => ({
   extra: i >= 12,
 }));
 
+const SPARKLES = Array.from({ length: 6 }, (_, i) => ({
+  left: (i * 29 + 8) % 96,
+  top: (i * 47 + 5) % 94,
+  size: 2 + (i % 3),
+  dur: 2.5 + (i % 4) * 0.7,
+  delay: i * 0.45,
+}));
+
 const reducedMotionQuery =
   typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
 
-/* ========================== POINTER EFFECTS ======================== */
-/* Same background zoom / pan / glow as before */
+/* ======================================================================
+   4. HOOKS
+   ====================================================================== */
 
-function usePointerFx(mainRef, bgRef, panelRef, glowRef) {
+/* Pointer effects: the 3D world turns / drifts with the mouse, the card tilts, and a
+   soft light follows the cursor. One animation loop that stops once everything settled. */
+function usePointerFx(mainRef, worldRef, panelRef, glowRef) {
   useEffect(() => {
-    const main = mainRef.current, bg = bgRef.current, panel = panelRef.current, glow = glowRef.current;
-    if (!main || !bg || !panel || !glow) return;
+    const main = mainRef.current, world = worldRef.current, panel = panelRef.current, glow = glowRef.current;
+    if (!main || !world || !panel || !glow) return;
     if (window.matchMedia("(pointer: coarse)").matches || reducedMotionQuery?.matches) return;
 
     let tx = 0, ty = 0, ts = BASE_SCALE, tgx = 0, tgy = 0, tgo = 0, trx = 0, tryy = 0;
@@ -72,7 +189,11 @@ function usePointerFx(mainRef, bgRef, panelRef, glowRef) {
       x += (tx - x) * SMOOTH; y += (ty - y) * SMOOTH; s += (ts - s) * SMOOTH;
       gx += (tgx - gx) * 0.12; gy += (tgy - gy) * 0.12; go += (tgo - go) * 0.12;
       rx += (trx - rx) * 0.14; ry += (tryy - ry) * 0.14;
-      bg.style.transform = `translate3d(${x.toFixed(3)}%, ${y.toFixed(3)}%, 0) scale(${s.toFixed(4)})`;
+
+      // 3D world: slide, turn a little, and push forward when the mouse is near the centre
+      world.style.transform =
+        `translate3d(${x.toFixed(3)}%, ${y.toFixed(3)}%, ${((s - BASE_SCALE) * 400).toFixed(1)}px) ` +
+        `rotateX(${(y * 1.6).toFixed(2)}deg) rotateY(${(-x * 2).toFixed(2)}deg)`;
       glow.style.transform = `translate3d(${(gx - GLOW / 2).toFixed(1)}px, ${(gy - GLOW / 2).toFixed(1)}px, 0)`;
       glow.style.opacity = go.toFixed(3);
       panel.style.transform = `perspective(1000px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
@@ -118,19 +239,22 @@ function usePointerFx(mainRef, bgRef, panelRef, glowRef) {
       ro?.disconnect();
       cancelAnimationFrame(raf);
     };
-  }, [mainRef, bgRef, panelRef, glowRef]);
+  }, [mainRef, worldRef, panelRef, glowRef]);
 }
 
-const SPARKLES = Array.from({ length: 6 }, (_, i) => ({
-  left: (i * 29 + 8) % 96,
-  top: (i * 47 + 5) % 94,
-  size: 2 + (i % 3),
-  dur: 2.5 + (i % 4) * 0.7,
-  delay: i * 0.45,
-}));
+/* Pauses the 3D scene loops while the browser tab is hidden */
+function usePauseWhenHidden(mainRef) {
+  useEffect(() => {
+    const el = mainRef.current;
+    if (!el) return;
+    const sync = () => el.classList.toggle("s3-paused", document.hidden);
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => document.removeEventListener("visibilitychange", sync);
+  }, [mainRef]);
+}
 
-/* ========================== MAGNETIC BUTTON ======================== */
-
+/* Payment button gently follows the cursor (mouse only, off for reduced motion) */
 function useMagnet() {
   const ref = useRef(null);
   const onPointerMove = useCallback((e) => {
@@ -149,7 +273,79 @@ function useMagnet() {
   return { ref, onPointerMove, onPointerLeave };
 }
 
-/* ============================ SMALL PARTS ========================== */
+/* ======================================================================
+   5. COMPONENTS
+   ====================================================================== */
+
+/* ---- 3D background ---- */
+
+// One floating, spinning solid (triangle or cube). Three nested layers:
+// position/depth  ->  up-down float  ->  spin
+const Solid = memo(function Solid({ kind, left, top, z, k, spin, bob, delay = 0, extra }) {
+  const isCube = kind === "cube";
+  return (
+    <div
+      className={`s3-3d absolute ${extra ? "hidden md:block" : ""}`}
+      style={{ left, top, transform: `translateZ(${z}px) scale(${k})` }}
+    >
+      <div className="s3-3d s3-loop" style={{ animation: `s3-bob ${bob}s ease-in-out ${delay}s infinite` }}>
+        <div
+          className={`s3-3d s3-loop ${isCube ? "s3-cube" : "s3-tri"}`}
+          style={{ animation: `${isCube ? "s3-tumble" : "s3-spin"} ${spin}s linear ${delay}s infinite` }}
+        >
+          {Array.from({ length: isCube ? 6 : 2 }, (_, i) => <i key={i} />)}
+        </div>
+      </div>
+    </div>
+  );
+});
+
+// Whole background: emerald night, colour blobs, golden sun, moving floor, gyroscope and solids
+const Scene3D = memo(function Scene3D({ worldRef }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="s3-scene pointer-events-none fixed inset-0 -z-20 overflow-hidden lg:absolute"
+      style={{ background: SCENE_BG }}
+    >
+      {/* sun glow on the horizon */}
+      <div
+        className="s3-loop absolute left-1/2 top-[34%] h-[340px] w-[340px] -translate-x-1/2 -translate-y-1/2 rounded-full lg:left-[68%]"
+        style={SUN_STYLE}
+      />
+
+      <div ref={worldRef} className="s3-world s3-3d absolute inset-0">
+        {ORBS.map((o, i) => (
+          <span
+            key={i}
+            className={`amb absolute rounded-full will-change-transform ${o.extra ? "hidden sm:block" : ""}`}
+            style={{
+              left: o.left, top: o.top, width: o.size, height: o.size,
+              background: `radial-gradient(circle, ${o.color}, transparent 68%)`,
+              animation: `${o.anim} ${o.dur}s ease-in-out infinite alternate`,
+            }}
+          />
+        ))}
+
+        <div className="s3-floor" />
+
+        {/* gyroscope sphere behind the card */}
+        <div
+          className="s3-3d absolute left-1/2 top-1/2 h-[460px] w-[460px] lg:left-[70%]"
+          style={{ transform: "translate3d(-50%, -50%, -300px)" }}
+        >
+          <div className="s3-gyro s3-3d s3-loop" style={{ animation: "s3-tumble 55s linear infinite" }}>
+            <i /><i /><i />
+          </div>
+        </div>
+
+        {SOLIDS.map((s, i) => <Solid key={i} {...s} />)}
+      </div>
+    </div>
+  );
+});
+
+/* ---- Small parts ---- */
 
 const AnimatedTitle = memo(function AnimatedTitle({ text }) {
   const { lang } = useLang();
@@ -193,7 +389,7 @@ const CountUp = memo(function CountUp({ to, delay = 600, duration = 1300 }) {
   return <>{value.toLocaleString("en-IN")}</>;
 });
 
-/* Profile shortcut: one avatar button, no menu. Goes straight to the profile page. */
+/* Profile shortcut: one avatar button, no menu. Goes straight to the profile page. (unchanged) */
 function ProfileButton() {
   const navigate = useNavigate();
   return (
@@ -211,14 +407,18 @@ function ProfileButton() {
   );
 }
 
-/* ============================== PAGE ============================== */
+/* ======================================================================
+   6. PAGE
+   ====================================================================== */
 
 export default function Dashboard() {
-  const mainRef = useRef(null), bgRef = useRef(null), panelRef = useRef(null), glowRef = useRef(null);
+  /* ---- refs ---- */
+  const mainRef = useRef(null), worldRef = useRef(null), panelRef = useRef(null), glowRef = useRef(null);
   const timer = useRef(0), shakeTimer = useRef(0), navTimer = useRef(0);
   const magnet = useMagnet();
   const navigate = useNavigate();
 
+  /* ---- state ---- */
   const [leaving, setLeaving] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [needAgree, setNeedAgree] = useState(false);
@@ -226,16 +426,20 @@ export default function Dashboard() {
   const [status, setStatus] = useState("idle");
   const [rip, setRip] = useState(null);
 
+  /* ---- lifecycle ---- */
   useLayoutEffect(() => {
     const el = document.scrollingElement;
     if (el) el.scrollTop = 0;
   }, []);
 
-  usePointerFx(mainRef, bgRef, panelRef, glowRef);
+  usePointerFx(mainRef, worldRef, panelRef, glowRef);
+  usePauseWhenHidden(mainRef);
 
   useEffect(() => () => {
     clearTimeout(timer.current); clearTimeout(shakeTimer.current); clearTimeout(navTimer.current);
   }, []);
+
+  /* ---- handlers ---- */
 
   /* PAYMENT */
   const handleProceed = () => {
@@ -267,28 +471,20 @@ export default function Dashboard() {
   };
   const clearRipple = useCallback(() => setRip(null), []);
 
+  /* ---- render ---- */
   return (
     <main ref={mainRef}
       className={`fx relative isolate min-h-screen w-full max-w-full bg-black transition-opacity duration-300 ease-in lg:h-screen lg:min-h-[640px] lg:overflow-hidden ${leaving ? "pointer-events-none opacity-0" : "opacity-100"}`}>
 
-      {/* BACKGROUND IMAGE (unchanged) */}
-      <div ref={bgRef} aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-20 overflow-hidden will-change-transform scale-[1.1] lg:absolute">
-        <div className="amb h-full w-full animate-bg-zoom will-change-transform">
-          <img src={dashboard} alt="" decoding="async" fetchPriority="high" draggable={false}
-            className="h-full w-full object-cover object-center" />
-          <div className="absolute inset-0" style={{ background: IMAGE_SHADE }} />
-        </div>
-        {ORBS.map((o, i) => (
-          <span key={i} className={`amb absolute rounded-full will-change-transform ${o.extra ? "hidden sm:block" : ""}`}
-            style={{ left: o.left, top: o.top, width: o.size, height: o.size,
-              background: `radial-gradient(circle, ${o.color}, transparent 68%)`,
-              animation: `${o.anim} ${o.dur}s ease-in-out infinite alternate` }} />
-        ))}
-      </div>
+      {SCENE_STYLE_TAG}
 
+      {/* BACKGROUND: animated 3D scene (no image) */}
+      <Scene3D worldRef={worldRef} />
+
+      {/* darkens the left side so the text stays readable */}
       <div className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-black/60 via-black/25 to-black/5" />
 
+      {/* Fireflies */}
       <div aria-hidden="true" className="amb-hide pointer-events-none absolute inset-0 -z-10 overflow-hidden">
         {PARTICLES.map(({ left, dur, delay, extra }, i) => (
           <span key={i}
@@ -297,6 +493,7 @@ export default function Dashboard() {
         ))}
       </div>
 
+      {/* Soft light that follows the cursor */}
       <div ref={glowRef} aria-hidden="true"
         className="pointer-events-none absolute left-0 top-0 -z-10 h-[180px] w-[180px] rounded-full opacity-0 will-change-transform"
         style={{ background: "radial-gradient(circle, rgba(241,214,157,.14), transparent 65%)" }} />
@@ -306,6 +503,7 @@ export default function Dashboard() {
 
         {/* LEFT SECTION */}
         <section className="flex min-w-0 flex-col justify-start px-8 py-10 lg:justify-center lg:px-14 xl:px-24">
+          {/* LOGO (unchanged) */}
           <span aria-hidden="true" className="amb relative mb-3 inline-block w-fit animate-emblem text-3xl text-amber-300">
             ✦
             <span className="amb absolute inset-0 animate-emblem-glow text-amber-300 blur-[6px]">✦</span>
@@ -331,7 +529,7 @@ export default function Dashboard() {
 
           <h2 className="mb-3 mt-7 animate-rise text-xs tracking-[3px] text-amber-300 [animation-delay:350ms]">YOUR MEMBERSHIP INCLUDES</h2>
 
-          {/* design: numbered rows instead of boxes */}
+          {/* numbered rows instead of boxes */}
           <ul className="max-w-xl">
             {BENEFITS.map((text, i) => {
               const delay = 0.2 + i * 0.05;
@@ -350,7 +548,7 @@ export default function Dashboard() {
           </ul>
         </section>
 
-        {/* RIGHT SECTION: floating rounded glass card */}
+        {/* RIGHT SECTION: floating glass card (tilts in 3D with the mouse) */}
         <section className="flex min-w-0 items-center justify-center px-6 py-10 lg:px-12">
           <div ref={panelRef}
             className="group/card relative w-full max-w-lg p-2 [text-shadow:0_1px_10px_rgba(0,0,0,.75)] sm:p-4"
@@ -372,7 +570,6 @@ export default function Dashboard() {
                   animation: `twinkle ${s.dur}s ease-in-out ${s.delay}s infinite` }} />
             ))}
 
-            
             {/* MEMBERSHIP INFORMATION: the price is the hero */}
             <div className="relative animate-rise text-center" style={{ animationDelay: "0.5s" }}>
               <h2 className="text-[11px] tracking-[4px] text-amber-200 fx-text-glow">MEMBERSHIP PLAN</h2>
@@ -390,7 +587,7 @@ export default function Dashboard() {
               <span aria-hidden="true" className="mx-auto mt-7 block h-px w-3/4 bg-gradient-to-r from-transparent via-amber-300/50 to-transparent" />
             </div>
 
-            {/* TERMS AND CONDITIONS: chips */}
+            {/* TERMS AND CONDITIONS */}
             <div className="relative mt-8">
               <h2 className="animate-rise text-xs tracking-[3px] text-amber-300 [animation-delay:150ms]">PAYMENT TERMS &amp; CONDITIONS</h2>
               <p className="mt-2 animate-rise text-xs leading-6 text-stone-200 [animation-delay:250ms]">
@@ -489,6 +686,7 @@ export default function Dashboard() {
         </section>
       </div>
 
+      {/* PROFILE ICON (unchanged) */}
       <ProfileButton />
     </main>
   );

@@ -1,10 +1,11 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import loginBackground from "../assets/login.png";
 import { useLang } from "../i18n/context";
 import { splitGraphemes, translateText } from "../i18n/translator";
 
-/* ============================ Settings ============================ */
+/* ======================================================================
+   1. SETTINGS
+   ====================================================================== */
 
 // Page that opens after a successful login / signup. Change to your route.
 const NEXT_PAGE = "/dashboard";
@@ -24,11 +25,14 @@ const MOCK_LOGIN = { email: "demo@lemoravanam.com", password: "Demo@1234" };
 
 const GLOW = 520;    // cursor light size (px)
 const SMOOTH = 0.1;  // how softly the cursor light follows
+const TILT_SMOOTH = 0.07; // how softly the 3D scene / card follow the mouse
 
 const FONT_HEAD = "'Cinzel', serif";
 const FONT_BODY = "'Cormorant Garamond', serif";
 
-/* ============================== API ================================ */
+/* ======================================================================
+   2. API
+   ====================================================================== */
 
 async function callApi(path, body) {
   if (USE_MOCK) {
@@ -72,7 +76,9 @@ function buildRequest(tab, d, remember) {
   return { path: "/login", body: { email, password: d.password, remember } };
 }
 
-/* ============================== Styles ============================= */
+/* ======================================================================
+   3. STYLES
+   ====================================================================== */
 
 const FOCUS =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300";
@@ -80,9 +86,12 @@ const FOCUS =
 /* Classes used for motion control:
    .amb      = looping / ambient animation (switched off for reduced motion, paused when the tab is hidden)
    .amb-hide = purely decorative effect (hidden for reduced motion)
-   .paused   = set on <main> while the browser tab is hidden */
+   .paused   = set on <main> while the browser tab is hidden
+   .p3       = keeps children in real 3D space (transform-style: preserve-3d) */
 const css = `
 @import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Cormorant+Garamond:ital,wght@1,500;1,600&display=swap");
+
+/* ---- UI motion ---- */
 @keyframes float   { 0% { transform: translateY(0); opacity: 0 } 20% { opacity: 1 } 100% { transform: translateY(-110vh); opacity: 0 } }
 @keyframes reveal  { from { opacity: 0; transform: translateY(40px) scale(.95) } to { opacity: 1; transform: none } }
 @keyframes leave   { to { opacity: 0; transform: translateY(-14px) scale(1.04) } }
@@ -97,7 +106,6 @@ const css = `
 @keyframes draw    { from { stroke-dashoffset: 30 } to { stroke-dashoffset: 0 } }
 @keyframes ripple  { from { transform: translate(-50%,-50%) scale(0); opacity: .6 } to { transform: translate(-50%,-50%) scale(1); opacity: 0 } }
 @keyframes spin-slow { from { transform: translate(-50%,-50%) rotate(0) } to { transform: translate(-50%,-50%) rotate(360deg) } }
-
 @keyframes step      { from { opacity: 0; transform: translateY(28px) scale(.97) } to { opacity: 1; transform: none } }
 @keyframes pulse     { from { transform: translate(-50%,-50%) scale(.35); opacity: .7 } to { transform: translate(-50%,-50%) scale(1.5); opacity: 0 } }
 @keyframes orbit     { from { transform: rotate(0) translateX(var(--r)) } to { transform: rotate(360deg) translateX(var(--r)) } }
@@ -105,10 +113,76 @@ const css = `
 @keyframes portal    { from { transform: translate(-50%,-50%) scale(0); opacity: 1 } to { transform: translate(-50%,-50%) scale(14); opacity: 0 } }
 @keyframes shine     { 0%,60% { transform: translateX(-120%) skewX(-20deg) } 100% { transform: translateX(420%) skewX(-20deg) } }
 
+/* ---- 3D scene motion ---- */
+@keyframes bob      { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-26px) } }
+@keyframes spin3d   { from { transform: rotateX(-16deg) rotateY(0) } to { transform: rotateX(-16deg) rotateY(360deg) } }
+@keyframes tumble   { from { transform: rotateX(0) rotateY(0) } to { transform: rotateX(360deg) rotateY(360deg) } }
+@keyframes grid     { from { background-position: 0 0 } to { background-position: 0 64px } }
+@keyframes sunpulse { 0%,100% { opacity: .7; scale: 1 } 50% { opacity: 1; scale: 1.12 } }
+
 .rings circle { transform-origin: center; }
 .rings circle:nth-child(2) { stroke-dasharray: 90 18; animation: spin 30s linear infinite reverse; }
 .foot button { transition: transform .25s ease, color .25s ease; }
 .foot button:hover { transform: translateY(-2px); }
+
+/* ---- 3D scene ---- */
+.scene { perspective: 1100px; perspective-origin: 50% 42%; }
+.world { will-change: transform; }
+.p3 { transform-style: preserve-3d; }
+
+/* moving perspective floor */
+.floor {
+  position: absolute; left: -60%; width: 220%; top: 50%; height: 150%;
+  transform-origin: 50% 0; transform: rotateX(72deg);
+  background-image:
+    linear-gradient(rgba(241,200,100,.38) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(241,200,100,.38) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 55%, transparent 100%);
+          mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 55%, transparent 100%);
+  animation: grid 3.2s linear infinite;
+}
+
+/* glowing triangle: gold fill + dark inner cut-out = outlined triangle (flat, spins in 3D) */
+.tri { position: relative; width: 110px; height: 100px; }
+.tri i { position: absolute; clip-path: polygon(50% 0, 0 100%, 100% 100%); }
+.tri i:nth-child(1) {
+  inset: 0;
+  background: linear-gradient(180deg, #fff3c4 0%, #e0a73a 55%, #9a6d1f 100%);
+  opacity: .9;
+  filter: drop-shadow(0 0 10px rgba(255,200,90,.5));
+}
+.tri i:nth-child(2) {
+  inset: 26px 20px 9px;
+  background: linear-gradient(180deg, rgba(10,36,29,.92), rgba(5,18,14,.96));
+}
+
+/* glass cube with glowing edges */
+.cube { position: relative; width: 60px; height: 60px; }
+.cube i {
+  position: absolute; inset: 0;
+  border: 1px solid rgba(252,211,77,.7);
+  background: linear-gradient(135deg, rgba(252,211,77,.16), rgba(252,211,77,.02));
+  box-shadow: inset 0 0 14px rgba(252,211,77,.25);
+}
+.cube i:nth-child(1) { transform: translateZ(30px); }
+.cube i:nth-child(2) { transform: rotateY(90deg)  translateZ(30px); }
+.cube i:nth-child(3) { transform: rotateY(180deg) translateZ(30px); }
+.cube i:nth-child(4) { transform: rotateY(270deg) translateZ(30px); }
+.cube i:nth-child(5) { transform: rotateX(90deg)  translateZ(30px); }
+.cube i:nth-child(6) { transform: rotateX(-90deg) translateZ(30px); }
+
+/* gyroscope: three great circles forming a sphere */
+.gyro { position: relative; width: 460px; height: 460px; }
+.gyro i {
+  position: absolute; inset: 0; border-radius: 50%;
+  border: 1px solid rgba(252,211,77,.32);
+  box-shadow: 0 0 18px rgba(252,211,77,.12), inset 0 0 18px rgba(252,211,77,.08);
+}
+.gyro i:nth-child(1) { transform: rotateY(0deg); }
+.gyro i:nth-child(2) { transform: rotateY(60deg); }
+.gyro i:nth-child(3) { transform: rotateY(120deg); }
+
 @media (max-height: 640px) {
   .emblem, .kicker { display: none; }
   .gate h1 { margin-top: 0; }
@@ -133,20 +207,32 @@ const STYLE_TAG = <style>{css}</style>;
 /* "backwards" (not "both") so the element returns to its normal style after the
    animation - otherwise the finished animation keeps overriding hover transforms. */
 const rise = (delay) => ({ animation: `rise .7s ease ${delay}s backwards` });
+
 const GLOW_STYLE = {
   width: GLOW,
   height: GLOW,
   background: "radial-gradient(circle, rgba(241,214,157,.14), transparent 65%)",
 };
-/* ============================ Static data ========================== */
 
-// Background: still image with a dark gradient
-const BG_STYLE = {
-  backgroundImage: `linear-gradient(rgba(5, 13, 11, 0.35), rgba(5, 13, 11, 0.55)), url(${loginBackground})`,
-  backgroundSize: "cover",
-  backgroundPosition: "center center",
-  backgroundRepeat: "no-repeat",
+// Background: deep emerald night (no image) - the 3D scene is drawn on top
+const SCENE_BG = "radial-gradient(ellipse at 50% 38%, #123b2f 0%, #08201a 42%, #030a08 100%)";
+const SUN_STYLE = {
+  background: "radial-gradient(circle, rgba(255,214,120,.5), rgba(255,170,60,.12) 45%, transparent 70%)",
+  animation: "sunpulse 8s ease-in-out infinite",
 };
+
+// Gives the heading a thick golden 3D extrusion
+const TITLE_3D = {
+  perspective: 600,
+  fontFamily: FONT_HEAD,
+  textShadow:
+    "0 1px 0 #b8862b, 0 2px 0 #a27421, 0 3px 0 #8a621b, 0 4px 0 #725115, 0 10px 16px rgba(0,0,0,.65)",
+};
+
+/* ======================================================================
+   4. STATIC DATA
+   ====================================================================== */
+
 // fireflies: loop forever (fewer on small screens, paused when the tab is hidden)
 const PARTICLES = Array.from({ length: 12 }, (_, i) => ({
   left: (i * 37) % 100,
@@ -154,6 +240,19 @@ const PARTICLES = Array.from({ length: 12 }, (_, i) => ({
   delay: (i % 8) * 0.9,
   extra: i >= 6,
 }));
+
+/* Floating 3D objects.
+   left/top = position (%), z = depth (px, negative = further away), k = scale,
+   spin / bob = seconds per rotation / float, extra = hidden on small screens */
+const SOLIDS = [
+  { kind: "triangle", left: "14%", top: "30%", z: -120, k: 1.25, spin: 28, bob: 7, delay: 0 },
+  { kind: "triangle", left: "78%", top: "22%", z: -260, k: 1.6, spin: 36, bob: 9, delay: -3 },
+  { kind: "triangle", left: "68%", top: "60%", z: 60, k: 0.7, spin: 22, bob: 6, delay: -2, extra: true },
+  { kind: "triangle", left: "6%", top: "64%", z: -40, k: 0.6, spin: 24, bob: 8, delay: -5, extra: true },
+  { kind: "cube", left: "86%", top: "72%", z: -80, k: 0.9, spin: 20, bob: 8, delay: -1 },
+  { kind: "cube", left: "24%", top: "10%", z: -200, k: 0.7, spin: 26, bob: 10, delay: -4, extra: true },
+  { kind: "cube", left: "42%", top: "80%", z: 100, k: 0.5, spin: 18, bob: 7, delay: -6, extra: true },
+];
 
 const RULES = [
   ["8+ characters", (v) => v.length >= 8],
@@ -209,7 +308,9 @@ const QUESTIONS = {
   forgot: { email: "Where shall we send the key?" },
 };
 
-/* ============================== Hooks ============================== */
+/* ======================================================================
+   5. HOOKS
+   ====================================================================== */
 
 const reducedMotionQuery =
   typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
@@ -250,6 +351,42 @@ function useCursorGlow(mainRef, glowRef) {
       cancelAnimationFrame(raf);
     };
   }, [mainRef, glowRef]);
+}
+
+/* 3D parallax: the whole scene turns a little with the mouse (depth effect) and
+   the login card tilts the other way. Writes straight to the DOM, no React renders. */
+function useParallax(mainRef, worldRef, tiltRef) {
+  useEffect(() => {
+    const main = mainRef.current, world = worldRef.current, tilt = tiltRef.current;
+    if (!main || !world || !tilt) return;
+    if (window.matchMedia("(pointer: coarse)").matches || reducedMotionQuery?.matches) return;
+
+    let raf = 0, x = 0, y = 0, tx = 0, ty = 0;
+    const tick = () => {
+      x += (tx - x) * TILT_SMOOTH;
+      y += (ty - y) * TILT_SMOOTH;
+      world.style.transform =
+        `translate3d(${(-x * 22).toFixed(1)}px, ${(-y * 12).toFixed(1)}px, 0) rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 8).toFixed(2)}deg)`;
+      tilt.style.transform = `rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 7).toFixed(2)}deg)`;
+      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.002 ? requestAnimationFrame(tick) : 0;
+    };
+    const start = () => { if (!raf) raf = requestAnimationFrame(tick); };
+    const onMove = (e) => {
+      if (e.pointerType === "touch") return;
+      tx = (e.clientX / window.innerWidth - 0.5) * 2;
+      ty = (e.clientY / window.innerHeight - 0.5) * 2;
+      start();
+    };
+    const onLeave = () => { tx = 0; ty = 0; start(); };
+
+    main.addEventListener("pointermove", onMove, { passive: true });
+    main.addEventListener("pointerleave", onLeave);
+    return () => {
+      main.removeEventListener("pointermove", onMove);
+      main.removeEventListener("pointerleave", onLeave);
+      cancelAnimationFrame(raf);
+    };
+  }, [mainRef, worldRef, tiltRef]);
 }
 
 /* Shrinks the whole layout just enough to fit the screen, whatever its size.
@@ -311,6 +448,10 @@ function useMagnet() {
   return { ref, onPointerMove, onPointerLeave };
 }
 
+/* ======================================================================
+   6. EFFECT HELPERS
+   ====================================================================== */
+
 /* Gold ring + petals when something succeeds */
 function goldBurst(x, y) {
   if (reducedMotionQuery?.matches) return;
@@ -367,7 +508,67 @@ function typeSpark(input) {
   ).onfinish = () => el.remove();
 }
 
-/* ============================ Components =========================== */
+/* ======================================================================
+   7. COMPONENTS
+   ====================================================================== */
+
+/* ---- 3D background ---- */
+
+// One floating, spinning solid (triangle or cube). Three nested layers:
+// position/depth  ->  up-down float  ->  spin
+const Solid = memo(function Solid({ kind, left, top, z, k, spin, bob, delay = 0, extra }) {
+  const isCube = kind === "cube";
+  return (
+    <div
+      className={`p3 absolute ${extra ? "hidden md:block" : ""}`}
+      style={{ left, top, transform: `translateZ(${z}px) scale(${k})` }}
+    >
+      <div className="p3 amb" style={{ animation: `bob ${bob}s ease-in-out ${delay}s infinite` }}>
+        <div
+          className={`p3 amb ${isCube ? "cube" : "tri"}`}
+          style={{ animation: `${isCube ? "tumble" : "spin3d"} ${spin}s linear ${delay}s infinite` }}
+        >
+          {Array.from({ length: isCube ? 6 : 2 }, (_, i) => <i key={i} />)}
+        </div>
+      </div>
+    </div>
+  );
+});
+
+// Whole background: emerald night, golden sun, moving floor, gyroscope and solids
+const Scene3D = memo(function Scene3D({ worldRef }) {
+  return (
+    <div
+      className="scene pointer-events-none absolute inset-0 -z-20 overflow-hidden"
+      style={{ background: SCENE_BG }}
+      aria-hidden="true"
+    >
+      {/* sun glow on the horizon */}
+      <div
+        className="amb absolute left-1/2 top-[34%] h-[340px] w-[340px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+        style={SUN_STYLE}
+      />
+
+      <div ref={worldRef} className="world p3 absolute inset-0">
+        <div className="floor amb" />
+
+        {/* gyroscope sphere behind the card */}
+        <div
+          className="p3 absolute left-1/2 top-1/2 h-[460px] w-[460px]"
+          style={{ transform: "translate3d(-50%, -50%, -300px)" }}
+        >
+          <div className="gyro p3 amb" style={{ animation: "tumble 55s linear infinite" }}>
+            <i /><i /><i />
+          </div>
+        </div>
+
+        {SOLIDS.map((s, i) => <Solid key={i} {...s} />)}
+      </div>
+    </div>
+  );
+});
+
+/* ---- Form pieces ---- */
 
 // Words stay together (so the title wraps nicely), letters animate in one by one
 const AnimatedTitle = memo(function AnimatedTitle({ text }) {
@@ -494,12 +695,17 @@ const Answer = memo(function Answer({
   );
 });
 
-/* ============================== Page =============================== */
+/* ======================================================================
+   8. PAGE
+   ====================================================================== */
 
 export default function User() {
+  /* ---- refs ---- */
   const mainRef = useRef(null);
   const glowRef = useRef(null);
   const fitRef = useRef(null);
+  const worldRef = useRef(null);
+  const tiltRef = useRef(null);
   const formRef = useRef(null);
   const timer = useRef(0);
   const shakeTimer = useRef(0);
@@ -509,9 +715,11 @@ export default function User() {
   const navigate = useNavigate();
 
   useCursorGlow(mainRef, glowRef);
+  useParallax(mainRef, worldRef, tiltRef);
   usePauseWhenHidden(mainRef);
   useFitScreen(mainRef, fitRef);
 
+  /* ---- state ---- */
   const [activeTab, setActiveTab] = useState("login");
   const [step, setStep] = useState(0);
   // Demo credentials are pre-filled only while USE_MOCK is true
@@ -534,6 +742,7 @@ export default function User() {
   const [rip, setRip] = useState(null);
   const [apiError, setApiError] = useState("");
 
+  /* ---- lifecycle ---- */
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -549,6 +758,7 @@ export default function User() {
     formRef.current?.querySelector("input")?.focus({ preventScroll: true });
   }, [activeTab, step]);
 
+  /* ---- validation ---- */
   const errors = useMemo(() => {
     const out = {};
     for (const f of FIELDS[activeTab]) {
@@ -558,6 +768,7 @@ export default function User() {
     return out;
   }, [formData, activeTab]);
 
+  /* ---- handlers ---- */
   const handleChange = useCallback((e) => {
     const { name } = e.target;
     let { value } = e.target;
@@ -673,6 +884,7 @@ export default function User() {
   };
   const clearRipple = useCallback(() => setRip(null), []);
 
+  /* ---- derived values ---- */
   const fields = FIELDS[activeTab];
   const field = fields[step];
   const value = formData[field.name];
@@ -681,6 +893,7 @@ export default function User() {
   const question = QUESTIONS[activeTab][field.name];
   const busy = status !== "idle";
 
+  /* ---- render ---- */
   return (
     <main
       ref={mainRef}
@@ -688,12 +901,11 @@ export default function User() {
     >
       {STYLE_TAG}
 
-      {/* Background: still image */}
-      <div className="pointer-events-none absolute inset-0 -z-20" style={BG_STYLE} aria-hidden="true" />
+      {/* Background: animated 3D scene (no image) */}
+      <Scene3D worldRef={worldRef} />
 
-      {/* darkens the page so text stays readable without a box */}
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-black/35" />
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(3,12,10,.55)_0%,rgba(0,0,0,.25)_55%,rgba(0,0,0,.65)_100%)]" />
+      {/* vignette keeps the text readable without a box */}
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(3,12,10,.45)_0%,rgba(0,0,0,.15)_55%,rgba(0,0,0,.6)_100%)]" />
 
       {/* Fireflies (loop; fewer on small screens) */}
       <div className="amb-hide pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
@@ -736,219 +948,223 @@ export default function User() {
         />
       )}
 
-      <div ref={fitRef} className="fit w-full max-w-xl shrink-0 px-6">
-        <div
-          className="gate relative text-center [text-shadow:0_1px_8px_rgba(0,0,0,.6)]"
-          style={{ animation: leaving ? "leave .35s ease-in forwards" : "reveal .5s cubic-bezier(.2,.8,.2,1) backwards" }}
-        >
-          {/* slowly turning rings behind everything */}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 200 200"
-            fill="none"
-            stroke="currentColor"
-            className="rings amb pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[620px] w-[620px] max-w-none text-amber-200/15"
-            style={{ transform: "translate(-50%,-50%)", animation: "spin-slow 60s linear infinite" }}
+      <div ref={fitRef} className="fit w-full max-w-xl shrink-0 px-6" style={{ perspective: 1200 }}>
+        {/* tilts in 3D with the mouse (see useParallax) */}
+        <div ref={tiltRef} className="tilt p3">
+          <div
+            className="gate relative text-center [text-shadow:0_1px_8px_rgba(0,0,0,.6)]"
+            style={{ animation: leaving ? "leave .35s ease-in forwards" : "reveal .5s cubic-bezier(.2,.8,.2,1) backwards" }}
           >
-            <circle cx="100" cy="100" r="96" strokeDasharray="1 6" />
-            <circle cx="100" cy="100" r="84" strokeWidth=".4" />
-          </svg>
-
-          {/* two lights circling the rings */}
-          {[[260, 14, "0s"], [300, 22, "-9s"]].map(([r, dur, delay]) => (
-            <span
-              key={r}
+            {/* slowly turning rings behind everything */}
+            <svg
               aria-hidden="true"
-              className="amb-hide pointer-events-none absolute left-1/2 top-1/2 -z-10 -ml-1 -mt-1 h-2 w-2 rounded-full bg-amber-200 shadow-[0_0_14px_5px_rgba(255,200,90,.55)]"
-              style={{ "--r": `${r}px`, animation: `orbit ${dur}s linear ${delay} infinite` }}
+              viewBox="0 0 200 200"
+              fill="none"
+              stroke="currentColor"
+              className="rings amb pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[620px] w-[620px] max-w-none text-amber-200/15"
+              style={{ transform: "translate(-50%,-50%)", animation: "spin-slow 60s linear infinite" }}
+            >
+              <circle cx="100" cy="100" r="96" strokeDasharray="1 6" />
+              <circle cx="100" cy="100" r="84" strokeWidth=".4" />
+            </svg>
+
+            {/* two lights circling the rings */}
+            {[[260, 14, "0s"], [300, 22, "-9s"]].map(([r, dur, delay]) => (
+              <span
+                key={r}
+                aria-hidden="true"
+                className="amb-hide pointer-events-none absolute left-1/2 top-1/2 -z-10 -ml-1 -mt-1 h-2 w-2 rounded-full bg-amber-200 shadow-[0_0_14px_5px_rgba(255,200,90,.55)]"
+                style={{ "--r": `${r}px`, animation: `orbit ${dur}s linear ${delay} infinite` }}
+              />
+            ))}
+
+            {/* ring of light each time the question changes */}
+            <span
+              key={`p-${activeTab}-${step}`}
+              aria-hidden="true"
+              className="amb-hide pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[420px] w-[420px] rounded-full border border-solid border-amber-300/60 opacity-0"
+              style={{ animation: "pulse 1.1s ease-out" }}
             />
-          ))}
 
-          {/* ring of light each time the question changes */}
-          <span
-            key={`p-${activeTab}-${step}`}
-            aria-hidden="true"
-            className="amb-hide pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[420px] w-[420px] rounded-full border border-solid border-amber-300/60 opacity-0"
-            style={{ animation: "pulse 1.1s ease-out" }}
-          />
+            {/* LOGO (unchanged) */}
+            <span
+              aria-hidden="true"
+              className="emblem amb mb-2 inline-block text-4xl text-amber-300"
+              style={{ animation: "emblem 6s ease-in-out infinite" }}
+            >
+              ✦
+            </span>
+            <p className="kicker m-0 text-xs tracking-[4px] text-amber-200 sm:text-sm" style={{ fontFamily: FONT_HEAD, ...rise(0.25) }}>
+              THE ANCIENT KINGDOM · {CONTENT[activeTab].title.toUpperCase()}
+            </p>
 
-          <span
-            aria-hidden="true"
-            className="emblem amb mb-2 inline-block text-4xl text-amber-300"
-            style={{ animation: "emblem 6s ease-in-out infinite" }}
-          >
-            ✦
-          </span>
-          <p className="kicker m-0 text-xs tracking-[4px] text-amber-200 sm:text-sm" style={{ fontFamily: FONT_HEAD, ...rise(0.25) }}>
-            THE ANCIENT KINGDOM · {CONTENT[activeTab].title.toUpperCase()}
-          </p>
+            {/* progress: one diamond per question */}
+            {fields.length > 1 && (
+              <div className="mt-6 flex items-center justify-center gap-3" role="img" aria-label={`Question ${step + 1} of ${fields.length}`}>
+                {fields.map((f, i) => (
+                  <span
+                    key={f.name}
+                    className={`h-2 w-2 rotate-45 border border-solid border-amber-300 transition-all duration-500 ${
+                      i <= step ? "bg-amber-300 shadow-[0_0_10px_2px_rgba(252,211,77,.55)]" : "bg-transparent opacity-40"
+                    } ${i === step ? "scale-150" : ""}`}
+                  />
+                ))}
+              </div>
+            )}
 
-          {/* progress: one diamond per question */}
-          {fields.length > 1 && (
-            <div className="mt-6 flex items-center justify-center gap-3" role="img" aria-label={`Question ${step + 1} of ${fields.length}`}>
-              {fields.map((f, i) => (
-                <span
-                  key={f.name}
-                  className={`h-2 w-2 rotate-45 border border-solid border-amber-300 transition-all duration-500 ${
-                    i <= step ? "bg-amber-300 shadow-[0_0_10px_2px_rgba(252,211,77,.55)]" : "bg-transparent opacity-40"
-                  } ${i === step ? "scale-150" : ""}`}
-                />
-              ))}
-            </div>
-          )}
+            <form id="auth-panel" ref={formRef} onSubmit={handleSubmit} noValidate style={shaking ? { animation: "shake .45s ease" } : undefined}>
+              {/* each question slides in on its own */}
+              <div key={`${activeTab}-${step}`} style={{ animation: "step .6s cubic-bezier(.2,.8,.2,1) backwards" }}>
+                <h1
+                  className="mb-5 mt-6 text-[clamp(1.7rem,6vw,2.75rem)] font-bold leading-tight tracking-wide text-[#f5e7c8]"
+                  style={TITLE_3D}
+                >
+                  <span className="sr-only">{question}</span>
+                  <span aria-hidden="true">
+                    <AnimatedTitle text={question} />
+                  </span>
+                </h1>
 
-          <form id="auth-panel" ref={formRef} onSubmit={handleSubmit} noValidate style={shaking ? { animation: "shake .45s ease" } : undefined}>
-            {/* each question slides in on its own */}
-            <div key={`${activeTab}-${step}`} style={{ animation: "step .6s cubic-bezier(.2,.8,.2,1) backwards" }}>
-              <h1
-                className="mb-5 mt-6 text-[clamp(1.7rem,6vw,2.75rem)] font-bold leading-tight tracking-wide text-[#f5e7c8]"
-                style={{ perspective: 600, fontFamily: FONT_HEAD }}
-              >
-                <span className="sr-only">{question}</span>
-                <span aria-hidden="true">
-                  <AnimatedTitle text={question} />
-                </span>
-              </h1>
+                {/* helps password managers match the password to the email */}
+                {activeTab === "login" && field.name === "password" && (
+                  <input type="email" name="username" autoComplete="username" value={formData.email} readOnly hidden />
+                )}
 
-              {/* helps password managers match the password to the email */}
-              {activeTab === "login" && field.name === "password" && (
-                <input type="email" name="username" autoComplete="username" value={formData.email} readOnly hidden />
+                <Answer
+                  field={field}
+                  value={value}
+                  error={error}
+                  showPw={showPw}
+                  capsOn={capsOn}
+                  matchHint={field.name === "confirmPassword" && !!value && !errors.confirmPassword}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  onTogglePw={togglePw}
+                  onCaps={onCaps}
+                >
+                  {activeTab === "register" && field.name === "password" && value && <Strength password={value} />}
+                </Answer>
+              </div>
+
+              {activeTab === "login" && last && (
+                <label className="mt-1 inline-flex cursor-pointer select-none items-center gap-2 text-sm text-amber-100" style={rise(0.2)}>
+                  <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="accent-amber-300" />
+                  Remember me
+                </label>
               )}
 
-              <Answer
-                field={field}
-                value={value}
-                error={error}
-                showPw={showPw}
-                capsOn={capsOn}
-                matchHint={field.name === "confirmPassword" && !!value && !errors.confirmPassword}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                onTogglePw={togglePw}
-                onCaps={onCaps}
-              >
-                {activeTab === "register" && field.name === "password" && value && <Strength password={value} />}
-              </Answer>
-            </div>
+              {apiError && (
+                <p role="alert" className="mb-0 mt-3 text-base text-red-300" style={{ animation: "rise .3s ease backwards" }}>
+                  {apiError}
+                </p>
+              )}
+              {success && (
+                <p key={success} role="status" className="mb-0 mt-3 text-base text-green-300" style={{ animation: "pop .5s ease backwards" }}>
+                  {success}
+                </p>
+              )}
 
-            {activeTab === "login" && last && (
-              <label className="mt-1 inline-flex cursor-pointer select-none items-center gap-2 text-sm text-amber-100" style={rise(0.2)}>
-                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="accent-amber-300" />
-                Remember me
-              </label>
-            )}
-
-            {apiError && (
-              <p role="alert" className="mb-0 mt-3 text-base text-red-300" style={{ animation: "rise .3s ease backwards" }}>
-                {apiError}
-              </p>
-            )}
-            {success && (
-              <p key={success} role="status" className="mb-0 mt-3 text-base text-green-300" style={{ animation: "pop .5s ease backwards" }}>
-                {success}
-              </p>
-            )}
-
-            <div className="mx-auto mt-5 max-w-[300px]">
-              {/* Submit: magnetic wrapper + glow, ripple, spinner, success tick */}
-              <div
-                ref={magnet.ref}
-                onPointerMove={magnet.onPointerMove}
-                onPointerLeave={magnet.onPointerLeave}
-                className="submit transition-transform duration-200 ease-out"
-                style={{ transform: "translate(var(--bx, 0px), var(--by, 0px))", ...rise(0.4) }}
-              >
-                <button
-                  key={`b-${activeTab}`}
-                  type="submit"
-                  disabled={status === "loading"}
-                  aria-busy={status === "loading"}
-                  onPointerDown={onButtonDown}
-                  className={`group relative flex h-[52px] w-full items-center justify-center gap-4 overflow-hidden rounded-full border border-amber-100/70 [text-shadow:none] bg-gradient-to-r from-[#e8b84a] via-[#ffe29a] to-[#d99a2b] text-sm font-bold tracking-[2px] text-[#1a1305] shadow-[0_4px_18px_rgba(232,184,74,0.35)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_30px_rgba(255,200,90,0.55)] active:translate-y-0 active:scale-[0.98] disabled:cursor-wait ${FOCUS}`}
+              <div className="mx-auto mt-5 max-w-[300px]">
+                {/* Submit: magnetic wrapper + glow, ripple, spinner, success tick */}
+                <div
+                  ref={magnet.ref}
+                  onPointerMove={magnet.onPointerMove}
+                  onPointerLeave={magnet.onPointerLeave}
+                  className="submit transition-transform duration-200 ease-out"
+                  style={{ transform: "translate(var(--bx, 0px), var(--by, 0px))", ...rise(0.4) }}
                 >
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -translate-x-full skew-x-[-20deg] bg-white/50 blur-md transition-transform duration-700 group-hover:translate-x-[320%]"
-                  />
-
-                  <span
-                    aria-hidden="true"
-                    className="amb-hide pointer-events-none absolute inset-y-0 left-0 w-1/4 bg-white/35 blur-md"
-                    style={{ animation: "shine 3.5s ease-in-out 1.5s infinite both" }}
-                  />
-
-                  {rip && (
-                    <span
-                      key={rip.k}
-                      aria-hidden="true"
-                      onAnimationEnd={clearRipple}
-                      className="amb-hide pointer-events-none absolute h-72 w-72 rounded-full bg-white/60"
-                      style={{ left: rip.x, top: rip.y, animation: "ripple .7s ease-out both" }}
-                    />
-                  )}
-
-                  {status === "loading" && (
+                  <button
+                    key={`b-${activeTab}`}
+                    type="submit"
+                    disabled={status === "loading"}
+                    aria-busy={status === "loading"}
+                    onPointerDown={onButtonDown}
+                    className={`group relative flex h-[52px] w-full items-center justify-center gap-4 overflow-hidden rounded-full border border-amber-100/70 [text-shadow:none] bg-gradient-to-r from-[#e8b84a] via-[#ffe29a] to-[#d99a2b] text-sm font-bold tracking-[2px] text-[#1a1305] shadow-[0_4px_18px_rgba(232,184,74,0.35)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_30px_rgba(255,200,90,0.55)] active:translate-y-0 active:scale-[0.98] disabled:cursor-wait ${FOCUS}`}
+                  >
                     <span
                       aria-hidden="true"
-                      className="relative h-5 w-5 rounded-full border-2 border-[#1a1305]/30 border-t-[#1a1305]"
-                      style={{ animation: "spin .7s linear infinite" }}
+                      className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -translate-x-full skew-x-[-20deg] bg-white/50 blur-md transition-transform duration-700 group-hover:translate-x-[320%]"
                     />
-                  )}
 
-                  {status === "done" && (
-                    <svg
-                      className="relative"
-                      width="22" height="22" viewBox="0 0 24 24" fill="none"
-                      stroke="#1a1305" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"
+                    <span
                       aria-hidden="true"
-                      style={{ animation: "pop .4s ease backwards" }}
-                    >
-                      <path d="M5 12.5l4.5 4.5L19 7.5" style={{ strokeDasharray: 30, animation: "draw .5s ease .1s backwards" }} />
-                    </svg>
-                  )}
+                      className="amb-hide pointer-events-none absolute inset-y-0 left-0 w-1/4 bg-white/35 blur-md"
+                      style={{ animation: "shine 3.5s ease-in-out 1.5s infinite both" }}
+                    />
 
-                  {status === "idle" ? (
-                    <span className="relative">{last ? CONTENT[activeTab].button : "CONTINUE →"}</span>
-                  ) : (
-                    <span className="sr-only">{status === "loading" ? "Please wait" : "Done"}</span>
-                  )}
-                </button>
+                    {rip && (
+                      <span
+                        key={rip.k}
+                        aria-hidden="true"
+                        onAnimationEnd={clearRipple}
+                        className="amb-hide pointer-events-none absolute h-72 w-72 rounded-full bg-white/60"
+                        style={{ left: rip.x, top: rip.y, animation: "ripple .7s ease-out both" }}
+                      />
+                    )}
+
+                    {status === "loading" && (
+                      <span
+                        aria-hidden="true"
+                        className="relative h-5 w-5 rounded-full border-2 border-[#1a1305]/30 border-t-[#1a1305]"
+                        style={{ animation: "spin .7s linear infinite" }}
+                      />
+                    )}
+
+                    {status === "done" && (
+                      <svg
+                        className="relative"
+                        width="22" height="22" viewBox="0 0 24 24" fill="none"
+                        stroke="#1a1305" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"
+                        aria-hidden="true"
+                        style={{ animation: "pop .4s ease backwards" }}
+                      >
+                        <path d="M5 12.5l4.5 4.5L19 7.5" style={{ strokeDasharray: 30, animation: "draw .5s ease .1s backwards" }} />
+                      </svg>
+                    )}
+
+                    {status === "idle" ? (
+                      <span className="relative">{last ? CONTENT[activeTab].button : "CONTINUE →"}</span>
+                    ) : (
+                      <span className="sr-only">{status === "loading" ? "Please wait" : "Done"}</span>
+                    )}
+                  </button>
+                </div>
               </div>
+            </form>
+
+            {/* answers so far: tap one to change it */}
+            <div className="mt-4 flex min-h-[1.75rem] flex-wrap items-center justify-center gap-2">
+              {fields.slice(0, step).map((f, i) => (
+                <button
+                  key={f.name}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => goTo(i)}
+                  aria-label={`Change ${f.label}`}
+                  className={`max-w-full truncate rounded-full border border-solid border-amber-200/30 bg-black/30 px-3 py-1 text-sm text-amber-100 transition hover:-translate-y-0.5 hover:border-amber-300 ${FOCUS}`}
+                  style={{ animation: "pop .4s ease backwards" }}
+                >
+                  {f.type === "password" ? "••••••" : formData[f.name]} ✎
+                </button>
+              ))}
             </div>
-          </form>
 
-          {/* answers so far: tap one to change it */}
-          <div className="mt-4 flex min-h-[1.75rem] flex-wrap items-center justify-center gap-2">
-            {fields.slice(0, step).map((f, i) => (
-              <button
-                key={f.name}
-                type="button"
-                disabled={busy}
-                onClick={() => goTo(i)}
-                aria-label={`Change ${f.label}`}
-                className={`max-w-full truncate rounded-full border border-solid border-amber-200/30 bg-black/30 px-3 py-1 text-sm text-amber-100 transition hover:-translate-y-0.5 hover:border-amber-300 ${FOCUS}`}
-                style={{ animation: "pop .4s ease backwards" }}
-              >
-                {f.type === "password" ? "••••••" : formData[f.name]} ✎
-              </button>
-            ))}
-          </div>
-
-          <div key={`n-${activeTab}`} className="foot mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm" style={rise(0.5)}>
-            {(activeTab === "login"
-              ? [["register", "New here? Create account"], ["forgot", "Forgot password?"]]
-              : [["login", "← Back to login"]]
-            ).map(([tab, text]) => (
-              <button
-                key={tab}
-                type="button"
-                disabled={status === "loading"}
-                onClick={() => switchTab(tab)}
-                className={`border-0 bg-transparent p-0 text-amber-200 underline underline-offset-4 hover:text-white ${FOCUS}`}
-              >
-                {text}
-              </button>
-            ))}
+            <div key={`n-${activeTab}`} className="foot mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm" style={rise(0.5)}>
+              {(activeTab === "login"
+                ? [["register", "New here? Create account"], ["forgot", "Forgot password?"]]
+                : [["login", "← Back to login"]]
+              ).map(([tab, text]) => (
+                <button
+                  key={tab}
+                  type="button"
+                  disabled={status === "loading"}
+                  onClick={() => switchTab(tab)}
+                  className={`border-0 bg-transparent p-0 text-amber-200 underline underline-offset-4 hover:text-white ${FOCUS}`}
+                >
+                  {text}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>

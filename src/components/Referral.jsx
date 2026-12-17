@@ -1,11 +1,9 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import dashboard from "../assets/dashboard.png";
 import { useLang } from "../i18n/context";
 
 /* ============================ Settings ============================ */
 
-const BG_IMAGE = dashboard;
 const BACK_PAGE = "/dashboard";
 const PRODUCT_PAGE = "/product-detail";
 
@@ -124,16 +122,109 @@ const STYLE_TAG = <style>{css}</style>;
 const FOCUS =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300";
 
-const BG_STYLE = {
-  backgroundImage: `linear-gradient(rgba(4, 12, 10, 0.4), rgba(4, 12, 10, 0.65)), url(${BG_IMAGE})`,
-  backgroundSize: "cover",
-  backgroundPosition: "center",
-};
 const GLOW_STYLE = {
   width: GLOW,
   height: GLOW,
   background: "radial-gradient(circle, rgba(241,214,157,.13), transparent 65%)",
 };
+/* ======================== 3D background scene ======================= */
+
+/* Classes prefixed "lv-s3" / "lv-tri" / "lv-cube" / "lv-gyro" / "lv-floor" belong to the scene only.
+   .lv-paused (already set on <main> while the tab is hidden) pauses every scene loop. */
+const SCENE_CSS = `
+@keyframes lv-s3-bob    { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-26px) } }
+@keyframes lv-s3-spin   { from { transform: rotateX(-16deg) rotateY(0) } to { transform: rotateX(-16deg) rotateY(360deg) } }
+@keyframes lv-s3-tumble { from { transform: rotateX(0) rotateY(0) } to { transform: rotateX(360deg) rotateY(360deg) } }
+@keyframes lv-s3-grid   { from { background-position: 0 0 } to { background-position: 0 64px } }
+@keyframes lv-s3-sun    { 0%,100% { opacity: .7; scale: 1 } 50% { opacity: 1; scale: 1.12 } }
+
+.lv-scene { perspective: 1100px; perspective-origin: 50% 42%; }
+.lv-3d    { transform-style: preserve-3d; }
+.lv-world { will-change: transform; }
+
+/* moving perspective floor */
+.lv-floor {
+  position: absolute; left: -60%; width: 220%; top: 50%; height: 150%;
+  transform-origin: 50% 0; transform: rotateX(72deg);
+  background-image:
+    linear-gradient(rgba(241,200,100,.34) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(241,200,100,.34) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 55%, transparent 100%);
+          mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 55%, transparent 100%);
+  animation: lv-s3-grid 3.2s linear infinite;
+}
+
+/* glowing triangle: gold fill + dark inner cut-out = outlined triangle (flat, spins in 3D) */
+.lv-tri { position: relative; width: 110px; height: 100px; }
+.lv-tri i { position: absolute; clip-path: polygon(50% 0, 0 100%, 100% 100%); }
+.lv-tri i:nth-child(1) {
+  inset: 0;
+  background: linear-gradient(180deg, #fff3c4 0%, #e0a73a 55%, #9a6d1f 100%);
+  opacity: .9;
+  filter: drop-shadow(0 0 10px rgba(255,200,90,.5));
+}
+.lv-tri i:nth-child(2) {
+  inset: 26px 20px 9px;
+  background: linear-gradient(180deg, rgba(10,36,29,.92), rgba(5,18,14,.96));
+}
+
+/* glass cube with glowing edges */
+.lv-cube { position: relative; width: 60px; height: 60px; }
+.lv-cube i {
+  position: absolute; inset: 0;
+  border: 1px solid rgba(252,211,77,.7);
+  background: linear-gradient(135deg, rgba(252,211,77,.16), rgba(252,211,77,.02));
+  box-shadow: inset 0 0 14px rgba(252,211,77,.25);
+}
+.lv-cube i:nth-child(1) { transform: translateZ(30px); }
+.lv-cube i:nth-child(2) { transform: rotateY(90deg)  translateZ(30px); }
+.lv-cube i:nth-child(3) { transform: rotateY(180deg) translateZ(30px); }
+.lv-cube i:nth-child(4) { transform: rotateY(270deg) translateZ(30px); }
+.lv-cube i:nth-child(5) { transform: rotateX(90deg)  translateZ(30px); }
+.lv-cube i:nth-child(6) { transform: rotateX(-90deg) translateZ(30px); }
+
+/* gyroscope: three great circles forming a sphere */
+.lv-gyro { position: relative; width: 460px; height: 460px; }
+.lv-gyro i {
+  position: absolute; inset: 0; border-radius: 50%;
+  border: 1px solid rgba(252,211,77,.32);
+  box-shadow: 0 0 18px rgba(252,211,77,.12), inset 0 0 18px rgba(252,211,77,.08);
+}
+.lv-gyro i:nth-child(1) { transform: rotateY(0deg); }
+.lv-gyro i:nth-child(2) { transform: rotateY(60deg); }
+.lv-gyro i:nth-child(3) { transform: rotateY(120deg); }
+
+/* save battery: nothing loops while the tab is hidden */
+.lv-paused .lv-s3, .lv-paused .lv-floor { animation-play-state: paused !important; }
+
+/* reduced motion: keep the still scene, stop every loop */
+@media (prefers-reduced-motion: reduce) {
+  .lv-s3, .lv-floor { animation: none !important; }
+}
+`;
+const SCENE_STYLE_TAG = <style>{SCENE_CSS}</style>;
+
+// Deep emerald night (replaces the old background image)
+const SCENE_BG = "radial-gradient(ellipse at 50% 40%, #123b2f 0%, #08201a 42%, #030a08 100%)";
+const SUN_STYLE = {
+  background: "radial-gradient(circle, rgba(255,214,120,.5), rgba(255,170,60,.12) 45%, transparent 70%)",
+  animation: "lv-s3-sun 8s ease-in-out infinite",
+};
+
+/* Floating 3D objects.
+   left/top = position (%), z = depth (px, negative = further away), k = scale,
+   spin / bob = seconds per rotation / float, extra = hidden on small screens */
+const SOLIDS = [
+  { kind: "triangle", left: "7%", top: "22%", z: -120, k: 1.25, spin: 28, bob: 7, delay: 0 },
+  { kind: "triangle", left: "86%", top: "16%", z: -260, k: 1.6, spin: 36, bob: 9, delay: -3 },
+  { kind: "triangle", left: "78%", top: "64%", z: 60, k: 0.7, spin: 22, bob: 6, delay: -2, extra: true },
+  { kind: "triangle", left: "10%", top: "68%", z: -40, k: 0.6, spin: 24, bob: 8, delay: -5, extra: true },
+  { kind: "cube", left: "92%", top: "72%", z: -80, k: 0.9, spin: 20, bob: 8, delay: -1 },
+  { kind: "cube", left: "22%", top: "10%", z: -200, k: 0.7, spin: 26, bob: 10, delay: -4, extra: true },
+  { kind: "cube", left: "34%", top: "82%", z: 100, k: 0.5, spin: 18, bob: 7, delay: -6, extra: true },
+];
+
 const rise = (delay) => ({ animation: `lv-rise .5s cubic-bezier(.2,.8,.2,1) ${delay}s backwards` });
 
 const FIREFLIES = Array.from({ length: 8 }, (_, i) => ({
@@ -191,11 +282,102 @@ function usePauseWhenHidden(mainRef) {
   }, [mainRef]);
 }
 
+/* 3D parallax: the whole scene turns a little with the mouse (depth effect). */
+function useParallax(mainRef, worldRef) {
+  useEffect(() => {
+    const main = mainRef.current, world = worldRef.current;
+    if (!main || !world) return;
+    if (window.matchMedia("(pointer: coarse)").matches || reducedMotion?.matches) return;
+
+    let raf = 0, x = 0, y = 0, tx = 0, ty = 0;
+    const tick = () => {
+      x += (tx - x) * 0.07;
+      y += (ty - y) * 0.07;
+      world.style.transform =
+        `translate3d(${(-x * 22).toFixed(1)}px, ${(-y * 12).toFixed(1)}px, 0) rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 8).toFixed(2)}deg)`;
+      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.002 ? requestAnimationFrame(tick) : 0;
+    };
+    const start = () => { if (!raf) raf = requestAnimationFrame(tick); };
+    const onMove = (e) => {
+      if (e.pointerType === "touch") return;
+      tx = (e.clientX / window.innerWidth - 0.5) * 2;
+      ty = (e.clientY / window.innerHeight - 0.5) * 2;
+      start();
+    };
+    const onLeave = () => { tx = 0; ty = 0; start(); };
+
+    main.addEventListener("pointermove", onMove, { passive: true });
+    main.addEventListener("pointerleave", onLeave);
+    return () => {
+      main.removeEventListener("pointermove", onMove);
+      main.removeEventListener("pointerleave", onLeave);
+      cancelAnimationFrame(raf);
+    };
+  }, [mainRef, worldRef]);
+}
+
+/* ========================== 3D background ========================== */
+
+// One floating, spinning solid (triangle or cube). Three nested layers:
+// position/depth  ->  up-down float  ->  spin
+const Solid = memo(function Solid({ kind, left, top, z, k, spin, bob, delay = 0, extra }) {
+  const isCube = kind === "cube";
+  return (
+    <div
+      className={`lv-3d absolute ${extra ? "hidden md:block" : ""}`}
+      style={{ left, top, transform: `translateZ(${z}px) scale(${k})` }}
+    >
+      <div className="lv-3d lv-s3" style={{ animation: `lv-s3-bob ${bob}s ease-in-out ${delay}s infinite` }}>
+        <div
+          className={`lv-3d lv-s3 ${isCube ? "lv-cube" : "lv-tri"}`}
+          style={{ animation: `${isCube ? "lv-s3-tumble" : "lv-s3-spin"} ${spin}s linear ${delay}s infinite` }}
+        >
+          {Array.from({ length: isCube ? 6 : 2 }, (_, i) => <i key={i} />)}
+        </div>
+      </div>
+    </div>
+  );
+});
+
+// Whole background: emerald night, golden sun, moving floor, gyroscope and solids
+const Scene3D = memo(function Scene3D({ worldRef }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="lv-scene pointer-events-none fixed inset-0 -z-20 overflow-hidden"
+      style={{ background: SCENE_BG }}
+    >
+      {/* sun glow on the horizon */}
+      <div
+        className="lv-s3 absolute left-1/2 top-[34%] h-[340px] w-[340px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+        style={SUN_STYLE}
+      />
+
+      <div ref={worldRef} className="lv-world lv-3d absolute inset-0">
+        <div className="lv-floor" />
+
+        {/* gyroscope sphere behind the content */}
+        <div
+          className="lv-3d absolute left-1/2 top-1/2 h-[460px] w-[460px]"
+          style={{ transform: "translate3d(-50%, -50%, -300px)" }}
+        >
+          <div className="lv-gyro lv-3d lv-s3" style={{ animation: "lv-s3-tumble 55s linear infinite" }}>
+            <i /><i /><i />
+          </div>
+        </div>
+
+        {SOLIDS.map((o, i) => <Solid key={i} {...o} />)}
+      </div>
+    </div>
+  );
+});
+
 /* ============================== Page =============================== */
 
 export default function Referral() {
   const mainRef = useRef(null);
   const glowRef = useRef(null);
+  const worldRef = useRef(null);
   const inputRef = useRef(null);
   const doneTimer = useRef(0);
   const scrambleRaf = useRef(0);
@@ -204,6 +386,7 @@ export default function Referral() {
   const navigate = useNavigate();
 
   useCursorGlow(mainRef, glowRef);
+  useParallax(mainRef, worldRef);
   usePauseWhenHidden(mainRef);
 
   const [code, setCode] = useState("");
@@ -291,9 +474,10 @@ export default function Referral() {
       className={`lv-root lv-body lv-shadow relative isolate flex min-h-dvh flex-col overflow-x-hidden bg-[#050d0b] px-6 py-6 text-center ${lang === "ta" ? "referral-ta" : ""}`}
     >
       {STYLE_TAG}
+      {SCENE_STYLE_TAG}
 
-      {/* background image + vignette so text reads without a box */}
-      <div className="pointer-events-none fixed inset-0 -z-20" style={BG_STYLE} aria-hidden="true" />
+      {/* background: animated 3D scene (no image) + vignette so text reads without a box */}
+      <Scene3D worldRef={worldRef} />
       <div
         className="pointer-events-none fixed inset-0 -z-10 lm-veil"
         aria-hidden="true"
