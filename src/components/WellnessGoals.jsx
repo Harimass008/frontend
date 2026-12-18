@@ -2,11 +2,12 @@ import React, { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useLang } from "../i18n/context";
 import { splitGraphemes, translateText } from "../i18n/translator";
+import logo from "../assets/logo.png"; // <-- un logo file path inga mathikko
 
 /* ============================ Settings ============================ */
 
-const BACK_PAGE = "/product-detail"; // "Back" opens this page
-const NEXT_PAGE = "/recommendation"; // "Continue" opens this page
+const BACK_PAGE = "/wellness-needs"; // "Back" opens this page
+const NEXT_PAGE = "/product-detail"; // "Continue" opens this page
 
 /* type: "single" = one answer, "multi" = many answers */
 const QUESTIONS = [
@@ -99,6 +100,10 @@ const css = `
 @keyframes nodepulse { 0%,100% { box-shadow: 0 0 0 0 rgba(241,214,157,.35) } 50% { box-shadow: 0 0 0 8px rgba(241,214,157,0) } }
 @keyframes seg { 0% { transform: scaleX(0) } 100% { transform: scaleX(1) } }
 @keyframes float-y { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-5px) } }
+
+/* logo: flips in on load, then does a full 360 flip every few seconds */
+@keyframes logo-flip-in   { from { opacity: 0; transform: rotateY(-180deg) scale(.6) } to { opacity: 1; transform: none } }
+@keyframes logo-flip-loop { 0%,75% { transform: rotateY(0) } 100% { transform: rotateY(360deg) } }
 
 /* backdrop */
 @keyframes drift1 { 0% { transform: translate(0,0) scale(1) }   50% { transform: translate(22vw,14vh) scale(1.25) } 100% { transform: translate(6vw,30vh) scale(.9) } }
@@ -474,6 +479,25 @@ function Reveal({ delay = 0, className = "", children }) {
   );
 }
 
+/* Brand logo: flips in on page load, then does a full 360° flip every few seconds */
+function BrandLogo() {
+  return (
+    <div
+      className="mx-auto mb-5 h-20 w-20 sm:mx-0 sm:h-24 sm:w-24 lg:h-28 lg:w-28"
+      style={{ perspective: 800, animation: "logo-flip-in 1s cubic-bezier(.2,.8,.2,1) .15s backwards" }}
+    >
+      <img
+        src={logo}
+        alt="Lemora Vanam logo"
+        draggable={false}
+        decoding="async"
+        className="amb h-full w-full select-none object-contain drop-shadow-[0_8px_18px_rgba(0,0,0,.5)]"
+        style={{ transformStyle: "preserve-3d", animation: "logo-flip-loop 7s ease-in-out 3s infinite" }}
+      />
+    </div>
+  );
+}
+
 const AnimatedText = memo(function AnimatedText({ text, start = 0.05 }) {
   const { lang } = useLang();
   const display = translateText(text, lang);
@@ -792,6 +816,8 @@ export default function WellnessGoals() {
       <div className="relative mx-auto w-full min-w-0 max-w-2xl px-5 pb-40 pt-14">
         {/* Heading */}
         <header className="mb-10 text-center sm:text-left">
+          <BrandLogo />
+
           <p
             className="amb mb-4 bg-clip-text text-[10px] font-semibold tracking-[6px] text-transparent"
             style={{

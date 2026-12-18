@@ -1,11 +1,12 @@
 import React, { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLang } from "../i18n/context";
+import logo from "../assets/logo.png";
 
 /* ============================ Settings ============================ */
 
 const BACK_PAGE = "/dashboard";
-const PRODUCT_PAGE = "/product-detail";
+const WELLNESS_GOALS_PATH = "/wellness-needs";
 
 // TEMP: test codes until the backend is ready. Delete when the real API is connected.
 const DEMO_CODES = ["LEMORA2026", "FRIEND123"];
@@ -99,6 +100,40 @@ const css = `
 @keyframes lv-spin  { to { transform: rotate(360deg) } }
 @keyframes lv-draw  { from { stroke-dashoffset: 30 } to { stroke-dashoffset: 0 } }
 @keyframes lv-breathe { 0%,100% { box-shadow: 0 0 0 0 rgba(255,200,90,.0), 0 6px 22px rgba(232,184,74,.35) } 50% { box-shadow: 0 0 0 10px rgba(255,200,90,.0), 0 6px 34px rgba(255,200,90,.6) } }
+
+/* ---- logo: centred above the title, flips in, shines, orbit rings ---- */
+@keyframes lv-logo-flip  { 0% { opacity: 0; transform: rotateY(-180deg) scale(.5) }
+                           55% { opacity: 1; transform: rotateY(18deg) scale(1.1) }
+                           80% { transform: rotateY(-6deg) scale(.98) }
+                           100% { opacity: 1; transform: rotateY(0) scale(1) } }
+@keyframes lv-logo-float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
+@keyframes lv-logo-spin  { to { transform: rotate(360deg) } }
+@keyframes lv-logo-shine { 0%,45% { background-position: 0% 0 } 100% { background-position: 100% 0 } }
+@keyframes lv-logo-halo  { 0%,100% { opacity: .7; scale: 1 } 50% { opacity: 1; scale: 1.12 } }
+
+.lv-logo-stage { display: flex; justify-content: center; margin: 0 auto 22px; perspective: 800px; }
+.lv-logo-float { position: relative; display: grid; place-items: center; }
+.lv-logo-flip  { position: relative; transform-style: preserve-3d; cursor: pointer;
+                 animation: lv-logo-flip 1.1s cubic-bezier(.2,.8,.2,1) both; }
+.lv-logo-img   { display: block; width: clamp(84px, 15vh, 140px); height: auto; object-fit: contain;
+                 user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 6px 18px rgba(255,200,90,.45)); }
+.lv-logo-halo  { position: absolute; inset: -18%; border-radius: 50%; z-index: -1; pointer-events: none;
+                 background: radial-gradient(circle, rgba(255,214,120,.38) 0%, rgba(255,200,90,.12) 45%, transparent 70%); }
+.lv-logo-flip::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 42%, rgba(255,255,255,.85) 50%, transparent 58%);
+  background-size: 300% 100%;
+  -webkit-mask: var(--lv-logo-mask) center / contain no-repeat;
+          mask: var(--lv-logo-mask) center / contain no-repeat;
+  animation: lv-logo-shine 4.2s ease-in-out 1.6s infinite;
+}
+.lv-logo-orbit { position: absolute; inset: -14%; border-radius: 50%; z-index: -1; pointer-events: none;
+                 border: 1px dashed rgba(255,214,120,.28); }
+.lv-logo-orbit::before { content: ""; position: absolute; left: 50%; top: 0; width: 7px; height: 7px; border-radius: 50%;
+                 transform: translate(-50%,-50%); background: #ffe29a; box-shadow: 0 0 12px 4px rgba(255,200,90,.6); }
+.lv-logo-orbit2 { inset: -28%; border-style: dotted; border-color: rgba(255,214,120,.2); }
+.lv-logo-orbit2::before { width: 5px; height: 5px; top: 50%; left: 100%; }
+.lv-paused .lv-logo-flip::after { animation-play-state: paused !important; }
 
 .lv-shaking { animation: lv-shake .42s ease; }
 .lv-paused .lv-loop { animation-play-state: paused !important; }
@@ -372,6 +407,44 @@ const Scene3D = memo(function Scene3D({ worldRef }) {
   );
 });
 
+/* ============================== Logo =============================== */
+
+/* Flips in on load and again whenever the cursor touches it. Floats gently while idle.
+   If logo.png can't load, a small ✦ is shown instead. */
+const BrandLogo = memo(function BrandLogo() {
+  const [failed, setFailed] = useState(false);
+  const [spin, setSpin] = useState(0);
+  const [flipping, setFlipping] = useState(true);
+
+  const reflip = () => {
+    if (flipping) return;
+    setFlipping(true);
+    setSpin((n) => n + 1);
+  };
+
+  return (
+    <div className="lv-logo-stage" onPointerEnter={reflip}>
+      <div className="lv-loop lv-logo-float" style={{ animation: "lv-logo-float 5s ease-in-out 1.2s infinite" }}>
+        <span aria-hidden="true" className="lv-loop lv-logo-halo" style={{ animation: "lv-logo-halo 4s ease-in-out infinite" }} />
+        <span aria-hidden="true" className="lv-loop lv-logo-orbit" style={{ animation: "lv-logo-spin 16s linear infinite" }} />
+        <span aria-hidden="true" className="lv-loop lv-logo-orbit lv-logo-orbit2" style={{ animation: "lv-logo-spin 26s linear infinite reverse" }} />
+        <div
+          key={spin}
+          className="lv-logo-flip"
+          style={{ "--lv-logo-mask": `url(${logo})` }}
+          onAnimationEnd={(e) => e.target === e.currentTarget && setFlipping(false)}
+        >
+          {failed ? (
+            <span aria-hidden="true" className="text-6xl text-amber-300">✦</span>
+          ) : (
+            <img src={logo} alt="Lemora Vanam logo" className="lv-logo-img" draggable={false} onError={() => setFailed(true)} />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+});
+
 /* ============================== Page =============================== */
 
 export default function Referral() {
@@ -456,7 +529,7 @@ export default function Referral() {
       setNotice({ key: "success", error: false });
       scrambleTo(c);
       doneTimer.current = setTimeout(() => {
-        if (alive.current) navigate(PRODUCT_PAGE, { state: { referralCode: c } });
+        if (alive.current) navigate(WELLNESS_GOALS_PATH, { state: { referralCode: c } });
       }, 900);
     } catch {
       if (!alive.current) return;
@@ -471,7 +544,7 @@ export default function Referral() {
     <main
       ref={mainRef}
       data-i18n-managed
-      className={`lv-root lv-body lv-shadow relative isolate flex min-h-dvh flex-col overflow-x-hidden bg-[#050d0b] px-6 py-6 text-center ${lang === "ta" ? "referral-ta" : ""}`}
+      className={`lv-root lv-body lv-shadow relative isolate flex min-h-dvh flex-col overflow-clip bg-[#050d0b] px-6 py-6 text-center ${lang === "ta" ? "referral-ta" : ""}`}
     >
       {STYLE_TAG}
       {SCENE_STYLE_TAG}
@@ -525,11 +598,10 @@ export default function Referral() {
                 lang={l.id}
                 onClick={() => setLang(l.id)}
                 aria-pressed={lang === l.id}
-                className={`rounded-full px-2.5 py-1 text-[11px] tracking-wide transition ${
-                  lang === l.id
+                className={`rounded-full px-2.5 py-1 text-[11px] tracking-wide transition ${lang === l.id
                     ? "bg-amber-300 font-semibold text-[#1a1305]"
                     : "text-amber-200/80 hover:text-white"
-                } ${FOCUS}`}
+                  } ${FOCUS}`}
               >
                 {l.label}
               </button>
@@ -539,13 +611,13 @@ export default function Referral() {
       </div>
 
       {/* centre stage */}
-      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center py-10">
+      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center py-6">
+        <BrandLogo />
         <h1
-          className={`lv-head m-0 font-bold leading-tight text-[#f5e7c8] ${
-            lang === "ta"
+          className={`lv-head m-0 font-bold leading-tight text-[#f5e7c8] ${lang === "ta"
               ? "text-[clamp(1.65rem,8.5vw,3.25rem)]"
               : "text-[clamp(2.1rem,7vw,3.75rem)]"
-          }`}
+            }`}
           style={rise(0.2)}
         >
           {t.title}
@@ -577,9 +649,8 @@ export default function Referral() {
               className="lv-head h-20 w-full border-0 bg-transparent text-center text-[clamp(1.75rem,7vw,2.75rem)] font-bold tracking-[4px] text-amber-200 caret-amber-300 outline-none placeholder:font-medium placeholder:tracking-[4px] placeholder:text-stone-200/30 disabled:opacity-70"
             />
             <span
-              className={`absolute bottom-0 left-0 right-0 h-px ${
-                notice?.error ? "bg-red-400/80" : status === "done" ? "bg-emerald-400/80" : "bg-amber-200/40"
-              }`}
+              className={`absolute bottom-0 left-0 right-0 h-px ${notice?.error ? "bg-red-400/80" : status === "done" ? "bg-emerald-400/80" : "bg-amber-200/40"
+                }`}
             />
             <span className="absolute bottom-0 left-0 right-0 h-[2px] origin-center scale-x-0 bg-gradient-to-r from-transparent via-amber-300 to-transparent transition-transform duration-700 group-focus-within/field:scale-x-100" />
           </div>
@@ -601,9 +672,8 @@ export default function Referral() {
             type="submit"
             disabled={busy}
             aria-busy={status === "loading"}
-            className={`lv-loop mt-2 inline-flex h-14 min-w-[220px] items-center justify-center gap-3 rounded-full border border-amber-100/60 bg-gradient-to-r from-[#e8b84a] via-[#ffe29a] to-[#d99a2b] font-bold text-[#1a1305] [text-shadow:none] transition duration-300 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] disabled:cursor-wait ${
-              lang === "ta" ? "px-6 text-base sm:px-10 sm:text-lg" : "px-10 text-lg"
-            } ${FOCUS}`}
+            className={`lv-loop mt-2 inline-flex h-14 min-w-[220px] items-center justify-center gap-3 rounded-full border border-amber-100/60 bg-gradient-to-r from-[#e8b84a] via-[#ffe29a] to-[#d99a2b] font-bold text-[#1a1305] [text-shadow:none] transition duration-300 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] disabled:cursor-wait ${lang === "ta" ? "px-6 text-base sm:px-10 sm:text-lg" : "px-10 text-lg"
+              } ${FOCUS}`}
             style={{ animation: busy ? "none" : "lv-breathe 3.2s ease-in-out 1.5s infinite" }}
           >
             {status === "loading" && (

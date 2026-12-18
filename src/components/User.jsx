@@ -2,6 +2,7 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "
 import { useNavigate } from "react-router-dom";
 import { useLang } from "../i18n/context";
 import { splitGraphemes, translateText } from "../i18n/translator";
+import logo from "../assets/logo.png";
 
 /* ======================================================================
    1. SETTINGS
@@ -29,6 +30,9 @@ const TILT_SMOOTH = 0.07; // how softly the 3D scene / card follow the mouse
 
 const FONT_HEAD = "'Cinzel', serif";
 const FONT_BODY = "'Cormorant Garamond', serif";
+
+// Logo image (src/assets/logo.png). If it can't load, the old ✦ symbol is shown instead.
+const LOGO_SRC = logo;
 
 /* ======================================================================
    2. API
@@ -113,6 +117,15 @@ const css = `
 @keyframes portal    { from { transform: translate(-50%,-50%) scale(0); opacity: 1 } to { transform: translate(-50%,-50%) scale(14); opacity: 0 } }
 @keyframes shine     { 0%,60% { transform: translateX(-120%) skewX(-20deg) } 100% { transform: translateX(420%) skewX(-20deg) } }
 
+/* ---- logo ---- */
+@keyframes logoFlip  { 0% { opacity: 0; transform: rotateY(-180deg) scale(.5) }
+                       55% { opacity: 1; transform: rotateY(18deg) scale(1.1) }
+                       80% { transform: rotateY(-6deg) scale(.98) }
+                       100% { opacity: 1; transform: rotateY(0) scale(1) } }
+@keyframes logoFloat { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
+@keyframes logoSpin  { to { transform: rotate(360deg) } }
+@keyframes logoShine { 0%,45% { background-position: 0% 0 } 100% { background-position: 100% 0 } }
+
 /* ---- 3D scene motion ---- */
 @keyframes bob      { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-26px) } }
 @keyframes spin3d   { from { transform: rotateX(-16deg) rotateY(0) } to { transform: rotateX(-16deg) rotateY(360deg) } }
@@ -124,6 +137,34 @@ const css = `
 .rings circle:nth-child(2) { stroke-dasharray: 90 18; animation: spin 30s linear infinite reverse; }
 .foot button { transition: transform .25s ease, color .25s ease; }
 .foot button:hover { transform: translateY(-2px); }
+
+/* ---- logo: centred above the title, big, flips in ---- */
+.logo-stage { display: flex; justify-content: center; margin: 0 auto 14px; perspective: 800px; }
+.logo-float { position: relative; display: grid; place-items: center; }
+.logo-flip  { position: relative; transform-style: preserve-3d; cursor: pointer;
+              animation: logoFlip 1.1s cubic-bezier(.2,.8,.2,1) both; }
+.logo-img   { display: block; width: clamp(110px, 24vw, 170px); height: auto; max-height: 22vh;
+              object-fit: contain; user-select: none; -webkit-user-drag: none;
+              filter: drop-shadow(0 6px 18px rgba(255,200,90,.45)); }
+.logo-halo  { position: absolute; inset: -18%; border-radius: 50%; z-index: -1; pointer-events: none;
+              background: radial-gradient(circle, rgba(255,214,120,.38) 0%, rgba(255,200,90,.12) 45%, transparent 70%); }
+
+/* light sweeping across the logo shape only */
+.logo-flip::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 42%, rgba(255,255,255,.85) 50%, transparent 58%);
+  background-size: 300% 100%;
+  -webkit-mask: var(--logo-mask) center / contain no-repeat;
+          mask: var(--logo-mask) center / contain no-repeat;
+  animation: logoShine 4.2s ease-in-out 1.6s infinite;
+}
+/* two dashed rings turning around the logo, each carrying a glowing dot */
+.logo-orbit { position: absolute; inset: -14%; border-radius: 50%; z-index: -1; pointer-events: none;
+              border: 1px dashed rgba(255,214,120,.28); }
+.logo-orbit::before { content: ""; position: absolute; left: 50%; top: 0; width: 7px; height: 7px; border-radius: 50%;
+              transform: translate(-50%,-50%); background: #ffe29a; box-shadow: 0 0 12px 4px rgba(255,200,90,.6); }
+.logo-orbit2 { inset: -28%; border-style: dotted; border-color: rgba(255,214,120,.2); }
+.logo-orbit2::before { width: 5px; height: 5px; top: 50%; left: 100%; }
 
 /* ---- 3D scene ---- */
 .scene { perspective: 1100px; perspective-origin: 50% 42%; }
@@ -189,7 +230,7 @@ const css = `
 }
 
 /* save battery: nothing loops while the tab is hidden */
-.paused .amb, .paused .amb-hide, .paused .amb-hide * { animation-play-state: paused !important }
+.paused .amb, .paused .amb-hide, .paused .amb-hide *, .paused .logo-flip::after { animation-play-state: paused !important }
 
 @media (prefers-reduced-motion: reduce) {
   .fx, .fx *, .fx *::before, .fx *::after {
@@ -198,6 +239,7 @@ const css = `
     transition-duration: .01ms !important;
   }
   .amb { animation: none !important; }
+  .logo-flip::after { animation: none !important; }
   .amb-hide { display: none !important; }
 }
 `;
@@ -699,6 +741,48 @@ const Answer = memo(function Answer({
    8. PAGE
    ====================================================================== */
 
+/* Logo: flips in on load, flips again when the tab changes (login / register / forgot)
+   and every time the cursor touches it. Floats gently while idle. */
+const BrandLogo = memo(function BrandLogo({ tab }) {
+  const [failed, setFailed] = useState(false);
+  const [spin, setSpin] = useState(0);
+  const [flipping, setFlipping] = useState(true);
+
+  const reflip = () => {
+    if (flipping) return;
+    setFlipping(true);
+    setSpin((n) => n + 1);
+  };
+
+  return (
+    <div className="emblem logo-stage" onPointerEnter={reflip}>
+      <div className="logo-float amb" style={{ animation: "logoFloat 5s ease-in-out 1.2s infinite" }}>
+        <span aria-hidden="true" className="logo-halo amb" style={{ animation: "sunpulse 4s ease-in-out infinite" }} />
+        <span aria-hidden="true" className="logo-orbit amb" style={{ animation: "logoSpin 16s linear infinite" }} />
+        <span aria-hidden="true" className="logo-orbit logo-orbit2 amb" style={{ animation: "logoSpin 26s linear infinite reverse" }} />
+        <div
+          key={`${tab}-${spin}`}
+          className="logo-flip"
+          style={{ "--logo-mask": `url(${LOGO_SRC})` }}
+          onAnimationEnd={(e) => e.target === e.currentTarget && setFlipping(false)}
+        >
+          {failed ? (
+            <span aria-hidden="true" className="text-6xl text-amber-300">✦</span>
+          ) : (
+            <img
+              src={LOGO_SRC}
+              alt="Lemora Vanam logo"
+              className="logo-img"
+              draggable={false}
+              onError={() => setFailed(true)}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+});
+
 export default function User() {
   /* ---- refs ---- */
   const mainRef = useRef(null);
@@ -986,14 +1070,8 @@ export default function User() {
               style={{ animation: "pulse 1.1s ease-out" }}
             />
 
-            {/* LOGO (unchanged) */}
-            <span
-              aria-hidden="true"
-              className="emblem amb mb-2 inline-block text-4xl text-amber-300"
-              style={{ animation: "emblem 6s ease-in-out infinite" }}
-            >
-              ✦
-            </span>
+            {/* LOGO */}
+            <BrandLogo tab={activeTab} />
             <p className="kicker m-0 text-xs tracking-[4px] text-amber-200 sm:text-sm" style={{ fontFamily: FONT_HEAD, ...rise(0.25) }}>
               THE ANCIENT KINGDOM · {CONTENT[activeTab].title.toUpperCase()}
             </p>

@@ -23,6 +23,7 @@ import {
   loadAddresses,
   saveAddresses,
 } from "../data/delivery";
+import logo from "../assets/logo.png"; // <-- un logo file path inga mathikko
 
 /* =====================================================
    SETTINGS / MOCK DATA
@@ -89,6 +90,10 @@ const UA_CSS = `
 @keyframes ua-sheen  { 0% { transform: translateX(-130%) skewX(-20deg) } 60%,100% { transform: translateX(260%) skewX(-20deg) } }
 @keyframes ua-float  { 50% { transform: translateY(-5px) } }
 @keyframes ua-pulse  { 0% { box-shadow: 0 0 0 0 rgba(252,211,77,.55) } 100% { box-shadow: 0 0 0 10px rgba(252,211,77,0) } }
+
+/* logo: flips in on load, then a full 360 flip every few seconds */
+@keyframes ua-logo-in   { from { opacity: 0; transform: rotateY(-180deg) scale(.6) } to { opacity: 1; transform: none } }
+@keyframes ua-logo-loop { 0%,75% { transform: rotateY(0) } 100% { transform: rotateY(360deg) } }
 
 /* entrance */
 .ua-in   { animation: ua-in .8s cubic-bezier(.2,.8,.2,1) var(--d, 0s) backwards }
@@ -182,7 +187,7 @@ input:checked + .ua-switch::after { transform: translateX(18px); background: #18
 
 @media (prefers-reduced-motion: reduce) {
   .ua-in, .ua-swap, .ua-draw, .ua-avatar::before, .ua-ripple, .ua-box::before, .ua-icon,
-  .ua-shine::after, .ua-shake, .ua-pop, .ua-bar, .ua-line, .ua-pending, .ua-rays { animation: none !important }
+  .ua-shine::after, .ua-shake, .ua-pop, .ua-bar, .ua-line, .ua-pending, .ua-rays, .ua-logo, .ua-logo-img { animation: none !important }
   .ua-amb { animation: none !important }
   .ua-wave, .ua-ring { display: none }
   .ua-reveal { opacity: 1; transform: none }
@@ -538,6 +543,25 @@ function Backdrop() {
 /* =====================================================
    SMALL PIECES
 ===================================================== */
+
+/* Brand logo: big, top-left of the header. Flips in on load, then does a 360° flip every few seconds */
+function BrandLogo() {
+  return (
+    <div
+      className="ua-logo h-14 w-14 shrink-0 sm:h-16 sm:w-16 lg:h-20 lg:w-20"
+      style={{ perspective: 800, animation: "ua-logo-in 1s cubic-bezier(.2,.8,.2,1) .15s backwards" }}
+    >
+      <img
+        src={logo}
+        alt="Lemora Vanam logo"
+        draggable={false}
+        decoding="async"
+        className="ua-logo-img h-full w-full select-none object-contain drop-shadow-[0_8px_18px_rgba(0,0,0,.5)]"
+        style={{ transformStyle: "preserve-3d", animation: "ua-logo-loop 7s ease-in-out 3s infinite" }}
+      />
+    </div>
+  );
+}
 
 /* fades/slides in once when scrolled into view */
 function Reveal({ delay = 0, className = "", children }) {
@@ -998,8 +1022,8 @@ function UserAccount() {
       <div className="relative z-10 mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 lg:py-12">
         {/* NAV */}
         <header className="ua-in flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <span aria-hidden="true" className="amb animate-emblem text-2xl text-amber-300">✦</span>
+          <div className="flex items-center gap-3 sm:gap-4">
+            <BrandLogo />
             <p className="text-[13px] tracking-[5px] text-amber-100">LEMORA VANAM</p>
           </div>
 

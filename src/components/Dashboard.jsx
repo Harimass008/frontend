@@ -1,6 +1,7 @@
 import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import profilePhoto from "../assets/profile.png"; // profile icon image (unchanged)
+import logo from "../assets/logo.png";
 import { useLang } from "../i18n/context";
 import { splitGraphemes, translateText } from "../i18n/translator";
 
@@ -106,12 +107,88 @@ const SCENE_CSS = `
 .s3-gyro i:nth-child(2) { transform: rotateY(60deg); }
 .s3-gyro i:nth-child(3) { transform: rotateY(120deg); }
 
+/* ---- logo: big, flips in, floats, glows ---- */
+@keyframes lg-flip  { 0% { opacity: 0; transform: rotateY(-180deg) scale(.5) }
+                      55% { opacity: 1; transform: rotateY(18deg) scale(1.1) }
+                      80% { transform: rotateY(-6deg) scale(.98) }
+                      100% { opacity: 1; transform: rotateY(0) scale(1) } }
+@keyframes lg-float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
+.lg-stage { display: flex; justify-content: flex-start; margin: 0 0 14px; perspective: 800px; }
+.lg-float { position: relative; display: grid; place-items: center; }
+.lg-flip  { position: relative; transform-style: preserve-3d; cursor: pointer;
+            animation: lg-flip 1.1s cubic-bezier(.2,.8,.2,1) both; }
+.lg-img   { display: block; width: clamp(110px, 14vw, 170px); height: auto; max-height: 22vh;
+            object-fit: contain; user-select: none; -webkit-user-drag: none;
+            filter: drop-shadow(0 6px 18px rgba(255,200,90,.45)); }
+.lg-halo  { position: absolute; inset: -18%; border-radius: 50%; z-index: -1; pointer-events: none;
+            background: radial-gradient(circle, rgba(255,214,120,.38) 0%, rgba(255,200,90,.12) 45%, transparent 70%); }
+
+/* ---- fit the whole page inside the screen height (desktop) ----
+   Everything below scales with the viewport height (vh), so nothing needs scrolling. */
+@media (min-width: 1024px) {
+  .fit-left  { padding-top: clamp(10px, 3vh, 40px); padding-bottom: clamp(10px, 3vh, 40px); }
+  .fit-right { padding-top: clamp(8px, 2vh, 40px);  padding-bottom: clamp(8px, 2vh, 40px); }
+
+  .fit-left .lg-stage { margin-bottom: clamp(4px, 1vh, 14px); }
+  .fit-left .lg-img   { width: clamp(64px, 15vh, 160px); max-height: none; }
+  .fit-left h1        { margin-top: clamp(6px, 1.6vh, 16px); font-size: clamp(1.6rem, 5.4vh, 3.5rem); }
+  .fit-left h1 + p    { margin-top: clamp(6px, 1.6vh, 16px); font-size: clamp(.8rem, 1.9vh, 1rem); line-height: 1.6; }
+  .fit-left h1 + p + div { margin-top: clamp(8px, 2.4vh, 28px); }
+  .fit-left h2        { margin-top: clamp(8px, 2.4vh, 28px); margin-bottom: clamp(2px, 1vh, 12px); }
+  .fit-left li        { padding-top: clamp(4px, 1.1vh, 14px); padding-bottom: clamp(4px, 1.1vh, 14px); }
+
+  .fit-right .fit-gap   { margin-top: clamp(8px, 2.4vh, 32px); }
+  .fit-right .fit-pad   { padding-top: clamp(8px, 1.8vh, 24px); }
+  .fit-right .fit-price { font-size: clamp(2.2rem, 7vh, 3.75rem); line-height: 1.1; }
+  .fit-right .fit-btn button { height: clamp(42px, 6.4vh, 58px); }
+  .fit-right .fit-foot  { margin-top: clamp(6px, 1.6vh, 24px); }
+  .fit-right ul li      { padding-top: clamp(3px, .8vh, 8px); padding-bottom: clamp(3px, .8vh, 8px); }
+}
+
+/* no side scrollbar from the 3D scene / animations on desktop */
+@media (min-width: 1024px) {
+  html:has(.s3-scene), body:has(.s3-scene) { overflow: hidden; }
+}
+
+/* ---- extra effects ---- */
+@property --edge-a { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+@keyframes lg-spin  { to { transform: rotate(360deg) } }
+@keyframes lg-shine { 0%,45% { background-position: 0% 0 } 100% { background-position: 100% 0 } }
+@keyframes edge-spin { to { --edge-a: 360deg } }
+
+/* light sweeping across the logo shape only */
+.lg-flip::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 42%, rgba(255,255,255,.85) 50%, transparent 58%);
+  background-size: 300% 100%;
+  -webkit-mask: var(--lg-mask) center / contain no-repeat;
+          mask: var(--lg-mask) center / contain no-repeat;
+  animation: lg-shine 4.2s ease-in-out 1.6s infinite;
+}
+
+/* two dashed rings turning around the logo, each carrying a glowing dot */
+.lg-orbit { position: absolute; inset: -14%; border-radius: 50%; z-index: -1; pointer-events: none;
+            border: 1px dashed rgba(255,214,120,.28); }
+.lg-orbit::before { content: ""; position: absolute; left: 50%; top: 0; width: 7px; height: 7px; border-radius: 50%;
+            transform: translate(-50%,-50%); background: #ffe29a; box-shadow: 0 0 12px 4px rgba(255,200,90,.6); }
+.lg-orbit2 { inset: -28%; border-style: dotted; border-color: rgba(255,214,120,.2); }
+.lg-orbit2::before { width: 5px; height: 5px; top: 50%; left: 100%; }
+
+/* a band of gold light running around the edge of the membership card */
+.lg-edge { position: absolute; inset: 0; border-radius: 28px; padding: 1px; pointer-events: none;
+  background: conic-gradient(from var(--edge-a), transparent 0 62%, rgba(255,214,120,.95) 82%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: edge-spin 6s linear infinite; }
+
 /* save battery: nothing loops while the tab is hidden */
-.s3-paused .s3-loop, .s3-paused .s3-floor { animation-play-state: paused !important; }
+.s3-paused .s3-loop, .s3-paused .s3-floor, .s3-paused .lg-float, .s3-paused .lg-halo, .s3-paused .lg-orbit, .s3-paused .lg-edge, .s3-paused .lg-flip::after { animation-play-state: paused !important; }
 
 /* reduced motion: keep the still scene, stop every loop */
 @media (prefers-reduced-motion: reduce) {
-  .s3-loop, .s3-floor { animation: none !important; }
+  .s3-loop, .s3-floor, .lg-float, .lg-halo, .lg-orbit, .lg-edge, .lg-flip::after { animation: none !important; }
+  .lg-flip { animation-duration: .01ms !important; }
 }
 `;
 // Created once, so React never rebuilds it
@@ -243,6 +320,32 @@ function usePointerFx(mainRef, worldRef, panelRef, glowRef) {
 }
 
 /* Pauses the 3D scene loops while the browser tab is hidden */
+/* Fit to screen: if the content is taller than the window (desktop), both columns are
+   scaled down together with CSS zoom so the whole page fits without scrolling. */
+function useFitZoom(gridRef, deps) {
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    if (!grid || typeof CSS === "undefined" || !CSS.supports("zoom", "1")) return;
+    const cols = Array.from(grid.children);
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const apply = () => {
+      cols.forEach((c) => { c.style.zoom = ""; });
+      if (!desktop.matches) return;
+      const need = Math.max(...cols.map((c) => c.offsetHeight)); // layout height (ignores animations)
+      const avail = grid.clientHeight;
+      if (need > avail + 1) {
+        const z = Math.max(0.5, avail / need).toFixed(3);
+        cols.forEach((c) => { c.style.zoom = z; });
+      }
+    };
+    apply();
+    window.addEventListener("resize", apply);
+    document.fonts?.ready.then(apply);
+    return () => window.removeEventListener("resize", apply);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+}
+
 function usePauseWhenHidden(mainRef) {
   useEffect(() => {
     const el = mainRef.current;
@@ -389,6 +492,41 @@ const CountUp = memo(function CountUp({ to, delay = 600, duration = 1300 }) {
   return <>{value.toLocaleString("en-IN")}</>;
 });
 
+/* Logo: flips in on load, flips again each time the cursor touches it, floats gently while idle. */
+const BrandLogo = memo(function BrandLogo() {
+  const [failed, setFailed] = useState(false);
+  const [spin, setSpin] = useState(0);
+  const [flipping, setFlipping] = useState(true);
+
+  const reflip = () => {
+    if (flipping) return;
+    setFlipping(true);
+    setSpin((n) => n + 1);
+  };
+
+  return (
+    <div className="lg-stage" onPointerEnter={reflip}>
+      <div className="lg-float" style={{ animation: "lg-float 5s ease-in-out 1.2s infinite" }}>
+        <span aria-hidden="true" className="lg-halo" style={{ animation: "s3-sun 4s ease-in-out infinite" }} />
+        <span aria-hidden="true" className="lg-orbit" style={{ animation: "lg-spin 16s linear infinite" }} />
+        <span aria-hidden="true" className="lg-orbit lg-orbit2" style={{ animation: "lg-spin 26s linear infinite reverse" }} />
+        <div
+          key={spin}
+          className="lg-flip"
+          style={{ "--lg-mask": `url(${logo})` }}
+          onAnimationEnd={(e) => e.target === e.currentTarget && setFlipping(false)}
+        >
+          {failed ? (
+            <span aria-hidden="true" className="text-6xl text-amber-300">✦</span>
+          ) : (
+            <img src={logo} alt="Lemora Vanam logo" className="lg-img" draggable={false} onError={() => setFailed(true)} />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+});
+
 /* Profile shortcut: one avatar button, no menu. Goes straight to the profile page. (unchanged) */
 function ProfileButton() {
   const navigate = useNavigate();
@@ -400,8 +538,8 @@ function ProfileButton() {
       title="Open profile"
       className={`group absolute right-4 top-4 z-40 rounded-full p-1 transition duration-300 hover:-translate-y-0.5 active:scale-95 sm:right-6 sm:top-6 ${FOCUS}`}
     >
-      <span className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border border-amber-300/70 bg-[#f8f4e9] shadow-[0_0_18px_rgba(241,214,157,.22)] transition-colors duration-300 group-hover:border-amber-200">
-        <img src={profilePhoto} alt="" decoding="async" className="h-full w-full scale-[1.15] object-contain" />
+      <span className="flex h-11 w-11 items-center justify-center transition duration-300 group-hover:drop-shadow-[0_0_10px_rgba(241,214,157,.6)]">
+        <img src={profilePhoto} alt="" decoding="async" className="h-full w-full object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,.45)]" />
       </span>
     </button>
   );
@@ -471,10 +609,13 @@ export default function Dashboard() {
   };
   const clearRipple = useCallback(() => setRip(null), []);
 
+  const gridRef = useRef(null);
+  useFitZoom(gridRef, [status, needAgree]);
+
   /* ---- render ---- */
   return (
     <main ref={mainRef}
-      className={`fx relative isolate min-h-screen w-full max-w-full bg-black transition-opacity duration-300 ease-in lg:h-screen lg:min-h-[640px] lg:overflow-hidden ${leaving ? "pointer-events-none opacity-0" : "opacity-100"}`}>
+      className={`fx relative isolate min-h-screen w-full max-w-full overflow-x-clip bg-black transition-opacity duration-300 ease-in lg:h-screen lg:overflow-hidden ${leaving ? "pointer-events-none opacity-0" : "opacity-100"}`}>
 
       {SCENE_STYLE_TAG}
 
@@ -499,15 +640,12 @@ export default function Dashboard() {
         style={{ background: "radial-gradient(circle, rgba(241,214,157,.14), transparent 65%)" }} />
 
       {/* MAIN GRID */}
-      <div className="grid w-full min-w-0 grid-cols-1 overflow-x-clip lg:h-full lg:grid-cols-[1.1fr_1fr] lg:overflow-y-auto">
+      <div ref={gridRef} className="grid w-full min-w-0 grid-cols-1 overflow-x-clip lg:h-full lg:grid-cols-[1.1fr_1fr] lg:overflow-y-auto lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden">
 
         {/* LEFT SECTION */}
-        <section className="flex min-w-0 flex-col justify-start px-8 py-10 lg:justify-center lg:px-14 xl:px-24">
-          {/* LOGO (unchanged) */}
-          <span aria-hidden="true" className="amb relative mb-3 inline-block w-fit animate-emblem text-3xl text-amber-300">
-            ✦
-            <span className="amb absolute inset-0 animate-emblem-glow text-amber-300 blur-[6px]">✦</span>
-          </span>
+        <section className="fit-left flex min-w-0 flex-col justify-start px-8 py-10 lg:justify-center lg:px-14 xl:px-24">
+          {/* LOGO */}
+          <BrandLogo />
 
           <p className="animate-rise text-[10px] tracking-[5px] text-amber-200">LEMORA VANAM</p>
 
@@ -549,12 +687,13 @@ export default function Dashboard() {
         </section>
 
         {/* RIGHT SECTION: floating glass card (tilts in 3D with the mouse) */}
-        <section className="flex min-w-0 items-center justify-center px-6 py-10 lg:px-12">
+        <section className="fit-right flex min-w-0 items-center justify-center px-6 py-10 lg:px-12">
           <div ref={panelRef}
             className="group/card relative w-full max-w-lg p-2 [text-shadow:0_1px_10px_rgba(0,0,0,.75)] sm:p-4"
             style={{ animation: status === "done" ? "panelglow 1.6s ease-in-out 1" : "slide-in .9s cubic-bezier(.2,.8,.2,1) backwards" }}>
 
             <span aria-hidden="true" className="pointer-events-none absolute -inset-16 -z-10 bg-[radial-gradient(closest-side,rgba(5,13,11,.62),transparent)]" />
+            <span aria-hidden="true" className="lg-edge amb" />
             <span aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover/card:opacity-100"
               style={{ background: "radial-gradient(120px circle at var(--mx, 50%) var(--my, 50%), rgba(241,214,157,.12), transparent 60%)" }} />
             <span aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 mix-blend-screen group-hover/card:opacity-100"
@@ -575,20 +714,20 @@ export default function Dashboard() {
               <h2 className="text-[11px] tracking-[4px] text-amber-200 fx-text-glow">MEMBERSHIP PLAN</h2>
               <p className="mt-2 font-cinzel text-lg font-bold text-[#f5e7c8] fx-text-glow">{PLAN.name}</p>
 
-              <h2 className="mt-7 text-[11px] tracking-[4px] text-amber-200 fx-text-glow">SUBSCRIPTION AMOUNT</h2>
+              <h2 className="fit-gap mt-7 text-[11px] tracking-[4px] text-amber-200 fx-text-glow">SUBSCRIPTION AMOUNT</h2>
               <p className="mt-1 flex items-baseline justify-center gap-3">
                 <span className="sr-only">₹{PLAN.amount.toLocaleString("en-IN")} {PLAN.period}</span>
-                <span aria-hidden="true" className="amb animate-shimmer bg-gradient-to-r from-[#fff3c4] via-[#e9b95a] to-[#fff3c4] bg-[length:200%_100%] bg-clip-text font-cinzel text-5xl font-bold text-transparent sm:text-6xl">
+                <span aria-hidden="true" className="fit-price amb animate-shimmer bg-gradient-to-r from-[#fff3c4] via-[#e9b95a] to-[#fff3c4] bg-[length:200%_100%] bg-clip-text font-cinzel text-5xl font-bold text-transparent sm:text-6xl">
                   ₹<CountUp to={PLAN.amount} />
                 </span>
                 <span aria-hidden="true" className="text-xs tracking-[3px] text-amber-100/80">{PLAN.period}</span>
               </p>
 
-              <span aria-hidden="true" className="mx-auto mt-7 block h-px w-3/4 bg-gradient-to-r from-transparent via-amber-300/50 to-transparent" />
+              <span aria-hidden="true" className="fit-gap mx-auto mt-7 block h-px w-3/4 bg-gradient-to-r from-transparent via-amber-300/50 to-transparent" />
             </div>
 
             {/* TERMS AND CONDITIONS */}
-            <div className="relative mt-8">
+            <div className="fit-gap relative mt-8">
               <h2 className="animate-rise text-xs tracking-[3px] text-amber-300 [animation-delay:150ms]">PAYMENT TERMS &amp; CONDITIONS</h2>
               <p className="mt-2 animate-rise text-xs leading-6 text-stone-200 [animation-delay:250ms]">
                 Please review the membership and payment conditions before proceeding.
@@ -606,7 +745,7 @@ export default function Dashboard() {
             </div>
 
             {/* AGREEMENT AND PAYMENT */}
-            <div className="relative mt-8 animate-rise border-t border-amber-200/15 pt-6" style={{ animationDelay: "1.4s" }}>
+            <div className="fit-gap fit-pad relative mt-8 animate-rise border-t border-amber-200/15 pt-6" style={{ animationDelay: "1.4s" }}>
               <div className={shaking ? "animate-shake" : ""}>
                 <label className="group/check flex cursor-pointer select-none items-start gap-3 text-sm text-amber-100">
                   <input type="checkbox" checked={agreed}
@@ -627,7 +766,7 @@ export default function Dashboard() {
               <div ref={magnet.ref} onPointerMove={magnet.onPointerMove} onPointerLeave={magnet.onPointerLeave}
                 className="mt-5 transition-transform duration-200 ease-out"
                 style={{ transform: "translate(var(--bx, 0px), var(--by, 0px))" }}>
-                <div className="amb animate-glow-pulse rounded-full">
+                <div className="fit-btn amb animate-glow-pulse rounded-full">
                   <button type="button" onClick={handleProceed} onPointerDown={onButtonDown}
                     disabled={status === "loading"} aria-busy={status === "loading"}
                     className={`group relative flex h-[58px] w-full items-center justify-center gap-4 overflow-hidden rounded-full border border-amber-100/70 bg-gradient-to-r from-[#e8b84a] via-[#ffe29a] to-[#d99a2b] text-[13px] font-bold tracking-[2.5px] text-[#1a1305] shadow-[0_4px_18px_rgba(232,184,74,.35)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_30px_rgba(255,200,90,.55)] active:translate-y-0 active:scale-[0.98] disabled:cursor-wait ${FOCUS} ${agreed ? "" : "saturate-50"}`}>
@@ -676,7 +815,7 @@ export default function Dashboard() {
                 </button>
               </div>
 
-              <p className="mt-6 flex items-center justify-center gap-3 text-[10px] tracking-[3px] text-amber-100/80">
+              <p className="fit-foot mt-6 flex items-center justify-center gap-3 text-[10px] tracking-[3px] text-amber-100/80">
                 <span className="text-amber-300" aria-hidden="true">✧</span>
                 YOUR JOURNEY BEGINS HERE
                 <span className="text-amber-300" aria-hidden="true">✧</span>

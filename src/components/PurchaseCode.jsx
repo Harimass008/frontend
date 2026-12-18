@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLang } from "../i18n/context";
 import { translateText } from "../i18n/translator";
+import logo from "../assets/logo.png"; // <-- un logo file path inga mathikko
 
 /* =====================================================================
    PurchaseCode page
@@ -50,6 +51,10 @@ const css = `
 @keyframes popIn    { 0% { transform: scale(.4); opacity: 0 } 70% { transform: scale(1.15) } 100% { transform: scale(1); opacity: 1 } }
 @keyframes dotPing  { 0% { transform: scale(1); opacity: .8 } 100% { transform: scale(2.6); opacity: 0 } }
 
+/* logo: flips in on load, then does a full 360 flip every few seconds */
+@keyframes logoFlipIn   { from { opacity: 0; transform: rotateY(-180deg) scale(.6) } to { opacity: 1; transform: none } }
+@keyframes logoFlipLoop { 0%,75% { transform: rotateY(0) } 100% { transform: rotateY(360deg) } }
+
 /* 3D */
 @keyframes spinY    { to { transform: rotateX(-24deg) rotateY(360deg) } }
 @keyframes ringA    { to { transform: rotateX(72deg) rotateZ(360deg) } }
@@ -93,7 +98,7 @@ const css = `
 
 /* tilt card */
 .pc-tilt { transform-style: preserve-3d; transition: transform .25s ease-out, border-color .4s, box-shadow .4s; will-change: transform }
-.pc-tilt:hover 
+
 /* code input */
 .pc-input { width: 100%; background: transparent; border: 0; border-bottom: 2px solid rgba(253,230,138,.35); padding: 10px 0; font-family: 'Cinzel', serif; font-size: clamp(20px, 5vw, 26px); letter-spacing: 4px; color: #fde68a; caret-color: #fcd34d; outline: none; transition: border-color .3s, box-shadow .3s }
 .pc-input::placeholder { font-family: system-ui, sans-serif; font-size: 15px; letter-spacing: 0; color: rgba(214,211,209,.55) }
@@ -121,7 +126,7 @@ const css = `
 @media (prefers-reduced-motion: reduce) {
   .pc-reveal { opacity: 1; transform: none; transition: none }
   .pc-word, .pc-seg > span, .pc-line, .pc-btn::after, .pc-shake, .pc-check-circle, .pc-check-path,
-  .pc-ping::after, .pc-ripple, .pc-ring, .pc-cube, .pc-rays, .pc-bob { animation: none !important }
+  .pc-ping::after, .pc-ripple, .pc-ring, .pc-cube, .pc-rays, .pc-bob, .pc-logo, .pc-logo-img { animation: none !important }
   .pc-word { opacity: 1 }
   .pc-check-path { stroke-dashoffset: 0 }
   }
@@ -231,9 +236,26 @@ function TiltCard({ children, className = "", max = 3 }) {
   );
 }
 
-/* Brand logo (unchanged text) */
+/* Brand logo: big, top-left of the header. Flips in on load, then does a 360° flip every few seconds */
 function Logo() {
-  return <p className="text-[11px] tracking-[4px] text-amber-300">LEMORA VANAM</p>;
+  return (
+    <div className="flex items-center gap-3 sm:gap-4">
+      <div
+        className="pc-logo h-14 shrink-0 sm:h-16 lg:h-20"
+        style={{ perspective: 800, animation: "logoFlipIn 1s cubic-bezier(.2,.8,.2,1) .15s backwards" }}
+      >
+        <img
+          src={logo}
+          alt="Lemora Vanam logo"
+          draggable={false}
+          decoding="async"
+          className="pc-logo-img h-full w-auto max-w-[60vw] select-none object-contain drop-shadow-[0_8px_18px_rgba(0,0,0,.5)]"
+          style={{ transformStyle: "preserve-3d", animation: "logoFlipLoop 7s ease-in-out 3s infinite" }}
+        />
+      </div>
+      <p className="text-[11px] tracking-[4px] text-amber-300">LEMORA VANAM</p>
+    </div>
+  );
 }
 
 function StepBar() {
@@ -648,7 +670,7 @@ export default function PurchaseCode() {
       <style>{css}</style>
       <Backdrop />
 
-      <div className="mx-auto w-full min-w-0 max-w-md px-5 py-8 sm:max-w-2xl sm:px-6 sm:py-12 lg:max-w-6xl lg:px-8">
+      <div className="w-full min-w-0 px-5 py-8 sm:px-8 sm:py-12 lg:px-12 xl:px-20">
         <header style={{ animation: "fadeIn .6s ease both" }}>
           <Logo />
           <StepBar />

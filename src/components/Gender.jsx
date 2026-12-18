@@ -4,6 +4,7 @@ import { motion, AnimatePresence, useMotionValue, useSpring, useTransform, useRe
 import { Leaf, Sprout, ArrowRight, RotateCcw, Check } from "lucide-react";
 import male from "../assets/Male.png";
 import female from "../assets/Female.png";
+import logo from "../assets/logo.png"; // brand logo
 import { useLang } from "../i18n/context";
 
 /* ============================ Settings ============================ */
@@ -73,13 +74,17 @@ const STYLE_TAG = (
 @keyframes gd-float { 0%,100% { transform: translate3d(0,0,0) } 50% { transform: translate3d(0,-8px,0) } }
 @keyframes gd-ring  { from { transform: translate(-50%,-50%) scale(.56); opacity: .6 } to { transform: translate(-50%,-50%) scale(1.22); opacity: 0 } }
 @keyframes gd-glow  { 0%,100% { opacity: .4 } 50% { opacity: .95 } }
+@keyframes gd-logo-glow { 0%,100% { filter: drop-shadow(0 0 4px rgba(233,185,90,.25)) } 50% { filter: drop-shadow(0 0 16px rgba(233,185,90,.7)) } }
+.gd-logo { animation: gd-float 6s ease-in-out infinite, gd-logo-glow 3.6s ease-in-out infinite }
+@keyframes gd-flip { 0%,72% { transform: rotateY(0deg) } 90%,100% { transform: rotateY(360deg) } }
+.gd-flip { animation: gd-flip 6s cubic-bezier(.45,.05,.2,1) 3s infinite; transform-style: preserve-3d }
 .gd-glow  { animation: gd-glow 4s ease-in-out infinite }
 .gd-drift { animation: gd-drift 28s ease-in-out infinite; will-change: transform }
 .gd-leaf  { opacity: 0; animation: gd-leaf linear infinite; will-change: transform, opacity }
 .gd-float { animation: gd-float 6s ease-in-out infinite }
 .gd-ring  { animation: gd-ring 2.4s ease-out infinite }
 @media (prefers-reduced-motion: reduce) {
-  .gd-drift, .gd-float, .gd-glow { animation: none }
+  .gd-drift, .gd-float, .gd-glow, .gd-logo, .gd-flip { animation: none }
   .gd-leaf, .gd-ring { display: none }
 }
 `}</style>
@@ -306,6 +311,25 @@ export default function Gender() {
     >
       {STYLE_TAG}
       <Backdrop />
+
+      {/* brand logo: pinned top-left, out of flow so the centred layout never shifts */}
+      <motion.div
+        initial={reduce ? false : { opacity: 0, rotateY: -180, scale: 0.7 }}
+        animate={{ opacity: 1, rotateY: 0, scale: 1 }}
+        whileHover={reduce ? undefined : { scale: 1.08 }}
+        transition={{ duration: 1.1, delay: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
+        style={{ transformPerspective: 800, transformStyle: "preserve-3d" }}
+        className="absolute left-4 top-4 z-10 sm:left-8 sm:top-6"
+      >
+        <span className="gd-flip block">
+          <img
+            src={logo}
+            alt="Lemora Vanam"
+            decoding="async"
+            className="gd-logo h-14 w-auto object-contain sm:h-20"
+          />
+        </span>
+      </motion.div>
 
       {/* heading */}
       <motion.header
