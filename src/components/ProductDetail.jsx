@@ -6,7 +6,7 @@ import productJar from "../assets/product-jar.png";
 import imageKit from "../assets/kit.png";
 import imageGen from "../assets/gen.png";
 import imageMale from "../assets/Male.png";
-import logo from "../assets/Logo.png";
+import logo from "../assets/logo.png"; // <-- un logo file path inga mathikko
 import { useLang } from "../i18n/context";
 import { splitGraphemes, translateText } from "../i18n/translator";
 
@@ -220,9 +220,8 @@ function IngredientHotspots() {
                         onPointerDown={(e) => e.preventDefault()}
                         whileHover={{ scale: 1.2 }}
                         whileTap={{ scale: 0.92 }}
-                        className={`absolute z-30 grid h-9 w-9 place-items-center rounded-full border transition-colors duration-300 ${FOCUS} ${
-                            open ? "border-[#e9b95a] bg-[#e9b95a] text-[#1a2a1c] shadow-[0_0_16px_rgba(233,185,90,.6)]" : "border-[#e9b95a]/60 bg-[#0f1d16]/70 text-[#e9b95a] backdrop-blur"
-                        }`}
+                        className={`absolute z-30 grid h-9 w-9 place-items-center rounded-full border transition-colors duration-300 ${FOCUS} ${open ? "border-[#e9b95a] bg-[#e9b95a] text-[#1a2a1c] shadow-[0_0_16px_rgba(233,185,90,.6)]" : "border-[#e9b95a]/60 bg-[#0f1d16]/70 text-[#e9b95a] backdrop-blur"
+                            }`}
                         style={{ left: `${item.x}%`, top: `${item.y}%`, x: "-50%", y: "-50%" }}
                     >
                         <item.Icon size={15} aria-hidden="true" />
@@ -593,59 +592,59 @@ export default function ProductDetail() {
             {/* LAST SCREEN: product intro (mounts when scrolled into view so its entrance animation plays) */}
             <section ref={introRef} className="relative h-[100svh] snap-start">
                 {introInView && (
-                <>
-                <div className="mx-auto grid h-[100svh] max-w-6xl content-start items-center gap-3 px-5 pb-44 pt-20 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:grid-rows-[minmax(0,1fr)] lg:gap-10 lg:px-10 lg:pt-24">
-                    <div className="flex flex-col items-center self-start text-center lg:items-start lg:text-left">
-                        <h1 className={`${SERIF} max-w-xl text-[1.7rem] font-bold leading-tight text-[#f1ead7] sm:text-4xl lg:text-5xl`}>
-                            <AnimatedText text="Nutrition That Fits Every Generation." />
-                        </h1>
+                    <>
+                        <div className="mx-auto grid h-[100svh] max-w-6xl content-start items-center gap-3 px-5 pb-44 pt-20 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:grid-rows-[minmax(0,1fr)] lg:gap-10 lg:px-10 lg:pt-24">
+                            <div className="flex flex-col items-center self-start text-center lg:items-start lg:text-left">
+                                <h1 className={`${SERIF} max-w-xl text-[1.7rem] font-bold leading-tight text-[#f1ead7] sm:text-4xl lg:text-5xl`}>
+                                    <AnimatedText text="Nutrition That Fits Every Generation." />
+                                </h1>
 
-                        <motion.p
-                            initial={{ opacity: 0, y: 18 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.6, delay: 0.6, ease: EASE }}
-                            className={`${SANS} mt-3 max-w-md text-sm leading-6 text-[#d6dcc4] sm:text-base`}
-                        >
-                            One nutritional product, multiple lifestyle possibilities.
-                        </motion.p>
+                                <motion.p
+                                    initial={{ opacity: 0, y: 18 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ duration: 0.6, delay: 0.6, ease: EASE }}
+                                    className={`${SANS} mt-3 max-w-md text-sm leading-6 text-[#d6dcc4] sm:text-base`}
+                                >
+                                    One nutritional product, multiple lifestyle possibilities.
+                                </motion.p>
 
-                        <motion.p
-                            initial={{ opacity: 0, y: 18 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.6, delay: 0.75, ease: EASE }}
-                            className={`${SANS} mt-3 hidden max-w-md text-[15px] leading-7 text-[#d6dcc4] lg:block`}
-                        >
-                            A convenient nutritional powder designed to complement everyday dietary routines, whether you are busy, active or building healthy habits for the whole family.
-                        </motion.p>
+                                <motion.p
+                                    initial={{ opacity: 0, y: 18 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ duration: 0.6, delay: 0.75, ease: EASE }}
+                                    className={`${SANS} mt-3 hidden max-w-md text-[15px] leading-7 text-[#d6dcc4] lg:block`}
+                                >
+                                    A convenient nutritional powder designed to complement everyday dietary routines, whether you are busy, active or building healthy habits for the whole family.
+                                </motion.p>
 
-                    </div>
+                            </div>
 
-                    <ProductShowcase image={productJar} alt="Lemora Vanam Premium wild herbal powder jar" reduce={reduce} />
-                </div>
+                            <ProductShowcase image={productJar} alt="Lemora Vanam Premium wild herbal powder jar" reduce={reduce} />
+                        </div>
 
-                {/* product name pinned to the bottom of the screen */}
-                <div className="pointer-events-none absolute inset-x-0 bottom-28 lg:bottom-24">
-                    <div className="mx-auto flex max-w-6xl flex-col items-center px-5 text-center sm:px-8 lg:items-start lg:px-10 lg:text-left">
-                        <motion.span
-                            aria-hidden="true"
-                            initial={{ scaleX: 0, opacity: 0 }}
-                            animate={{ scaleX: 1, opacity: 1 }}
-                            transition={{ duration: 0.8, delay: 0.9 }}
-                            className="mb-3 block h-px w-40 origin-left bg-gradient-to-r from-[#e9b95a] to-transparent"
-                        />
-                        <motion.div
-                            initial={{ opacity: 0, y: 18 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.6, delay: 1, ease: EASE }}
-                        >
-                            <p className={`${SANS} text-[12px] font-semibold tracking-[0.25em] text-[#e9b95a]`}>PRODUCT NAME</p>
-                            <p className={`${SERIF} mt-1 text-lg font-bold text-[#f6dc9a] sm:text-2xl lg:text-3xl`}>{PRODUCT_NAME}</p>
-                        </motion.div>
-                    </div>
-                </div>
+                        {/* product name pinned to the bottom of the screen */}
+                        <div className="pointer-events-none absolute inset-x-0 bottom-28 lg:bottom-24">
+                            <div className="mx-auto flex max-w-6xl flex-col items-center px-5 text-center sm:px-8 lg:items-start lg:px-10 lg:text-left">
+                                <motion.span
+                                    aria-hidden="true"
+                                    initial={{ scaleX: 0, opacity: 0 }}
+                                    animate={{ scaleX: 1, opacity: 1 }}
+                                    transition={{ duration: 0.8, delay: 0.9 }}
+                                    className="mb-3 block h-px w-40 origin-left bg-gradient-to-r from-[#e9b95a] to-transparent"
+                                />
+                                <motion.div
+                                    initial={{ opacity: 0, y: 18 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ duration: 0.6, delay: 1, ease: EASE }}
+                                >
+                                    <p className={`${SANS} text-[12px] font-semibold tracking-[0.25em] text-[#e9b95a]`}>PRODUCT NAME</p>
+                                    <p className={`${SERIF} mt-1 text-lg font-bold text-[#f6dc9a] sm:text-2xl lg:text-3xl`}>{PRODUCT_NAME}</p>
+                                </motion.div>
+                            </div>
+                        </div>
 
-                <ExploreButton onExplore={onExplore} reduce={reduce} />
-                </>
+                        <ExploreButton onExplore={onExplore} reduce={reduce} />
+                    </>
                 )}
             </section>
         </main>
