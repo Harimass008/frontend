@@ -6,7 +6,7 @@ import productJar from "../assets/product-jar.png";
 import imageKit from "../assets/kit.png";
 import imageGen from "../assets/gen.png";
 import imageMale from "../assets/Male.png";
-import logo from "../assets/logo.png"; // <-- un logo file path inga mathikko
+import logo from "../assets/logo.png";
 import { useLang } from "../i18n/context";
 import { splitGraphemes, translateText } from "../i18n/translator";
 
