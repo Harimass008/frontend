@@ -5,27 +5,23 @@ import { ArrowRight, Leaf, Sprout, Wheat, Droplets, CheckCircle2 } from "lucide-
 import productJar from "../assets/product-jar.png";
 import imageKit from "../assets/kit.png";
 import imageGen from "../assets/gen.png";
-import imageOut from "../assets/out.png";
 import imageMale from "../assets/Male.png";
-import imageFemale from "../assets/Female.png";
+import logo from "../assets/logo.png"; // <-- un logo file path inga mathikko
 import { useLang } from "../i18n/context";
 import { splitGraphemes, translateText } from "../i18n/translator";
 
 /* ============================ Settings ============================ */
 
-const NEXT_PAGE = "/wellness-needs";
+const NEXT_PAGE = "/recommendation"; // "Continue" opens this page
 const PRODUCT_NAME = "[Official Product Name]";
 
-/* Six stories. While the user scrolls, the image, number, title and text
+/* Three stories. While the user scrolls, the image, number, title and text
    all change IN THE SAME PLACE, one after another.
    TEMP images for some stories: swap `image` with your own files later. */
 const STORIES = [
     { image: imageMale, fit: "cover", title: "Active Adults", tag: "Busy lifestyles", text: "Convenient nutrition for people with busy schedules and active lifestyles." },
     { image: imageKit, title: "Growing Kids", tag: "Everyday support", text: "Everyday nutritional support for growing children as part of a balanced diet." },
     { image: imageGen, title: "Fitness Enthusiasts", tag: "Training partner", text: "A simple addition that complements your fitness routine and daily effort." },
-    { image: imageOut, title: "Women's Wellness", tag: "Every stage of life", text: "Nutrition-conscious choices for different stages of a woman's life." },
-    { image: imageFemale, fit: "cover", title: "Senior Wellness", tag: "Gentle & easy", text: "An easy, comfortable nutritional option for older adults." },
-    { image: productJar, title: "Family Nutrition", tag: "One shared habit", text: "One jar, one habit, shared by the whole family at the same table." },
 ];
 
 /* Feature markers sit in the margin beside the jar so the photo keeps its own colour. */
@@ -129,6 +125,31 @@ function Backdrop({ reduce }) {
                     />
                 ))}
         </div>
+    );
+}
+
+/* Brand logo: flips in on load, then flips again every few seconds */
+function BrandLogo({ reduce }) {
+    return (
+        <motion.div
+            className="relative h-12 w-12 shrink-0 sm:h-16 sm:w-16 lg:h-20 lg:w-20"
+            style={{ perspective: 800 }}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, rotateY: -180, scale: 0.6 }}
+            animate={reduce ? { opacity: 1 } : { opacity: 1, rotateY: 0, scale: 1 }}
+            transition={{ duration: 1, delay: 0.2, ease: EASE }}
+        >
+            <motion.img
+                src={logo}
+                alt="Lemora Vanam logo"
+                draggable={false}
+                decoding="async"
+                className="h-full w-full select-none object-contain"
+                style={{ filter: IMG_SHADOW, transformStyle: "preserve-3d" }}
+                animate={reduce ? undefined : { rotateY: [0, 360] }}
+                transition={{ duration: 1.2, delay: 3, ease: "easeInOut", repeat: Infinity, repeatDelay: 6 }}
+                whileHover={reduce ? undefined : { scale: 1.1 }}
+            />
+        </motion.div>
     );
 }
 
@@ -422,36 +443,47 @@ function Stories({ scrollerRef, reduce }) {
                         </div>
                     </div>
 
-                    {/* CENTER: organic arch where the image changes in place */}
+                    {/* CENTER: capsule frame where the image changes in place */}
                     <div className="order-1 flex items-center justify-center lg:order-2">
                         <div className="relative aspect-[0.62] h-[34svh] sm:h-[38svh] lg:h-[56svh]">
                             <Motes reduce={reduce} />
                             <GroundShadow reduce={reduce} />
-                            <svg aria-hidden="true" viewBox="0 0 200 320" preserveAspectRatio="none" fill="none" className="pointer-events-none absolute inset-0 h-full w-full text-[#f1ead7]">
-                                <path d="M12 302C10 150 60 12 100 12C140 12 190 150 188 302" stroke="currentColor" strokeWidth=".8" strokeOpacity=".22" strokeLinecap="round" />
-                                <path d="M28 302C26 176 68 40 100 40C132 40 174 176 172 302" stroke="currentColor" strokeWidth=".55" strokeOpacity=".12" strokeLinecap="round" />
+
+                            {/* neon arc on the right side, like the reference */}
+                            <svg
+                                aria-hidden="true"
+                                viewBox="0 0 200 320"
+                                preserveAspectRatio="none"
+                                fill="none"
+                                className="pointer-events-none absolute inset-[-14%] h-[128%] w-[128%] text-cyan-300"
+                                style={{ filter: "drop-shadow(0 0 6px rgba(34,211,238,.9))" }}
+                            >
+                                <path d="M150 20C230 90 235 230 150 300" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeOpacity=".9" />
+                                <path d="M60 10C-10 80 -15 240 60 310" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeOpacity=".5" />
                             </svg>
 
-                            <div className="absolute inset-[-8%]">
+                            {/* capsule frame, image changes inside it */}
+                            <motion.div
+                                className="absolute inset-[4%] overflow-hidden rounded-full border border-cyan-300/40 bg-gradient-to-b from-[#1b7f8c] via-[#0f4a58] to-[#071c26] shadow-[0_0_45px_rgba(34,211,238,.35),inset_0_0_45px_rgba(34,211,238,.25)]"
+                                animate={reduce ? undefined : { y: [0, -10, 0] }}
+                                transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+                            >
                                 <AnimatePresence initial={false}>
-                                    <motion.div key={active} {...swap} className="absolute inset-0">
-                                        <motion.div
-                                            className="h-full w-full p-[7%]"
-                                            animate={reduce ? undefined : { y: [0, -10, 0] }}
-                                            transition={{ duration: 6 + (active % 3), repeat: Infinity, ease: "easeInOut" }}
-                                        >
-                                            <img
-                                                src={story.image}
-                                                alt={story.title}
-                                                decoding="async"
-                                                draggable={false}
-                                                className={`h-full w-full select-none ${story.fit === "cover" ? "rounded-[45%_45%_2rem_2rem] object-cover" : "object-contain"}`}
-                                                style={{ filter: IMG_SHADOW }}
-                                            />
-                                        </motion.div>
-                                    </motion.div>
+                                    <motion.img
+                                        key={active}
+                                        {...swap}
+                                        src={story.image}
+                                        alt={story.title}
+                                        decoding="async"
+                                        draggable={false}
+                                        className="absolute inset-0 h-full w-full select-none object-cover"
+                                    />
                                 </AnimatePresence>
-                            </div>
+
+                                {/* soft light from the top + dark fade at the bottom */}
+                                <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(103,232,249,.35),transparent_55%)]" />
+                                <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#071c26]/80 to-transparent" />
+                            </motion.div>
                         </div>
                     </div>
 
@@ -541,14 +573,12 @@ export default function ProductDetail() {
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.7, delay: 0.1 }}
-                    className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 pt-4 sm:px-8 lg:px-10"
+                    className="mx-auto flex max-w-6xl items-start justify-between gap-3 px-5 pt-3 sm:px-8 sm:pt-4 lg:px-10"
                 >
-                    <p className={`${SANS} flex items-center gap-2 text-[12px] font-semibold tracking-[0.3em] text-[#f1ead7]`}>
-                        <motion.span aria-hidden="true" className="inline-block" animate={reduce ? undefined : { rotate: [-10, 10, -10] }} transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}>
-                            <Sprout size={20} />
-                        </motion.span>
-                        LEMORA VANAM
-                    </p>
+                    <div className="flex items-center gap-3">
+                        <BrandLogo reduce={reduce} />
+                        <p className={`${SANS} hidden text-[12px] font-semibold tracking-[0.3em] text-[#f1ead7] sm:block`}>LEMORA VANAM</p>
+                    </div>
                     {referralCode && (
                         <p className={`${SANS} flex items-center gap-1.5 rounded-full bg-[#e9b95a]/15 px-3 py-1 text-[12px] font-medium tracking-[0.08em] text-[#f6dc9a] ring-1 ring-[#e9b95a]/40`}>
                             <CheckCircle2 size={14} aria-hidden="true" /> REFERRAL {referralCode} APPLIED
