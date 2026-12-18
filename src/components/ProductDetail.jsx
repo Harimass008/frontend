@@ -6,7 +6,7 @@ import productJar from "../assets/product-jar.png";
 import imageKit from "../assets/kit.png";
 import imageGen from "../assets/gen.png";
 import imageMale from "../assets/Male.png";
-import logo from "../assets/logo.png";
+import logo from "../assets/Logo.png";
 import { useLang } from "../i18n/context";
 import { splitGraphemes, translateText } from "../i18n/translator";
 
