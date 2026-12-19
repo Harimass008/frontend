@@ -39,12 +39,12 @@ function App() {
         <Route path="/user" element={<User />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/referral" element={<Referral />} />
-        <Route path="/product-detail" element={<ProductDetail />} />
         <Route path="/wellness-needs" element={<WellnessGoals />} />
+        <Route path="/product-detail" element={<ProductDetail />} />
         <Route path="/recommendation" element={<PurchaseCode />} />
         <Route path="/access-code-verification" element={<AccessCodeVerification />} /> 
         <Route path="/account" element={<UserAccount />} />
-        <Route path="/admin" element={<Admin />} />  
+        <Route path="/admin" element={<Admin />} /> 
       </Routes>
     </div>
   );
