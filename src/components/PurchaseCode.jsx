@@ -7,7 +7,11 @@ import logo from "../assets/logo.png"; // <-- un logo file path inga mathikko
    PurchaseCode page
    Structure:  1. Settings   2. Styles   3. Hooks   4. UI parts
                5. Sections   6. Page
-   No background image and no Scene3D: all 3D is pure CSS.
+   No background image and no Scene3D: all 3D is pure CSS / canvas.
+
+   Background stack (back to front):
+     forest gradient > swaying light rays > drifting aurora blobs >
+     mist bands > 3D leaf canvas + fireflies > pointer glow > grain > vignette
 ===================================================================== */
 
 /* ============================ 1. Settings ========================== */
@@ -36,6 +40,7 @@ const INFO = [
 const FOCUS =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300";
 const LABEL = "text-[11px] font-semibold tracking-[3px] text-amber-300";
+const pad = (n) => String(n).padStart(2, "0");
 
 /* ============================ 2. Styles ============================ */
 
@@ -62,6 +67,13 @@ const css = `
 @keyframes ringC    { to { transform: rotateX(30deg) rotateY(30deg) rotateZ(360deg) } }
 @keyframes bob      { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-14px) } }
 @keyframes rays { 0% { opacity: .45; transform: rotate(-4deg) } 100% { opacity: .9; transform: rotate(4deg) } }
+
+/* background life */
+@keyframes drift { from { transform: translate3d(0,0,0) scale(1) } to { transform: translate3d(6vw,-5vh,0) scale(1.18) } }
+@keyframes mist  { from { transform: translateX(-8%) } to { transform: translateX(8%) } }
+@keyframes halo  { from { opacity: .55; transform: scale(.92) } to { opacity: 1; transform: scale(1.08) } }
+@property --ang { syntax: "<angle>"; inherits: false; initial-value: 0deg }
+@keyframes angSpin { to { --ang: 360deg } }
 
 .pc-text { text-shadow: 0 1px 3px rgba(0,0,0,.7) }
 
@@ -92,9 +104,27 @@ const css = `
 .pc-face.f4 { transform: rotateY(-90deg) translateZ(35px) }
 .pc-face.f5 { transform: rotateX(90deg) translateZ(35px) }
 .pc-face.f6 { transform: rotateX(-90deg) translateZ(35px) }
+.pc-halo   { position: absolute; inset: -32%; border-radius: 9999px; background: radial-gradient(closest-side, rgba(252,211,77,.3), rgba(52,211,153,.08) 55%, transparent); pointer-events: none; animation: halo 5s ease-in-out infinite alternate }
 
 /* swaying light rays */
 .pc-rays { left: -30%; top: -25%; width: 160%; height: 120%; transform-origin: 50% 0; background: repeating-linear-gradient(105deg, transparent 0 70px, rgba(255,226,154,.07) 70px 120px, transparent 120px 230px); -webkit-mask-image: linear-gradient(180deg, #000, transparent 70%); mask-image: linear-gradient(180deg, #000, transparent 70%); animation: rays 9s ease-in-out infinite alternate }
+
+/* drifting colour, mist, pointer glow, grain */
+.pc-blob { animation: drift 30s ease-in-out infinite alternate; will-change: transform }
+.pc-mist { background: linear-gradient(90deg, transparent, rgba(200,230,210,.08), transparent); filter: blur(28px); animation: mist 28s ease-in-out infinite alternate; will-change: transform }
+.pc-glow { background: radial-gradient(closest-side, rgba(252,211,77,.15), transparent); mix-blend-mode: screen; transform: translate3d(calc(var(--nx, 0) * 100vw), calc(var(--ny, 0) * 100vh), 0); transition: transform .5s ease-out; will-change: transform }
+.pc-grain { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); opacity: .06; mix-blend-mode: overlay }
+@media (hover: none) { .pc-glow { display: none } }
+
+/* glass panels: readable over the moving background */
+.pc-glass { position: relative; border-radius: 1.5rem; padding: 1.5rem; background: linear-gradient(160deg, rgba(10,32,26,.62), rgba(4,13,11,.5)); border: 1px solid rgba(253,230,138,.14); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); box-shadow: 0 30px 60px -30px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,243,196,.08) }
+@media (min-width: 640px) { .pc-glass { padding: 2rem } }
+.pc-glass-spin { border-color: transparent }
+.pc-glass-spin::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: conic-gradient(from var(--ang), transparent 0 68%, rgba(252,211,77,.95) 84%, rgba(110,231,183,.8) 92%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
+  animation: angSpin 6s linear infinite }
 
 /* tilt card */
 .pc-tilt { transform-style: preserve-3d; transition: transform .25s ease-out, border-color .4s, box-shadow .4s; will-change: transform }
@@ -126,9 +156,11 @@ const css = `
 @media (prefers-reduced-motion: reduce) {
   .pc-reveal { opacity: 1; transform: none; transition: none }
   .pc-word, .pc-seg > span, .pc-line, .pc-btn::after, .pc-shake, .pc-check-circle, .pc-check-path,
-  .pc-ping::after, .pc-ripple, .pc-ring, .pc-cube, .pc-rays, .pc-bob, .pc-logo, .pc-logo-img { animation: none !important }
+  .pc-ping::after, .pc-ripple, .pc-ring, .pc-cube, .pc-rays, .pc-bob, .pc-logo, .pc-logo-img,
+  .pc-blob, .pc-mist, .pc-halo, .pc-glass-spin::before { animation: none !important }
   .pc-word { opacity: 1 }
   .pc-check-path { stroke-dashoffset: 0 }
+  .pc-glow { display: none }
   }
 `;
 
@@ -155,6 +187,29 @@ function usePointerParallax(ref) {
     window.addEventListener("pointermove", onMove, { passive: true });
     return () => {
       window.removeEventListener("pointermove", onMove);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [ref]);
+}
+
+/* Thin progress line at the top: one passive listener, no re-renders */
+function useScrollProgress(ref) {
+  useEffect(() => {
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      if (ref.current) ref.current.style.transform = `scaleX(${max > 0 ? Math.min(window.scrollY / max, 1) : 0})`;
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
       if (raf) cancelAnimationFrame(raf);
     };
   }, [ref]);
@@ -213,7 +268,7 @@ function Reveal({ children, delay = 0, className = "", as: Tag = "div", ...rest 
   );
 }
 
-/* Open block (no box): leans very slightly toward the pointer (mouse only) */
+/* Panel that leans very slightly toward the pointer (mouse only) */
 function TiltCard({ children, className = "", max = 3 }) {
   const ref = useRef(null);
 
@@ -260,36 +315,44 @@ function Logo() {
 
 function StepBar() {
   return (
-    <div
-      className="mt-3 flex gap-1.5"
-      role="progressbar"
-      aria-label="Step progress"
-      aria-valuemin={0}
-      aria-valuemax={TOTAL_STEPS}
-      aria-valuenow={CURRENT_STEP}
-    >
-      {Array.from({ length: TOTAL_STEPS }, (_, i) => (
-        <div key={i} className="pc-seg flex-1">
-          {i < CURRENT_STEP && <span style={{ animationDelay: `${0.2 + i * 0.08}s` }} />}
-        </div>
-      ))}
-    </div>
+    <>
+      <div
+        className="mt-3 flex gap-1.5"
+        role="progressbar"
+        aria-label="Step progress"
+        aria-valuemin={0}
+        aria-valuemax={TOTAL_STEPS}
+        aria-valuenow={CURRENT_STEP}
+      >
+        {Array.from({ length: TOTAL_STEPS }, (_, i) => (
+          <div key={i} className="pc-seg flex-1">
+            {i < CURRENT_STEP && <span style={{ animationDelay: `${0.2 + i * 0.08}s` }} />}
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 text-right text-[11px] tabular-nums tracking-[3px] text-stone-300" aria-hidden="true">
+        STEP {pad(CURRENT_STEP)} / {pad(TOTAL_STEPS)}
+      </p>
+    </>
   );
 }
 
-/* Pure CSS 3D emblem: spinning gold cube inside three orbiting rings */
+/* Pure CSS 3D emblem: spinning gold cube inside three orbiting rings, with a breathing halo */
 function Emblem3D() {
   return (
-    <div className="pc-bob" style={{ animation: "bob 6s ease-in-out infinite" }} aria-hidden="true">
-      <div className="pc-scene" style={{ transform: "rotateY(calc(var(--nx, 0) * 28deg)) rotateX(calc(var(--ny, 0) * -22deg))", transition: "transform .3s ease-out" }}>
-        <div className="pc-world">
-          <span className="pc-ring a" />
-          <span className="pc-ring b" />
-          <span className="pc-ring c" />
-          <div className="pc-cube">
-            {["f1", "f2", "f3", "f4", "f5", "f6"].map((f) => (
-              <span key={f} className={`pc-face ${f}`} />
-            ))}
+    <div className="relative shrink-0" aria-hidden="true">
+      <span className="pc-halo" />
+      <div className="pc-bob" style={{ animation: "bob 6s ease-in-out infinite" }}>
+        <div className="pc-scene" style={{ transform: "rotateY(calc(var(--nx, 0) * 28deg)) rotateX(calc(var(--ny, 0) * -22deg))", transition: "transform .3s ease-out" }}>
+          <div className="pc-world">
+            <span className="pc-ring a" />
+            <span className="pc-ring b" />
+            <span className="pc-ring c" />
+            <div className="pc-cube">
+              {["f1", "f2", "f3", "f4", "f5", "f6"].map((f) => (
+                <span key={f} className={`pc-face ${f}`} />
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -454,14 +517,23 @@ function LeafScene3D() {
   return <canvas ref={ref} className="absolute inset-0 h-full w-full" />;
 }
 
-/* Background (no image): deep forest gradient, swaying light rays, soft glows + the 3D leaf scene */
+/* Background (no image): forest gradient, swaying rays, drifting aurora, mist, the 3D leaf scene,
+   a glow that trails the pointer, film grain and a soft vignette to keep the edges calm */
 function Backdrop() {
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[radial-gradient(ellipse_at_50%_-10%,#123a2c_0%,#08181a_55%,#040d0b_100%)]">
       <div className="pc-rays absolute" />
-      <div className="absolute -left-32 bottom-0 h-[28rem] w-[28rem] rounded-full bg-[radial-gradient(circle,rgba(52,211,153,.14),transparent_68%)]" />
-      <div className="absolute -right-32 top-1/4 h-[26rem] w-[26rem] rounded-full bg-[radial-gradient(circle,rgba(251,191,36,.12),transparent_68%)]" />
+      <div className="pc-blob absolute -left-32 bottom-0 h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(circle,rgba(52,211,153,.2),transparent_68%)]" />
+      <div
+        className="pc-blob absolute -right-32 top-1/4 h-[28rem] w-[28rem] rounded-full bg-[radial-gradient(circle,rgba(251,191,36,.16),transparent_68%)]"
+        style={{ animationDuration: "36s", animationDirection: "alternate-reverse" }}
+      />
+      <div className="pc-mist absolute inset-x-[-10%] top-[58%] h-40" />
+      <div className="pc-mist absolute inset-x-[-10%] top-[22%] h-32 opacity-70" style={{ animationDuration: "38s", animationDirection: "alternate-reverse" }} />
       <LeafScene3D />
+      <div className="pc-glow absolute left-1/2 top-1/2 -ml-[15rem] -mt-[15rem] h-[30rem] w-[30rem] rounded-full" />
+      <div className="pc-grain absolute inset-0" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_50%,transparent_55%,rgba(2,8,6,.65)_100%)]" />
     </div>
   );
 }
@@ -518,7 +590,7 @@ function Hero({ words }) {
 
 function CodeCard({ code, setCode, submitted, shake, ripples, onSubmit, addRipple }) {
   return (
-    <TiltCard>
+    <TiltCard className="pc-glass pc-glass-spin">
       <p className={LABEL}>PURCHASE CODE</p>
       <h2 className="mt-2 font-['Cinzel',serif] text-2xl text-[#f5e7c8]">Have a Purchase Code?</h2>
       <p className="mt-2 text-sm leading-6 text-stone-200">Enter your approved purchase code below to continue.</p>
@@ -568,7 +640,7 @@ function CodeCard({ code, setCode, submitted, shake, ripples, onSubmit, addRippl
 
 function StatusCard() {
   return (
-    <TiltCard>
+    <TiltCard className="pc-glass">
       <p className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[2px] text-emerald-200">
         <span className="pc-ping relative inline-block h-1.5 w-1.5 rounded-full bg-amber-300" aria-hidden="true" />
         PENDING ADMIN APPROVAL
@@ -599,7 +671,7 @@ function StatusCard() {
 
 function ProductCard() {
   return (
-    <TiltCard>
+    <TiltCard className="pc-glass">
       <p className={LABEL}>PRODUCT NAME</p>
       <h2 className="mt-2 font-['Cinzel',serif] text-2xl text-[#f5e7c8] sm:text-3xl">{PRODUCT_NAME}</h2>
       <p className="mt-2 text-sm tracking-[1px] text-amber-200">{PRODUCT_TYPE}</p>
@@ -638,9 +710,11 @@ export default function PurchaseCode() {
   const [shake, setShake] = useState(false);
   const [ripples, setRipples] = useState([]);
   const rootRef = useRef(null);
+  const progressRef = useRef(null);
   const later = useTimers();
   const { lang } = useLang();
   usePointerParallax(rootRef);
+  useScrollProgress(progressRef);
 
   const titleWords = String(translateText("Your Wellness Journey Starts Here.", lang)).split(" ");
 
@@ -670,6 +744,11 @@ export default function PurchaseCode() {
       <style>{css}</style>
       <Backdrop />
 
+      {/* scroll progress, a thin growing vine */}
+      <div aria-hidden="true" className="fixed inset-x-0 top-0 z-50 h-0.5">
+        <div ref={progressRef} className="h-full origin-left bg-gradient-to-r from-amber-300 to-emerald-300" style={{ transform: "scaleX(0)" }} />
+      </div>
+
       <div className="w-full min-w-0 px-5 py-8 sm:px-8 sm:py-12 lg:px-12 xl:px-20">
         <header style={{ animation: "fadeIn .6s ease both" }}>
           <Logo />
@@ -679,11 +758,11 @@ export default function PurchaseCode() {
         <Hero words={titleWords} />
 
         {/* mobile: code first. desktop: product on the left, code + status on the right */}
-        <div className="mt-12 grid min-w-0 items-start gap-12 lg:grid-cols-2 lg:gap-x-16 lg:gap-y-0">
+        <div className="mt-12 grid min-w-0 items-start gap-8 lg:grid-cols-2 lg:gap-x-10 lg:gap-y-8">
           <Reveal className="order-2 lg:order-1 lg:row-span-2">
             <ProductCard />
           </Reveal>
-          <Reveal delay={0.05} className="order-1 lg:order-2 lg:border-l lg:border-amber-200/15 lg:pb-14 lg:pl-16">
+          <Reveal delay={0.05} className="order-1 lg:order-2">
             <CodeCard
               code={code}
               setCode={setCode}
@@ -694,7 +773,7 @@ export default function PurchaseCode() {
               addRipple={addRipple}
             />
           </Reveal>
-          <Reveal delay={0.12} className="order-3 lg:border-l lg:border-amber-200/15 lg:pl-16">
+          <Reveal delay={0.12} className="order-3">
             <StatusCard />
           </Reveal>
         </div>

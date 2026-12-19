@@ -184,35 +184,6 @@ const css = `
   animation: grid 3.2s linear infinite;
 }
 
-/* glowing triangle: gold fill + dark inner cut-out = outlined triangle (flat, spins in 3D) */
-.tri { position: relative; width: 110px; height: 100px; }
-.tri i { position: absolute; clip-path: polygon(50% 0, 0 100%, 100% 100%); }
-.tri i:nth-child(1) {
-  inset: 0;
-  background: linear-gradient(180deg, #fff3c4 0%, #e0a73a 55%, #9a6d1f 100%);
-  opacity: .9;
-  filter: drop-shadow(0 0 10px rgba(255,200,90,.5));
-}
-.tri i:nth-child(2) {
-  inset: 26px 20px 9px;
-  background: linear-gradient(180deg, rgba(10,36,29,.92), rgba(5,18,14,.96));
-}
-
-/* glass cube with glowing edges */
-.cube { position: relative; width: 60px; height: 60px; }
-.cube i {
-  position: absolute; inset: 0;
-  border: 1px solid rgba(252,211,77,.7);
-  background: linear-gradient(135deg, rgba(252,211,77,.16), rgba(252,211,77,.02));
-  box-shadow: inset 0 0 14px rgba(252,211,77,.25);
-}
-.cube i:nth-child(1) { transform: translateZ(30px); }
-.cube i:nth-child(2) { transform: rotateY(90deg)  translateZ(30px); }
-.cube i:nth-child(3) { transform: rotateY(180deg) translateZ(30px); }
-.cube i:nth-child(4) { transform: rotateY(270deg) translateZ(30px); }
-.cube i:nth-child(5) { transform: rotateX(90deg)  translateZ(30px); }
-.cube i:nth-child(6) { transform: rotateX(-90deg) translateZ(30px); }
-
 /* gyroscope: three great circles forming a sphere */
 .gyro { position: relative; width: 460px; height: 460px; }
 .gyro i {
@@ -282,19 +253,6 @@ const PARTICLES = Array.from({ length: 12 }, (_, i) => ({
   delay: (i % 8) * 0.9,
   extra: i >= 6,
 }));
-
-/* Floating 3D objects.
-   left/top = position (%), z = depth (px, negative = further away), k = scale,
-   spin / bob = seconds per rotation / float, extra = hidden on small screens */
-const SOLIDS = [
-  { kind: "triangle", left: "14%", top: "30%", z: -120, k: 1.25, spin: 28, bob: 7, delay: 0 },
-  { kind: "triangle", left: "78%", top: "22%", z: -260, k: 1.6, spin: 36, bob: 9, delay: -3 },
-  { kind: "triangle", left: "68%", top: "60%", z: 60, k: 0.7, spin: 22, bob: 6, delay: -2, extra: true },
-  { kind: "triangle", left: "6%", top: "64%", z: -40, k: 0.6, spin: 24, bob: 8, delay: -5, extra: true },
-  { kind: "cube", left: "86%", top: "72%", z: -80, k: 0.9, spin: 20, bob: 8, delay: -1 },
-  { kind: "cube", left: "24%", top: "10%", z: -200, k: 0.7, spin: 26, bob: 10, delay: -4, extra: true },
-  { kind: "cube", left: "42%", top: "80%", z: 100, k: 0.5, spin: 18, bob: 7, delay: -6, extra: true },
-];
 
 const RULES = [
   ["8+ characters", (v) => v.length >= 8],
@@ -556,28 +514,7 @@ function typeSpark(input) {
 
 /* ---- 3D background ---- */
 
-// One floating, spinning solid (triangle or cube). Three nested layers:
-// position/depth  ->  up-down float  ->  spin
-const Solid = memo(function Solid({ kind, left, top, z, k, spin, bob, delay = 0, extra }) {
-  const isCube = kind === "cube";
-  return (
-    <div
-      className={`p3 absolute ${extra ? "hidden md:block" : ""}`}
-      style={{ left, top, transform: `translateZ(${z}px) scale(${k})` }}
-    >
-      <div className="p3 amb" style={{ animation: `bob ${bob}s ease-in-out ${delay}s infinite` }}>
-        <div
-          className={`p3 amb ${isCube ? "cube" : "tri"}`}
-          style={{ animation: `${isCube ? "tumble" : "spin3d"} ${spin}s linear ${delay}s infinite` }}
-        >
-          {Array.from({ length: isCube ? 6 : 2 }, (_, i) => <i key={i} />)}
-        </div>
-      </div>
-    </div>
-  );
-});
-
-// Whole background: emerald night, golden sun, moving floor, gyroscope and solids
+// Whole background: emerald night, golden sun, moving floor and gyroscope sphere
 const Scene3D = memo(function Scene3D({ worldRef }) {
   return (
     <div
@@ -603,8 +540,6 @@ const Scene3D = memo(function Scene3D({ worldRef }) {
             <i /><i /><i />
           </div>
         </div>
-
-        {SOLIDS.map((s, i) => <Solid key={i} {...s} />)}
       </div>
     </div>
   );

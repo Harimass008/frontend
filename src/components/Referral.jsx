@@ -111,11 +111,11 @@ const css = `
 @keyframes lv-logo-shine { 0%,45% { background-position: 0% 0 } 100% { background-position: 100% 0 } }
 @keyframes lv-logo-halo  { 0%,100% { opacity: .7; scale: 1 } 50% { opacity: 1; scale: 1.12 } }
 
-.lv-logo-stage { display: flex; justify-content: center; margin: 0 auto 22px; perspective: 800px; }
+.lv-logo-stage { display: flex; justify-content: center; margin: 0 auto clamp(8px, 2vh, 22px); perspective: 800px; }
 .lv-logo-float { position: relative; display: grid; place-items: center; }
 .lv-logo-flip  { position: relative; transform-style: preserve-3d; cursor: pointer;
                  animation: lv-logo-flip 1.1s cubic-bezier(.2,.8,.2,1) both; }
-.lv-logo-img   { display: block; width: clamp(84px, 15vh, 140px); height: auto; object-fit: contain;
+.lv-logo-img   { display: block; width: clamp(64px, 11vh, 130px); height: auto; object-fit: contain;
                  user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 6px 18px rgba(255,200,90,.45)); }
 .lv-logo-halo  { position: absolute; inset: -18%; border-radius: 50%; z-index: -1; pointer-events: none;
                  background: radial-gradient(circle, rgba(255,214,120,.38) 0%, rgba(255,200,90,.12) 45%, transparent 70%); }
@@ -137,6 +137,38 @@ const css = `
 
 .lv-shaking { animation: lv-shake .42s ease; }
 .lv-paused .lv-loop { animation-play-state: paused !important; }
+
+/* gold shimmer on the title */
+@keyframes lv-shimmer { to { background-position: -200% 0 } }
+.lv-gold-text {
+  background: linear-gradient(100deg, #f5e7c8 0%, #ffe29a 22%, #fffaf0 40%, #e8b84a 62%, #f5e7c8 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-fill-color: transparent;
+  text-shadow: none; filter: drop-shadow(0 2px 12px rgba(0,0,0,.55));
+}
+
+/* step icons: each one moves differently */
+@keyframes lv-ico-wave  { 0%,100% { opacity: .2 } 40% { opacity: 1 } }
+@keyframes lv-ico-l     { 0%,100% { transform: translateX(-5px) } 50% { transform: translateX(3px) } }
+@keyframes lv-ico-r     { 0%,100% { transform: translateX(5px) }  50% { transform: translateX(-3px) } }
+@keyframes lv-ico-lid   { 0%,55%,100% { transform: translateY(0) } 72% { transform: translateY(-5px) } }
+@keyframes lv-ico-spark { 0%,100% { opacity: .15; transform: scale(.6) } 50% { opacity: 1; transform: scale(1.1) } }
+.lv-ico-wave  { animation: lv-ico-wave 2.1s ease-in-out infinite; }
+.lv-ico-l     { animation: lv-ico-l 3.2s ease-in-out infinite; }
+.lv-ico-r     { animation: lv-ico-r 3.2s ease-in-out infinite; }
+.lv-ico-lid   { animation: lv-ico-lid 2.8s ease-in-out infinite; }
+.lv-ico-spark { animation: lv-ico-spark 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.lv-paused .lv-ico * { animation-play-state: paused !important; }
+
+/* light sweep across the button on hover */
+.lv-btn { position: relative; overflow: hidden; isolation: isolate; }
+.lv-btn::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.65) 50%, transparent 65%);
+  transform: translateX(-120%); transition: transform .7s ease;
+}
+.lv-btn:hover:not(:disabled)::before { transform: translateX(120%); }
 
 /* Tamil glyphs are not in Cinzel/Cormorant, so use a Tamil-capable stack */
 .referral-ta .lv-head,
@@ -164,11 +196,9 @@ const GLOW_STYLE = {
 };
 /* ======================== 3D background scene ======================= */
 
-/* Classes prefixed "lv-s3" / "lv-tri" / "lv-cube" / "lv-gyro" / "lv-floor" belong to the scene only.
+/* Classes prefixed "lv-s3" / "lv-gyro" / "lv-floor" belong to the scene only.
    .lv-paused (already set on <main> while the tab is hidden) pauses every scene loop. */
 const SCENE_CSS = `
-@keyframes lv-s3-bob    { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-26px) } }
-@keyframes lv-s3-spin   { from { transform: rotateX(-16deg) rotateY(0) } to { transform: rotateX(-16deg) rotateY(360deg) } }
 @keyframes lv-s3-tumble { from { transform: rotateX(0) rotateY(0) } to { transform: rotateX(360deg) rotateY(360deg) } }
 @keyframes lv-s3-grid   { from { background-position: 0 0 } to { background-position: 0 64px } }
 @keyframes lv-s3-sun    { 0%,100% { opacity: .7; scale: 1 } 50% { opacity: 1; scale: 1.12 } }
@@ -190,37 +220,8 @@ const SCENE_CSS = `
   animation: lv-s3-grid 3.2s linear infinite;
 }
 
-/* glowing triangle: gold fill + dark inner cut-out = outlined triangle (flat, spins in 3D) */
-.lv-tri { position: relative; width: 110px; height: 100px; }
-.lv-tri i { position: absolute; clip-path: polygon(50% 0, 0 100%, 100% 100%); }
-.lv-tri i:nth-child(1) {
-  inset: 0;
-  background: linear-gradient(180deg, #fff3c4 0%, #e0a73a 55%, #9a6d1f 100%);
-  opacity: .9;
-  filter: drop-shadow(0 0 10px rgba(255,200,90,.5));
-}
-.lv-tri i:nth-child(2) {
-  inset: 26px 20px 9px;
-  background: linear-gradient(180deg, rgba(10,36,29,.92), rgba(5,18,14,.96));
-}
-
-/* glass cube with glowing edges */
-.lv-cube { position: relative; width: 60px; height: 60px; }
-.lv-cube i {
-  position: absolute; inset: 0;
-  border: 1px solid rgba(252,211,77,.7);
-  background: linear-gradient(135deg, rgba(252,211,77,.16), rgba(252,211,77,.02));
-  box-shadow: inset 0 0 14px rgba(252,211,77,.25);
-}
-.lv-cube i:nth-child(1) { transform: translateZ(30px); }
-.lv-cube i:nth-child(2) { transform: rotateY(90deg)  translateZ(30px); }
-.lv-cube i:nth-child(3) { transform: rotateY(180deg) translateZ(30px); }
-.lv-cube i:nth-child(4) { transform: rotateY(270deg) translateZ(30px); }
-.lv-cube i:nth-child(5) { transform: rotateX(90deg)  translateZ(30px); }
-.lv-cube i:nth-child(6) { transform: rotateX(-90deg) translateZ(30px); }
-
 /* gyroscope: three great circles forming a sphere */
-.lv-gyro { position: relative; width: 460px; height: 460px; }
+.lv-gyro { position: relative; width: 100%; height: 100%; }
 .lv-gyro i {
   position: absolute; inset: 0; border-radius: 50%;
   border: 1px solid rgba(252,211,77,.32);
@@ -229,6 +230,15 @@ const SCENE_CSS = `
 .lv-gyro i:nth-child(1) { transform: rotateY(0deg); }
 .lv-gyro i:nth-child(2) { transform: rotateY(60deg); }
 .lv-gyro i:nth-child(3) { transform: rotateY(120deg); }
+
+/* sun ripples: thin circles that expand from the sun and fade out */
+@keyframes lv-s3-ripple { 0% { transform: scale(.4); opacity: .55 } 100% { transform: scale(2.6); opacity: 0 } }
+.lv-ripple {
+  --r: min(340px, 70vmin); position: absolute; left: 50%; top: 34%; width: var(--r); height: var(--r); margin: calc(var(--r) / -2) 0 0 calc(var(--r) / -2);
+  border-radius: 50%; border: 1px solid rgba(255,214,120,.5); opacity: 0; pointer-events: none;
+  animation: lv-s3-ripple 7s ease-out infinite;
+}
+.lv-gyro-sm i { border-color: rgba(255,214,120,.38); }
 
 /* save battery: nothing loops while the tab is hidden */
 .lv-paused .lv-s3, .lv-paused .lv-floor { animation-play-state: paused !important; }
@@ -246,19 +256,6 @@ const SUN_STYLE = {
   background: "radial-gradient(circle, rgba(255,214,120,.5), rgba(255,170,60,.12) 45%, transparent 70%)",
   animation: "lv-s3-sun 8s ease-in-out infinite",
 };
-
-/* Floating 3D objects.
-   left/top = position (%), z = depth (px, negative = further away), k = scale,
-   spin / bob = seconds per rotation / float, extra = hidden on small screens */
-const SOLIDS = [
-  { kind: "triangle", left: "7%", top: "22%", z: -120, k: 1.25, spin: 28, bob: 7, delay: 0 },
-  { kind: "triangle", left: "86%", top: "16%", z: -260, k: 1.6, spin: 36, bob: 9, delay: -3 },
-  { kind: "triangle", left: "78%", top: "64%", z: 60, k: 0.7, spin: 22, bob: 6, delay: -2, extra: true },
-  { kind: "triangle", left: "10%", top: "68%", z: -40, k: 0.6, spin: 24, bob: 8, delay: -5, extra: true },
-  { kind: "cube", left: "92%", top: "72%", z: -80, k: 0.9, spin: 20, bob: 8, delay: -1 },
-  { kind: "cube", left: "22%", top: "10%", z: -200, k: 0.7, spin: 26, bob: 10, delay: -4, extra: true },
-  { kind: "cube", left: "34%", top: "82%", z: 100, k: 0.5, spin: 18, bob: 7, delay: -6, extra: true },
-];
 
 const rise = (delay) => ({ animation: `lv-rise .5s cubic-bezier(.2,.8,.2,1) ${delay}s backwards` });
 
@@ -353,28 +350,7 @@ function useParallax(mainRef, worldRef) {
 
 /* ========================== 3D background ========================== */
 
-// One floating, spinning solid (triangle or cube). Three nested layers:
-// position/depth  ->  up-down float  ->  spin
-const Solid = memo(function Solid({ kind, left, top, z, k, spin, bob, delay = 0, extra }) {
-  const isCube = kind === "cube";
-  return (
-    <div
-      className={`lv-3d absolute ${extra ? "hidden md:block" : ""}`}
-      style={{ left, top, transform: `translateZ(${z}px) scale(${k})` }}
-    >
-      <div className="lv-3d lv-s3" style={{ animation: `lv-s3-bob ${bob}s ease-in-out ${delay}s infinite` }}>
-        <div
-          className={`lv-3d lv-s3 ${isCube ? "lv-cube" : "lv-tri"}`}
-          style={{ animation: `${isCube ? "lv-s3-tumble" : "lv-s3-spin"} ${spin}s linear ${delay}s infinite` }}
-        >
-          {Array.from({ length: isCube ? 6 : 2 }, (_, i) => <i key={i} />)}
-        </div>
-      </div>
-    </div>
-  );
-});
-
-// Whole background: emerald night, golden sun, moving floor, gyroscope and solids
+// Whole background: emerald night, golden sun, moving floor and gyroscope
 const Scene3D = memo(function Scene3D({ worldRef }) {
   return (
     <div
@@ -384,16 +360,21 @@ const Scene3D = memo(function Scene3D({ worldRef }) {
     >
       {/* sun glow on the horizon */}
       <div
-        className="lv-s3 absolute left-1/2 top-[34%] h-[340px] w-[340px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+        className="lv-s3 absolute left-1/2 top-[34%] h-[min(340px,70vmin)] w-[min(340px,70vmin)] -translate-x-1/2 -translate-y-1/2 rounded-full"
         style={SUN_STYLE}
       />
+
+      {/* ripples from the sun */}
+      {[0, -2.3, -4.6].map((d) => (
+        <div key={d} className="lv-s3 lv-ripple" style={{ animationDelay: `${d}s` }} />
+      ))}
 
       <div ref={worldRef} className="lv-world lv-3d absolute inset-0">
         <div className="lv-floor" />
 
         {/* gyroscope sphere behind the content */}
         <div
-          className="lv-3d absolute left-1/2 top-1/2 h-[460px] w-[460px]"
+          className="lv-3d absolute left-1/2 top-1/2 h-[min(460px,92vmin)] w-[min(460px,92vmin)]"
           style={{ transform: "translate3d(-50%, -50%, -300px)" }}
         >
           <div className="lv-gyro lv-3d lv-s3" style={{ animation: "lv-s3-tumble 55s linear infinite" }}>
@@ -401,7 +382,15 @@ const Scene3D = memo(function Scene3D({ worldRef }) {
           </div>
         </div>
 
-        {SOLIDS.map((o, i) => <Solid key={i} {...o} />)}
+        {/* smaller gyroscope, counter-rotating */}
+        <div
+          className="lv-3d absolute left-1/2 top-1/2 h-[min(260px,54vmin)] w-[min(260px,54vmin)]"
+          style={{ transform: "translate3d(-50%, -50%, -300px)" }}
+        >
+          <div className="lv-gyro lv-gyro-sm lv-3d lv-s3" style={{ animation: "lv-s3-tumble 38s linear infinite reverse" }}>
+            <i /><i /><i />
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -444,6 +433,55 @@ const BrandLogo = memo(function BrandLogo() {
     </div>
   );
 });
+
+/* ============================ Step icons =========================== */
+
+const SVG_PROPS = {
+  viewBox: "0 0 48 48", fill: "none", stroke: "currentColor", strokeWidth: 2,
+  strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true,
+};
+
+// 1. Share: a dot sending out signal waves
+const ShareIcon = (props) => (
+  <svg {...SVG_PROPS} {...props}>
+    <circle cx="12" cy="24" r="4" fill="currentColor" />
+    <path className="lv-ico-wave" style={{ animationDelay: "0s" }} d="M22 17a10 10 0 0 1 0 14" />
+    <path className="lv-ico-wave" style={{ animationDelay: ".35s" }} d="M29 12a17 17 0 0 1 0 24" />
+    <path className="lv-ico-wave" style={{ animationDelay: ".7s" }} d="M36 7a24 24 0 0 1 0 34" />
+  </svg>
+);
+
+// 2. Join: two circles sliding together and apart
+const JoinIcon = (props) => (
+  <svg {...SVG_PROPS} {...props}>
+    <circle className="lv-ico-l" cx="18" cy="24" r="10" />
+    <circle className="lv-ico-r" cx="30" cy="24" r="10" />
+  </svg>
+);
+
+// 3. Reward: a gift whose lid pops, with twinkling sparks
+const RewardIcon = (props) => (
+  <svg {...SVG_PROPS} {...props}>
+    <g className="lv-ico-lid">
+      <rect x="9" y="17" width="30" height="8" rx="1.5" />
+      <path d="M24 17v8M24 17c-5-7-11-3-7 0M24 17c5-7 11-3 7 0" />
+    </g>
+    <rect x="12" y="25" width="24" height="15" rx="1.5" />
+    <path d="M24 25v15" />
+    <path className="lv-ico-spark" d="M41 7v6M38 10h6" />
+    <path className="lv-ico-spark" style={{ animationDelay: ".9s" }} d="M7 6v4M5 8h4" />
+  </svg>
+);
+
+const STEP_ICONS = [ShareIcon, JoinIcon, RewardIcon];
+
+// one colour per step (full class names so Tailwind can see them)
+const STEP_TONE = [
+  "border-amber-300/70 text-amber-200 shadow-[0_0_16px_rgba(255,200,90,.35)] group-hover/step:shadow-[0_0_26px_rgba(255,200,90,.65)]",
+  "border-emerald-300/70 text-emerald-200 shadow-[0_0_16px_rgba(110,231,183,.3)] group-hover/step:shadow-[0_0_26px_rgba(110,231,183,.6)]",
+  "border-orange-300/70 text-orange-200 shadow-[0_0_16px_rgba(253,186,116,.3)] group-hover/step:shadow-[0_0_26px_rgba(253,186,116,.6)]",
+];
+const STEP_TEXT = ["text-amber-200", "text-emerald-200", "text-orange-200"];
 
 /* ============================== Page =============================== */
 
@@ -544,7 +582,7 @@ export default function Referral() {
     <main
       ref={mainRef}
       data-i18n-managed
-      className={`lv-root lv-body lv-shadow relative isolate flex min-h-dvh flex-col overflow-clip bg-[#050d0b] px-6 py-6 text-center ${lang === "ta" ? "referral-ta" : ""}`}
+      className={`lv-root lv-body lv-shadow relative isolate flex min-h-dvh flex-col overflow-clip bg-[#050d0b] px-6 py-[clamp(.75rem,2.5vh,1.5rem)] text-center ${lang === "ta" ? "referral-ta" : ""}`}
     >
       {STYLE_TAG}
       {SCENE_STYLE_TAG}
@@ -578,12 +616,12 @@ export default function Referral() {
         <button
           type="button"
           onClick={() => navigate(BACK_PAGE)}
-          className={`rounded border-0 bg-transparent p-1 text-lg text-amber-200 transition hover:text-white ${FOCUS}`}
+          className={`rounded border-0 bg-transparent p-1 text-xl text-amber-200 transition hover:text-white ${FOCUS}`}
         >
           {t.back}
         </button>
         <div className="flex items-center gap-3">
-          <p className="lv-head m-0 hidden text-lg font-bold tracking-wide text-amber-200 min-[430px]:block">
+          <p className="lv-head m-0 hidden text-xl font-bold tracking-wide text-amber-200 min-[430px]:block">
             {t.brand}
           </p>
           <div
@@ -598,7 +636,7 @@ export default function Referral() {
                 lang={l.id}
                 onClick={() => setLang(l.id)}
                 aria-pressed={lang === l.id}
-                className={`rounded-full px-2.5 py-1 text-[11px] tracking-wide transition ${lang === l.id
+                className={`rounded-full px-3 py-1.5 text-sm tracking-wide transition ${lang === l.id
                     ? "bg-amber-300 font-semibold text-[#1a1305]"
                     : "text-amber-200/80 hover:text-white"
                   } ${FOCUS}`}
@@ -611,22 +649,28 @@ export default function Referral() {
       </div>
 
       {/* centre stage */}
-      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center py-6">
+      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center py-2">
         <BrandLogo />
         <h1
-          className={`lv-head m-0 font-bold leading-tight text-[#f5e7c8] ${lang === "ta"
-              ? "text-[clamp(1.65rem,8.5vw,3.25rem)]"
-              : "text-[clamp(2.1rem,7vw,3.75rem)]"
+          className={`lv-head lv-gold-text m-0 font-bold leading-tight ${lang === "ta"
+              ? "text-[clamp(1.5rem,min(8.5vw,6vh),3.25rem)]"
+              : "text-[clamp(1.9rem,min(7vw,6.5vh),3.75rem)]"
             }`}
-          style={rise(0.2)}
+          style={{ animation: "lv-rise .5s cubic-bezier(.2,.8,.2,1) .2s backwards, lv-shimmer 7s linear 1s infinite" }}
         >
           {t.title}
         </h1>
-        <p className="mb-0 mt-3 max-w-md text-xl leading-snug text-stone-100/85" style={rise(0.35)}>
+        <p className="mb-0 mt-3 max-w-lg text-[clamp(1.25rem,3.6vw,1.6rem)] leading-snug text-stone-100/85" style={rise(0.35)}>
           {t.subtitle}
         </p>
 
-        <form onSubmit={handleSubmit} noValidate className={`mt-10 w-full ${shaking ? "lv-shaking" : ""}`} style={rise(0.5)}>
+        <div aria-hidden="true" className="mt-[clamp(.75rem,2.5vh,1.5rem)] flex items-center gap-3" style={rise(0.42)}>
+          <span className="h-px w-16 bg-gradient-to-r from-transparent to-amber-300/60" />
+          <span className="h-2 w-2 rounded-full bg-amber-300 shadow-[0_0_10px_2px_rgba(255,200,90,.6)]" />
+          <span className="h-px w-16 bg-gradient-to-l from-transparent to-amber-300/60" />
+        </div>
+
+        <form onSubmit={handleSubmit} noValidate className={`mt-[clamp(.5rem,2vh,1.5rem)] w-full ${shaking ? "lv-shaking" : ""}`} style={rise(0.5)}>
           <label htmlFor="referral-code" className="sr-only">{t.codeLabel}</label>
 
           <div className="group/field relative mx-auto max-w-lg">
@@ -646,7 +690,7 @@ export default function Referral() {
               spellCheck={false}
               disabled={busy}
               aria-invalid={notice?.error ? true : undefined}
-              className="lv-head h-20 w-full border-0 bg-transparent text-center text-[clamp(1.75rem,7vw,2.75rem)] font-bold tracking-[4px] text-amber-200 caret-amber-300 outline-none placeholder:font-medium placeholder:tracking-[4px] placeholder:text-stone-200/30 disabled:opacity-70"
+              className="lv-head h-[clamp(3.5rem,9vh,5rem)] w-full border-0 bg-transparent text-center text-[clamp(1.4rem,6vw,2.75rem)] font-bold tracking-[2px] sm:tracking-[4px] text-amber-200 caret-amber-300 outline-none placeholder:font-medium placeholder:tracking-[2px] sm:placeholder:tracking-[4px] placeholder:text-stone-200/30 disabled:opacity-70"
             />
             <span
               className={`absolute bottom-0 left-0 right-0 h-px ${notice?.error ? "bg-red-400/80" : status === "done" ? "bg-emerald-400/80" : "bg-amber-200/40"
@@ -655,12 +699,12 @@ export default function Referral() {
             <span className="absolute bottom-0 left-0 right-0 h-[2px] origin-center scale-x-0 bg-gradient-to-r from-transparent via-amber-300 to-transparent transition-transform duration-700 group-focus-within/field:scale-x-100" />
           </div>
 
-          <div aria-live="polite" className="flex min-h-[2.5rem] items-center justify-center pt-2">
+          <div aria-live="polite" className="flex min-h-[2rem] items-center justify-center pt-1">
             {notice && (
               <p
                 key={notice.key}
                 role={notice.error ? "alert" : "status"}
-                className={`m-0 text-lg ${notice.error ? "text-red-300" : "text-emerald-300"}`}
+                className={`m-0 text-xl ${notice.error ? "text-red-300" : "text-emerald-300"}`}
                 style={{ animation: "lv-fade .3s ease backwards" }}
               >
                 {notice.error ? "" : "✓ "}{t.notice[notice.key]}
@@ -672,7 +716,7 @@ export default function Referral() {
             type="submit"
             disabled={busy}
             aria-busy={status === "loading"}
-            className={`lv-loop mt-2 inline-flex h-14 min-w-[220px] items-center justify-center gap-3 rounded-full border border-amber-100/60 bg-gradient-to-r from-[#e8b84a] via-[#ffe29a] to-[#d99a2b] font-bold text-[#1a1305] [text-shadow:none] transition duration-300 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] disabled:cursor-wait ${lang === "ta" ? "px-6 text-base sm:px-10 sm:text-lg" : "px-10 text-lg"
+            className={`lv-loop lv-btn mt-2 inline-flex min-h-[3.5rem] min-w-[220px] max-w-full py-2 items-center justify-center gap-3 rounded-full border border-amber-100/60 bg-gradient-to-r from-[#e8b84a] via-[#ffe29a] to-[#d99a2b] font-bold text-[#1a1305] [text-shadow:none] transition duration-300 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] disabled:cursor-wait ${lang === "ta" ? "px-6 text-base sm:px-10 sm:text-lg" : "px-10 text-xl"
               } ${FOCUS}`}
             style={{ animation: busy ? "none" : "lv-breathe 3.2s ease-in-out 1.5s infinite" }}
           >
@@ -703,14 +747,18 @@ export default function Referral() {
         style={rise(0.8)}
       >
         {t.steps.map((s, i) => (
-          <li key={i} className="relative">
+          <li key={i} className="group/step relative flex items-center gap-4 text-left transition duration-300 hover:-translate-y-1 sm:block sm:text-center">
             <span
               aria-hidden="true"
-              className={`absolute left-1/2 top-[7px] hidden h-px w-full bg-gradient-to-r from-amber-300/50 to-amber-300/10 sm:block ${i === t.steps.length - 1 ? "!hidden" : ""}`}
+              className={`absolute left-1/2 top-[clamp(1.375rem,3.5vh,1.75rem)] hidden h-px w-full bg-gradient-to-r from-amber-300/50 to-amber-300/10 sm:block ${i === t.steps.length - 1 ? "!hidden" : ""}`}
             />
-            <span aria-hidden="true" className="relative mx-auto block h-3.5 w-3.5 rotate-45 border border-amber-300 bg-[#07140f]" />
-            <p className="lv-head m-0 mt-3 text-base font-bold text-amber-200">{s.title}</p>
-            <p className="m-0 mt-1 text-lg leading-snug text-stone-100/80">{s.text}</p>
+            <span aria-hidden="true" className={`lv-ico relative grid h-14 w-14 shrink-0 sm:mx-auto sm:h-[clamp(2.75rem,7vh,3.5rem)] sm:w-[clamp(2.75rem,7vh,3.5rem)] place-items-center rounded-full border bg-[#07140f] transition duration-300 group-hover/step:scale-110 ${STEP_TONE[i]}`}>
+              {React.createElement(STEP_ICONS[i], { className: "h-7 w-7" })}
+            </span>
+            <div>
+              <p className={`lv-head m-0 text-lg font-bold sm:mt-3 ${STEP_TEXT[i]}`}>{s.title}</p>
+              <p className="m-0 mt-1 text-xl leading-snug text-stone-100/80">{s.text}</p>
+            </div>
           </li>
         ))}
       </ol>

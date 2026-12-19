@@ -446,24 +446,10 @@ function Stories({ scrollerRef, reduce }) {
                     <div className="order-1 flex items-center justify-center lg:order-2">
                         <div className="relative aspect-[0.62] h-[34svh] sm:h-[38svh] lg:h-[56svh]">
                             <Motes reduce={reduce} />
-                            <GroundShadow reduce={reduce} />
 
-                            {/* neon arc on the right side, like the reference */}
-                            <svg
-                                aria-hidden="true"
-                                viewBox="0 0 200 320"
-                                preserveAspectRatio="none"
-                                fill="none"
-                                className="pointer-events-none absolute inset-[-14%] h-[128%] w-[128%] text-cyan-300"
-                                style={{ filter: "drop-shadow(0 0 6px rgba(34,211,238,.9))" }}
-                            >
-                                <path d="M150 20C230 90 235 230 150 300" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeOpacity=".9" />
-                                <path d="M60 10C-10 80 -15 240 60 310" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeOpacity=".5" />
-                            </svg>
-
-                            {/* capsule frame, image changes inside it */}
+                            {/* capsule frame: no background colour, the image sits straight on the page */}
                             <motion.div
-                                className="absolute inset-[4%] overflow-hidden rounded-full border border-cyan-300/40 bg-gradient-to-b from-[#1b7f8c] via-[#0f4a58] to-[#071c26] shadow-[0_0_45px_rgba(34,211,238,.35),inset_0_0_45px_rgba(34,211,238,.25)]"
+                                className="absolute inset-[4%] overflow-hidden rounded-full"
                                 animate={reduce ? undefined : { y: [0, -10, 0] }}
                                 transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
                             >
@@ -475,13 +461,9 @@ function Stories({ scrollerRef, reduce }) {
                                         alt={story.title}
                                         decoding="async"
                                         draggable={false}
-                                        className="absolute inset-0 h-full w-full select-none object-cover"
+                                        className={`absolute inset-0 h-full w-full select-none ${story.fit === "cover" ? "object-cover" : "object-contain"}`}
                                     />
                                 </AnimatePresence>
-
-                                {/* soft light from the top + dark fade at the bottom */}
-                                <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(103,232,249,.35),transparent_55%)]" />
-                                <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#071c26]/80 to-transparent" />
                             </motion.div>
                         </div>
                     </div>
