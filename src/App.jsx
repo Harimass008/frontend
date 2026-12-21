@@ -12,7 +12,7 @@ import ProductDetail from './components/ProductDetail';
 import UserAccount from './components/UserAccount';
 import Gender from './components/Gender';
 import Admin from './components/Admin';
-
+import AdminLogin, { RequireAdmin } from './components/AdminLogin';
 
 
 /* Every page should open at the top. Without this, navigating keeps the
@@ -44,7 +44,10 @@ function App() {
         <Route path="/recommendation" element={<PurchaseCode />} />
         <Route path="/access-code-verification" element={<AccessCodeVerification />} /> 
         <Route path="/account" element={<UserAccount />} />
-        <Route path="/admin" element={<Admin />} /> 
+        <Route path="/adminlogin" element={<AdminLogin />} />
+        <Route path="/admin-login" element={<AdminLogin />} />
+        <Route path="/admin/login" element={<AdminLogin />} />
+        <Route path="/admin" element={<RequireAdmin><Admin /></RequireAdmin>} />
       </Routes>
     </div>
   );
