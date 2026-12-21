@@ -5,7 +5,7 @@ import { ArrowRight, Leaf, Sprout, Wheat, Droplets, CheckCircle2 } from "lucide-
 import productJar from "../assets/product-jar.png";
 import imageKit from "../assets/kit.png";
 import imageGen from "../assets/gen.png";
-import imageMale from "../assets/Male.png";
+import imageMale from "../assets/Female.png";
 import logo from "../assets/logo.png"; // <-- un logo file path inga mathikko
 import { useLang } from "../i18n/context";
 import { splitGraphemes, translateText } from "../i18n/translator";
@@ -19,7 +19,7 @@ const PRODUCT_NAME = "[Official Product Name]";
    all change IN THE SAME PLACE, one after another.
    TEMP images for some stories: swap `image` with your own files later. */
 const STORIES = [
-    { image: imageMale, fit: "cover", title: "Active Adults", tag: "Busy lifestyles", text: "Convenient nutrition for people with busy schedules and active lifestyles." },
+    { image: imageMale, title: "Active Adults", tag: "Busy lifestyles", text: "Convenient nutrition for people with busy schedules and active lifestyles." },
     { image: imageKit, title: "Growing Kids", tag: "Everyday support", text: "Everyday nutritional support for growing children as part of a balanced diet." },
     { image: imageGen, title: "Fitness Enthusiasts", tag: "Training partner", text: "A simple addition that complements your fitness routine and daily effort." },
 ];
@@ -278,18 +278,17 @@ function ProductShowcase({ image, alt, reduce }) {
                 <Motes reduce={reduce} />
                 <GroundShadow reduce={reduce} />
 
+                {/* fixed circle: floating wrapper-ku veliya irukku, so move aagathu */}
+                <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-[-12%] rounded-full border border-dashed border-[#f1ead7]/15"
+                />
+
                 <motion.div
                     className="absolute inset-0"
                     animate={reduce ? undefined : { y: [0, -12, 0] }}
                     transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
                 >
-                    <motion.div
-                        aria-hidden="true"
-                        className="absolute inset-[-12%] rounded-full border border-dashed border-[#f1ead7]/15"
-                        animate={reduce ? undefined : { rotate: 360 }}
-                        transition={{ duration: 70, repeat: Infinity, ease: "linear" }}
-                    />
-
                     <div ref={ref} onPointerMove={onMove} onPointerLeave={onLeave} className="relative h-full w-full transition-transform duration-300 ease-out will-change-transform">
                         <img
                             src={image}
@@ -442,14 +441,20 @@ function Stories({ scrollerRef, reduce }) {
                         </div>
                     </div>
 
-                    {/* CENTER: capsule frame where the image changes in place */}
+                    {/* CENTER: frame where the full image changes in place */}
                     <div className="order-1 flex items-center justify-center lg:order-2">
                         <div className="relative aspect-[0.62] h-[34svh] sm:h-[38svh] lg:h-[56svh]">
                             <Motes reduce={reduce} />
 
-                            {/* capsule frame: no background colour, the image sits straight on the page */}
+                            {/* fixed dashed ring. Gap koottanum na w-[135%] value-a perusaakku */}
+                            <div
+                                aria-hidden="true"
+                                className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[135%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[#e9b95a]/40"
+                            />
+
+                            {/* no clipping here, so every image shows fully */}
                             <motion.div
-                                className="absolute inset-[4%] overflow-hidden rounded-full"
+                                className="absolute inset-[4%]"
                                 animate={reduce ? undefined : { y: [0, -10, 0] }}
                                 transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
                             >
@@ -461,7 +466,7 @@ function Stories({ scrollerRef, reduce }) {
                                         alt={story.title}
                                         decoding="async"
                                         draggable={false}
-                                        className={`absolute inset-0 h-full w-full select-none ${story.fit === "cover" ? "object-cover" : "object-contain"}`}
+                                        className="absolute inset-0 h-full w-full select-none object-contain"
                                     />
                                 </AnimatePresence>
                             </motion.div>

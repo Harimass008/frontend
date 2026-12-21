@@ -9,6 +9,10 @@ import logo from "../assets/logo.png"; // <-- un logo file path inga mathikko
 const BACK_PAGE = "/wellness-needs"; // "Back" opens this page
 const NEXT_PAGE = "/product-detail"; // "Continue" opens this page
 
+/* "No health issues" select panna: indha 3 questions hide aagum */
+const NO_ISSUES = "No health issues";
+const SKIP_WHEN_HEALTHY = ["medicineSystem", "medicationDuration", "monthlyHealthcareSpend"];
+
 /* type: "single" = one answer, "multi" = many answers */
 const QUESTIONS = [
   { id: "gender", q: "What is your gender?", type: "single", options: ["Male", "Female", "Other"] },
@@ -576,7 +580,7 @@ function EmberBurst() {
 
 /* Question row: a rail on the left (numbered node + line that fills gold when answered)
    and a glass card on the right with a pointer spotlight. */
-function QuestionCard({ index, total, question, answered, invalid, delay, children }) {
+function QuestionCard({ id, index, total, question, answered, invalid, delay, children }) {
   const ref = useRef(null);
   const onMove = useCallback((e) => {
     const el = ref.current;
@@ -627,10 +631,10 @@ function QuestionCard({ index, total, question, answered, invalid, delay, childr
         {/* card */}
         <section
           ref={ref}
-          id={`card-${index}`}
+          id={`card-${id}`}
           onPointerMove={onMove}
           onPointerLeave={onLeave}
-          aria-labelledby={`q-${index}`}
+          aria-labelledby={`q-${id}`}
           className={`group/q relative mb-4 min-w-0 flex-1 scroll-mt-24 overflow-hidden rounded-2xl border bg-[#0c201c]/45 p-5 backdrop-blur-lg transition-[border-color,box-shadow,transform] duration-300 ${invalid
               ? "border-red-400/70"
               : answered
@@ -653,7 +657,7 @@ function QuestionCard({ index, total, question, answered, invalid, delay, childr
           />
 
           <div className="relative">
-            <h2 id={`q-${index}`} className="font-['Cinzel',serif] text-[15px] font-bold leading-6 text-[#f5e7c8] fx-text-glow">
+            <h2 id={`q-${id}`} className="font-['Cinzel',serif] text-[15px] font-bold leading-6 text-[#f5e7c8] fx-text-glow">
               {question}
             </h2>
             <div className="mt-4">{children}</div>
@@ -674,7 +678,6 @@ function QuestionCard({ index, total, question, answered, invalid, delay, childr
 export default function WellnessGoals() {
   const otherHealthConditionRef = useRef(null);
   const doneTimer = useRef(0);
-  const advTimer = useRef(0);
   const alive = useRef(true);
   const navigate = useNavigate();
   const { state } = useLocation();
@@ -701,37 +704,29 @@ export default function WellnessGoals() {
     return () => {
       alive.current = false;
       clearTimeout(doneTimer.current);
-      clearTimeout(advTimer.current);
     };
   }, []);
 
   const clearError = (id) => setErrors((prev) => (prev[id] ? { ...prev, [id]: false } : prev));
 
-  /* After a first-time answer, glide to the next card */
-  const advanceFrom = (id) => {
-    const idx = QUESTIONS.findIndex((q) => q.id === id);
-    if (idx < 0 || idx >= QUESTIONS.length - 1) return;
-    clearTimeout(advTimer.current);
-    advTimer.current = setTimeout(() => {
-      document.getElementById(`card-${idx + 1}`)?.scrollIntoView({
-        behavior: reducedMotionQuery?.matches ? "auto" : "smooth",
-        block: "center",
-      });
-    }, 420);
-  };
-
+  /* No auto-scroll after answering */
   const setSingle = (id, value) => {
-    const firstTime = !answers[id];
     setAnswers((a) => ({ ...a, [id]: value }));
     clearError(id);
-    if (firstTime) advanceFrom(id);
   };
 
   const toggleMulti = (id, value) => {
-    setAnswers((a) => ({
-      ...a,
-      [id]: a[id].includes(value) ? a[id].filter((v) => v !== value) : [...a[id], value],
-    }));
+    const wasOn = answers[id].includes(value);
+    const isHealth = id === "healthConditions";
+
+    setAnswers((a) => {
+      let list = a[id];
+      if (wasOn) list = list.filter((v) => v !== value);
+      else if (isHealth && value === NO_ISSUES) list = [NO_ISSUES]; // clears all other options
+      else if (isHealth) list = [...list.filter((v) => v !== NO_ISSUES), value]; // removes "No health issues"
+      else list = [...list, value];
+      return { ...a, [id]: list };
+    });
     clearError(id);
   };
 
@@ -746,20 +741,24 @@ export default function WellnessGoals() {
     return Boolean(answers[q.id]);
   };
 
-  const answeredCount = QUESTIONS.filter(isAnswered).length;
-  const progress = (answeredCount / QUESTIONS.length) * 100;
-  const allAnswered = answeredCount === QUESTIONS.length;
+  /* "No health issues" -> hide the 3 medical questions */
+  const noIssues = answers.healthConditions.includes(NO_ISSUES);
+  const visibleQuestions = QUESTIONS.filter((q) => !(noIssues && SKIP_WHEN_HEALTHY.includes(q.id)));
+
+  const answeredCount = visibleQuestions.filter(isAnswered).length;
+  const progress = (answeredCount / visibleQuestions.length) * 100;
+  const allAnswered = answeredCount === visibleQuestions.length;
 
   const handleContinue = () => {
     if (status !== "idle") return;
 
     const next = {};
-    QUESTIONS.forEach((q) => { if (!isAnswered(q)) next[q.id] = true; });
+    visibleQuestions.forEach((q) => { if (!isAnswered(q)) next[q.id] = true; });
     setErrors(next);
 
-    const firstBad = QUESTIONS.find((q) => next[q.id]);
+    const firstBad = visibleQuestions.find((q) => next[q.id]);
     if (firstBad) {
-      document.getElementById(`card-${QUESTIONS.indexOf(firstBad)}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      document.getElementById(`card-${firstBad.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
       if (firstBad.id === "healthConditions" && answers.healthConditions.includes("Other (Please Specify)")) {
         otherHealthConditionRef.current?.focus();
       }
@@ -772,6 +771,8 @@ export default function WellnessGoals() {
         ? answers.otherHealthConditionText.trim()
         : "",
     };
+    // skipped questions -> empty answers
+    if (noIssues) SKIP_WHEN_HEALTHY.forEach((id) => { payload[id] = ""; });
     // TODO: send `payload` to your API here
     // await fetch("/api/wellness", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
 
@@ -796,14 +797,14 @@ export default function WellnessGoals() {
       {STYLE_TAG}
 
       {/* Background image + interactive effects */}
-      <Backdrop progress={answeredCount / QUESTIONS.length} />
+      <Backdrop progress={answeredCount / visibleQuestions.length} />
 
       {/* glowing progress line at the top */}
       <div
         className="fixed inset-x-0 top-0 z-30 h-[3px] bg-amber-200/10"
         role="progressbar"
         aria-valuemin={0}
-        aria-valuemax={QUESTIONS.length}
+        aria-valuemax={visibleQuestions.length}
         aria-valuenow={answeredCount}
         aria-label="Questions answered"
       >
@@ -860,18 +861,19 @@ export default function WellnessGoals() {
 
         {/* Questions */}
         <div>
-          {QUESTIONS.map((q, i) => (
+          {visibleQuestions.map((q, i) => (
             <QuestionCard
               key={q.id}
+              id={q.id}
               index={i}
-              total={QUESTIONS.length}
+              total={visibleQuestions.length}
               question={q.q}
               answered={isAnswered(q)}
               invalid={Boolean(errors[q.id])}
               delay={0.05}
             >
               {q.type === "single" && (
-                <div role="radiogroup" aria-labelledby={`q-${i}`} className="flex flex-wrap gap-2">
+                <div role="radiogroup" aria-labelledby={`q-${q.id}`} className="flex flex-wrap gap-2">
                   {q.options.map((opt) => (
                     <Chip key={opt} role="radio" label={opt} selected={answers[q.id] === opt} onClick={() => setSingle(q.id, opt)} />
                   ))}
@@ -880,7 +882,7 @@ export default function WellnessGoals() {
 
               {q.type === "multi" && (
                 <>
-                  <div role="group" aria-labelledby={`q-${i}`} className="flex flex-wrap gap-2">
+                  <div role="group" aria-labelledby={`q-${q.id}`} className="flex flex-wrap gap-2">
                     {q.options.map((opt) => (
                       <Chip key={opt} role="checkbox" label={opt} selected={answers[q.id].includes(opt)} onClick={() => toggleMulti(q.id, opt)} />
                     ))}
@@ -934,7 +936,7 @@ export default function WellnessGoals() {
           {/* segmented progress (no numbers) */}
           <div className="hidden min-w-0 flex-1 flex-col items-center gap-1.5 sm:flex" aria-live="polite">
             <div className="flex w-full max-w-[220px] gap-1.5" aria-hidden="true">
-              {QUESTIONS.map((q) => (
+              {visibleQuestions.map((q) => (
                 <span key={q.id} className="h-1 flex-1 overflow-hidden rounded-full bg-amber-200/15">
                   <span
                     className="block h-full origin-left rounded-full bg-gradient-to-r from-amber-300 to-[#fff3c4] shadow-[0_0_8px_rgba(241,214,157,.8)] transition-transform duration-500"

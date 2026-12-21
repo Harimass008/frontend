@@ -7,6 +7,8 @@ import {
   CalendarDays,
   Check,
   Copy,
+  Download,
+  FileText,
   Home,
   MapPin,
   PencilLine,
@@ -16,6 +18,7 @@ import {
   Trash2,
   Users,
   Briefcase,
+  Upload,
 } from "lucide-react";
 import {
   emptyAddress,
@@ -23,6 +26,12 @@ import {
   loadAddresses,
   saveAddresses,
 } from "../data/delivery";
+import {
+  getMemberPdf,
+  listMemberPdfs,
+  removeMemberPdf,
+  saveMemberPdf,
+} from "../data/memberDocuments";
 import logo from "../assets/logo.png"; // <-- un logo file path inga mathikko
 
 /* =====================================================
@@ -60,9 +69,12 @@ const ACTIVITY = [
 const TABS = [
   { id: "overview", label: "Overview" },
   { id: "delivery", label: "Delivery" },
+  { id: "documents", label: "Documents" },
   { id: "activity", label: "Activity" },
   { id: "security", label: "Security" },
 ];
+
+const MAX_PDF_SIZE = 10 * 1024 * 1024;
 
 const ADDRESS_LABELS = [
   { id: "Home", icon: Home },
@@ -637,6 +649,19 @@ function ReferralCount({ total }) {
   return String(useCountUp(total)).padStart(2, "0");
 }
 
+function formatFileSize(size) {
+  if (size < 1024) return `${size} B`;
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(0)} KB`;
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function formatUploadDate(timestamp) {
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(timestamp));
+}
+
 function StatCard({ icon: Icon, label, value, hint, delay }) {
   const onMove = (e) => {
     if (e.pointerType !== "mouse") return;
@@ -838,6 +863,14 @@ function UserAccount() {
   const [formOpen, setFormOpen] = useState(false);
   const [draft, setDraft] = useState(() => emptyAddress(MEMBER.name, MEMBER.phone));
   const [removing, setRemoving] = useState([]);
+  const [pdfDocuments, setPdfDocuments] = useState([]);
+  const [pdfLoading, setPdfLoading] = useState(true);
+  const [pdfSaving, setPdfSaving] = useState(false);
+  const [pdfActionId, setPdfActionId] = useState("");
+  const [pdfError, setPdfError] = useState("");
+  const [pdfNotice, setPdfNotice] = useState("");
+  const [pdfDragging, setPdfDragging] = useState(false);
+  const pdfInputRef = useRef(null);
 
   useEffect(() => () => clearTimeout(copyTimer.current), []);
 
@@ -876,6 +909,27 @@ function UserAccount() {
   useEffect(() => {
     saveAddresses(addresses);
   }, [addresses]);
+
+  useEffect(() => {
+    let active = true;
+
+    listMemberPdfs()
+      .then((documents) => {
+        if (active) setPdfDocuments(documents);
+      })
+      .catch((error) => {
+        if (active) {
+          setPdfError(error instanceof Error ? error.message : "Could not load saved PDFs.");
+        }
+      })
+      .finally(() => {
+        if (active) setPdfLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // sliding gold pill behind the active tab
   useLayoutEffect(() => {
@@ -1014,6 +1068,101 @@ function UserAccount() {
     setAddresses((prev) => prev.map((a) => ({ ...a, isDefault: a.id === id })));
   };
 
+  const addPdf = async (file) => {
+    if (!file) return;
+
+    setPdfError("");
+    setPdfNotice("");
+
+    if (!file.name.toLowerCase().endsWith(".pdf") || (file.type && file.type !== "application/pdf")) {
+      setPdfError("Choose a valid PDF file.");
+      return;
+    }
+
+    if (file.size === 0) {
+      setPdfError("This PDF is empty.");
+      return;
+    }
+
+    if (file.size > MAX_PDF_SIZE) {
+      setPdfError("The PDF must be 10 MB or smaller.");
+      return;
+    }
+
+    try {
+      if ((await file.slice(0, 5).text()) !== "%PDF-") {
+        setPdfError("This file is not a valid PDF.");
+        return;
+      }
+    } catch {
+      setPdfError("Could not read this PDF file. Please try again.");
+      return;
+    }
+
+    setPdfSaving(true);
+    try {
+      const savedDocument = await saveMemberPdf(file);
+      setPdfDocuments((previous) => [savedDocument, ...previous]);
+      setPdfNotice("PDF saved in this browser.");
+    } catch (error) {
+      setPdfError(error instanceof Error ? error.message : "Could not save this PDF.");
+    } finally {
+      setPdfSaving(false);
+    }
+  };
+
+  const downloadPdf = async (documentInfo) => {
+    setPdfError("");
+    setPdfNotice("");
+    setPdfActionId(documentInfo.id);
+
+    try {
+      const record = await getMemberPdf(documentInfo.id);
+      if (!record?.file) throw new Error("This PDF is no longer available in local storage.");
+
+      const url = URL.createObjectURL(record.file);
+      const link = window.document.createElement("a");
+      link.href = url;
+      link.download = record.name;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setPdfNotice("PDF download started.");
+    } catch (error) {
+      setPdfError(error instanceof Error ? error.message : "Could not download this PDF.");
+    } finally {
+      setPdfActionId("");
+    }
+  };
+
+  const deletePdf = async (documentInfo) => {
+    setPdfError("");
+    setPdfNotice("");
+    setPdfActionId(documentInfo.id);
+
+    try {
+      await removeMemberPdf(documentInfo.id);
+      setPdfDocuments((previous) => previous.filter((item) => item.id !== documentInfo.id));
+      setPdfNotice("PDF removed.");
+    } catch (error) {
+      setPdfError(error instanceof Error ? error.message : "Could not remove this PDF.");
+    } finally {
+      setPdfActionId("");
+    }
+  };
+
+  const handlePdfDrop = (event) => {
+    event.preventDefault();
+    setPdfDragging(false);
+
+    const files = Array.from(event.dataTransfer.files);
+    if (files.length > 1) {
+      setPdfError("Upload one PDF at a time.");
+      return;
+    }
+
+    void addPdf(files[0]);
+  };
+
   return (
     <main className="fx relative isolate min-h-screen w-full max-w-full overflow-x-clip bg-[#040d0b] text-[#f5e7c8]">
       <style>{UA_CSS}</style>
@@ -1111,7 +1260,7 @@ function UserAccount() {
           <SectionHead
             eyebrow="YOUR ACCOUNT"
             title="Everything about your membership"
-            text="Profile, delivery, activity and security, all in one place."
+            text="Profile, delivery, documents, activity and security, all in one place."
           />
           <div className="grid gap-5 lg:grid-cols-[0.85fr_1.15fr]">
             {/* PROFILE CARD */}
@@ -1454,6 +1603,150 @@ function UserAccount() {
                       </div>
                     )}
                   </div>
+                )}
+
+                {tab === "documents" && (
+                  <section aria-labelledby="member-documents-title">
+                    <div className="flex items-start gap-3">
+                      <span className="ua-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-amber-300/40 bg-amber-300/10 text-amber-300">
+                        <FileText size={20} aria-hidden="true" />
+                      </span>
+                      <div>
+                        <h2 id="member-documents-title" className={TITLE}>My Documents</h2>
+                        <p className="mt-1 text-sm leading-6 text-[#f1e9d6]">
+                          Add and manage PDF documents for your membership.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div
+                      className={`ua-tile mt-6 rounded-2xl border border-dashed p-5 text-center transition-colors sm:p-7 ${
+                        pdfDragging
+                          ? "border-amber-200 bg-amber-300/10"
+                          : "border-amber-200/30 bg-black/20"
+                      }`}
+                      onDragEnter={(event) => {
+                        event.preventDefault();
+                        setPdfDragging(true);
+                      }}
+                      onDragOver={(event) => {
+                        event.preventDefault();
+                        event.dataTransfer.dropEffect = "copy";
+                      }}
+                      onDragLeave={(event) => {
+                        if (!event.currentTarget.contains(event.relatedTarget)) {
+                          setPdfDragging(false);
+                        }
+                      }}
+                      onDrop={handlePdfDrop}
+                    >
+                      <input
+                        ref={pdfInputRef}
+                        className="sr-only"
+                        type="file"
+                        accept="application/pdf,.pdf"
+                        aria-label="Choose a PDF to upload"
+                        aria-describedby="pdf-upload-help"
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          event.target.value = "";
+                          void addPdf(file);
+                        }}
+                      />
+                      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-amber-300/40 bg-amber-300/10 text-amber-200">
+                        <Upload size={20} aria-hidden="true" />
+                      </span>
+                      <p className="mt-4 font-cinzel text-lg font-bold text-amber-100">
+                        Drag and drop a PDF here
+                      </p>
+                      <p id="pdf-upload-help" className="mt-2 text-sm leading-6 text-[#e6dabd]">
+                        PDF files only. Maximum file size: 10 MB.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => pdfInputRef.current?.click()}
+                        disabled={pdfSaving}
+                        className={`${PRIMARY_BTN} mt-5 disabled:cursor-not-allowed disabled:opacity-60`}
+                      >
+                        <Upload size={15} aria-hidden="true" />
+                        {pdfSaving ? "Saving PDF..." : "Choose PDF"}
+                      </button>
+                    </div>
+
+                    <p className="mt-3 text-xs leading-5 text-[#e6dabd]/75">
+                      PDFs are saved only in this browser and are not sent to a server.
+                    </p>
+
+                    {pdfError && (
+                      <p role="alert" className="mt-3 rounded-xl border border-red-300/25 bg-red-400/10 px-4 py-3 text-sm text-red-100">
+                        {pdfError}
+                      </p>
+                    )}
+                    {pdfNotice && !pdfError && (
+                      <p role="status" aria-live="polite" className="mt-3 rounded-xl border border-emerald-300/25 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-100">
+                        {pdfNotice}
+                      </p>
+                    )}
+
+                    <div className="mt-7">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className={LABEL}>SAVED DOCUMENTS</h3>
+                        <span className="text-sm text-[#e6dabd]">
+                          {pdfDocuments.length} {pdfDocuments.length === 1 ? "PDF" : "PDFs"}
+                        </span>
+                      </div>
+
+                      {pdfLoading ? (
+                        <p role="status" className="mt-4 text-sm text-[#e6dabd]">Loading saved PDFs...</p>
+                      ) : pdfDocuments.length === 0 ? (
+                        <div className="ua-tile mt-3 rounded-2xl border border-amber-200/15 p-5 text-center">
+                          <FileText className="mx-auto text-amber-200/70" size={24} aria-hidden="true" />
+                          <p className="mt-3 text-sm font-medium text-amber-100">No PDFs uploaded yet</p>
+                          <p className="mt-1 text-sm text-[#e6dabd]">Your saved PDFs will appear here.</p>
+                        </div>
+                      ) : (
+                        <ul className="mt-3 space-y-3">
+                          {pdfDocuments.map((documentInfo) => (
+                            <li key={documentInfo.id} className="ua-tile flex flex-wrap items-center gap-3 rounded-2xl p-4">
+                              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-300/30 bg-amber-300/10 text-amber-200">
+                                <FileText size={18} aria-hidden="true" />
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <p className="break-all text-sm font-semibold text-amber-100" title={documentInfo.name}>
+                                  {documentInfo.name}
+                                </p>
+                                <p className="mt-1 text-xs text-[#e6dabd]">
+                                  {formatFileSize(documentInfo.size)} · {formatUploadDate(documentInfo.uploadedAt)}
+                                </p>
+                              </div>
+                              <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+                                <button
+                                  type="button"
+                                  onClick={() => void downloadPdf(documentInfo)}
+                                  disabled={pdfActionId === documentInfo.id}
+                                  aria-label={`Download ${documentInfo.name}`}
+                                  className={`${SMALL_BTN} border-amber-200/25 text-amber-100 hover:border-amber-300/70 disabled:opacity-50`}
+                                >
+                                  <Download size={13} aria-hidden="true" />
+                                  DOWNLOAD
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => void deletePdf(documentInfo)}
+                                  disabled={pdfActionId === documentInfo.id}
+                                  aria-label={`Remove ${documentInfo.name}`}
+                                  className={`${SMALL_BTN} border-red-300/25 bg-red-400/5 text-red-100 hover:border-red-300/70 disabled:opacity-50`}
+                                >
+                                  <Trash2 size={13} aria-hidden="true" />
+                                  REMOVE
+                                </button>
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  </section>
                 )}
 
                 {tab === "activity" && (

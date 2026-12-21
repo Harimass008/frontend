@@ -9,7 +9,7 @@ const BACK_PAGE = "/dashboard";
 const WELLNESS_GOALS_PATH = "/wellness-needs";
 
 // TEMP: test codes until the backend is ready. Delete when the real API is connected.
-const DEMO_CODES = ["LEMORA2026", "FRIEND123"];
+const DEMO_CODES = ["LEMORA2026" , "FRIEND123"];
 
 const CODE_RE = /^[A-Z0-9]{4,20}$/;
 
@@ -500,7 +500,7 @@ export default function Referral() {
   useParallax(mainRef, worldRef);
   usePauseWhenHidden(mainRef);
 
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(DEMO_CODES[0]);
   const [status, setStatus] = useState("idle"); // idle | loading | done
   const [notice, setNotice] = useState(null);   // { key, error }
   const [shaking, setShaking] = useState(false);

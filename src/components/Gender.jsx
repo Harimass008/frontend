@@ -13,8 +13,8 @@ const NEXT_PAGE = "/user"; // opened by CONTINUE (gets ?gender=male|female)
 const LEAVE_MS = 450; // page fade-out; navigation waits for exactly this long
 
 const OPTIONS = [
-  { id: "male", img: male, side: "left", depth: -16, blob: "radial-gradient(closest-side, rgba(168,214,132,.6), rgba(168,214,132,.16) 60%, transparent)" },
-  { id: "female", img: female, side: "right", depth: -11, blob: "radial-gradient(closest-side, rgba(247,205,115,.65), rgba(247,205,115,.16) 60%, transparent)" },
+  { id: "male", img: male, side: "left", depth: -16, blob: "radial-gradient(closest-side, rgba(168,214,132,.6), rgba(168,214,132,.16) 60%, rgba(168,214,132,0))" },
+  { id: "female", img: female, side: "right", depth: -11, blob: "radial-gradient(closest-side, rgba(247,205,115,.65), rgba(247,205,115,.16) 60%, rgba(247,205,115,0))" },
 ];
 
 /* All visible text lives here so English and Tamil stay in sync. */
@@ -61,6 +61,17 @@ const LEAVES = Array.from({ length: 8 }, (_, i) => ({
   sway: (i % 2 ? 1 : -1) * (24 + (i % 4) * 10),
 }));
 
+// Gold fireflies: 14 total, the last 6 hidden on small screens
+const FIREFLIES = Array.from({ length: 14 }, (_, i) => ({
+  left: (i * 29 + 7) % 96,
+  top: 20 + ((i * 17) % 65),
+  size: 3 + (i % 3) * 1.5,
+  dur: 9 + (i % 5) * 2.2,
+  delay: -((i * 1.9) % 12),
+  fx: (i % 2 ? 1 : -1) * (30 + (i % 4) * 18),
+  fy: -(40 + (i % 5) * 22),
+}));
+
 const FONT_HREF =
   "https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,400&family=Hanken+Grotesk:wght@400;500;600&display=swap";
 const SERIF = "font-['Fraunces',Georgia,serif]";
@@ -74,18 +85,43 @@ const STYLE_TAG = (
 @keyframes gd-float { 0%,100% { transform: translate3d(0,0,0) } 50% { transform: translate3d(0,-8px,0) } }
 @keyframes gd-ring  { from { transform: translate(-50%,-50%) scale(.56); opacity: .6 } to { transform: translate(-50%,-50%) scale(1.22); opacity: 0 } }
 @keyframes gd-glow  { 0%,100% { opacity: .4 } 50% { opacity: .95 } }
-@keyframes gd-logo-glow { 0%,100% { filter: drop-shadow(0 0 4px rgba(233,185,90,.25)) } 50% { filter: drop-shadow(0 0 16px rgba(233,185,90,.7)) } }
-.gd-logo { animation: gd-float 6s ease-in-out infinite, gd-logo-glow 3.6s ease-in-out infinite }
-@keyframes gd-flip { 0%,72% { transform: rotateY(0deg) } 90%,100% { transform: rotateY(360deg) } }
-.gd-flip { animation: gd-flip 6s cubic-bezier(.45,.05,.2,1) 3s infinite; transform-style: preserve-3d }
+/* Logo: zoom in -> zoom out + full 3D flip, looping. Only transform/opacity, so no flicker. */
+@keyframes gd-zoomflip {
+  0%   { transform: scale(1)    rotateY(0deg) }
+  25%  { transform: scale(1.18) rotateY(0deg) }
+  55%  { transform: scale(1)    rotateY(360deg) }
+  75%  { transform: scale(.92)  rotateY(360deg) }
+  100% { transform: scale(1)    rotateY(360deg) }
+}
+.gd-zoomflip { animation: gd-zoomflip 3.5s cubic-bezier(.45,.05,.2,1) infinite; will-change: transform; transform-style: preserve-3d }
+@keyframes gd-halo { 0%,100% { opacity: .35; transform: scale(.9) } 50% { opacity: .95; transform: scale(1.18) } }
+.gd-halo { animation: gd-halo 3.6s ease-in-out infinite }
+
+/* --- Background effects (transform + opacity only) --- */
+@keyframes gd-aurora { 0% { transform: translate3d(-12%,0,0) skewY(-6deg) } 100% { transform: translate3d(12%,-6%,0) skewY(5deg) } }
+.gd-aurora { animation: gd-aurora 18s ease-in-out infinite alternate; will-change: transform }
+@keyframes gd-ray { 0%,100% { opacity: .25; transform: rotate(var(--r)) } 50% { opacity: .7; transform: rotate(calc(var(--r) + 4deg)) } }
+.gd-ray { transform-origin: 50% 0; animation: gd-ray 9s ease-in-out infinite }
+@keyframes gd-mist { from { transform: translate3d(-8%,0,0) } to { transform: translate3d(8%,0,0) } }
+.gd-mist { animation: gd-mist 26s ease-in-out infinite alternate; will-change: transform }
+@keyframes gd-fly {
+  0%   { transform: translate3d(0,0,0); opacity: 0 }
+  15%  { opacity: 1 }
+  50%  { transform: translate3d(var(--fx),var(--fy),0) }
+  85%  { opacity: 1 }
+  100% { transform: translate3d(calc(var(--fx) * -.6),calc(var(--fy) * 1.6),0); opacity: 0 }
+}
+.gd-fly { opacity: 0; animation: gd-fly ease-in-out infinite; will-change: transform, opacity }
+@keyframes gd-floor { to { transform: translate3d(0,56px,0) } }
+.gd-floor { animation: gd-floor 3.4s linear infinite }
 .gd-glow  { animation: gd-glow 4s ease-in-out infinite }
 .gd-drift { animation: gd-drift 28s ease-in-out infinite; will-change: transform }
 .gd-leaf  { opacity: 0; animation: gd-leaf linear infinite; will-change: transform, opacity }
 .gd-float { animation: gd-float 6s ease-in-out infinite }
 .gd-ring  { animation: gd-ring 2.4s ease-out infinite }
 @media (prefers-reduced-motion: reduce) {
-  .gd-drift, .gd-float, .gd-glow, .gd-logo, .gd-flip { animation: none }
-  .gd-leaf, .gd-ring { display: none }
+  .gd-drift, .gd-float, .gd-glow, .gd-zoomflip, .gd-halo, .gd-aurora, .gd-ray, .gd-mist, .gd-floor { animation: none }
+  .gd-leaf, .gd-ring, .gd-fly { display: none }
 }
 `}</style>
 );
@@ -93,28 +129,151 @@ const STYLE_TAG = (
 /* ============================ Background =========================== */
 /* Pure colour + soft gradient shapes (no image, no blur filters). Memoised: never re-renders. */
 
-const Backdrop = memo(function Backdrop() {
+const BG = "#0a1c1e";
+
+const Backdrop = memo(function Backdrop({ px, py }) {
+  // two depth layers shift against the cursor (far moves little, near moves more)
+  const farX = useTransform(px, (v) => v * -10);
+  const farY = useTransform(py, (v) => v * -6);
+  const nearX = useTransform(px, (v) => v * -26);
+  const nearY = useTransform(py, (v) => v * -16);
+
   return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#0f1d16]">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_10%,#24402c_0%,transparent_55%),radial-gradient(ellipse_at_85%_90%,#3a3217_0%,transparent_50%)]" />
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[100lvh] overflow-hidden"
+      style={{ backgroundColor: BG }}
+    >
+      {/* base atmosphere (every gradient fades to the same colour at 0 alpha) */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(ellipse at 50% 30%, #16463e 0%, rgba(22,70,62,.55) 35%, rgba(22,70,62,0) 70%)," +
+            "radial-gradient(ellipse at 88% 92%, rgba(229,187,114,.20) 0%, rgba(229,187,114,0) 55%)," +
+            "radial-gradient(ellipse at 8% 8%, rgba(47,154,107,.22) 0%, rgba(47,154,107,0) 50%)",
+        }}
+      />
+
+      {/* FAR layer: aurora band + light rays */}
+      <motion.div className="absolute inset-0" style={{ x: farX, y: farY }}>
+        <div className="absolute -inset-x-1/4 top-[6%] h-[46%]">
+          <div
+            className="gd-aurora h-full w-full opacity-70"
+            style={{
+              background:
+                "linear-gradient(100deg, rgba(47,154,107,0) 0%, rgba(47,154,107,.30) 22%, rgba(127,200,169,.22) 42%, rgba(229,187,114,.22) 62%, rgba(229,187,114,0) 85%)",
+              WebkitMaskImage: "radial-gradient(ellipse at 50% 50%, #000 0%, rgba(0,0,0,0) 70%)",
+              maskImage: "radial-gradient(ellipse at 50% 50%, #000 0%, rgba(0,0,0,0) 70%)",
+            }}
+          />
+        </div>
+        {[
+          { l: "18%", r: "-14deg", w: "9rem", d: "0s" },
+          { l: "46%", r: "-4deg", w: "12rem", d: "-3s" },
+          { l: "74%", r: "9deg", w: "8rem", d: "-6s" },
+        ].map(({ l, r, w, d }, i) => (
+          <span
+            key={i}
+            className={`gd-ray absolute -top-10 h-[75%] ${i === 2 ? "hidden md:block" : ""}`}
+            style={{
+              left: l,
+              width: w,
+              "--r": r,
+              animationDelay: d,
+              background: "linear-gradient(180deg, rgba(246,220,154,.22) 0%, rgba(246,220,154,0) 100%)",
+              clipPath: "polygon(42% 0, 58% 0, 100% 100%, 0 100%)",
+            }}
+          />
+        ))}
+      </motion.div>
+
+      {/* perspective floor grid, scrolls toward the viewer */}
+      <div className="absolute inset-x-0 bottom-0 h-[42%] [perspective:700px]">
+        <div
+          className="absolute bottom-0 left-1/2 h-[140%] w-[220%] overflow-hidden opacity-[.16]"
+          style={{
+            transform: "translateX(-50%) rotateX(72deg)",
+            transformOrigin: "50% 100%",
+            WebkitMaskImage: "linear-gradient(to top, #000 5%, rgba(0,0,0,0) 80%)",
+            maskImage: "linear-gradient(to top, #000 5%, rgba(0,0,0,0) 80%)",
+          }}
+        >
+          <div
+            className="gd-floor absolute inset-x-0 -top-14 bottom-0"
+            style={{
+              backgroundImage:
+                "linear-gradient(rgba(229,187,114,.9) 1px, rgba(229,187,114,0) 1px), linear-gradient(90deg, rgba(229,187,114,.9) 1px, rgba(229,187,114,0) 1px)",
+              backgroundSize: "56px 56px",
+            }}
+          />
+        </div>
+      </div>
+
+      {/* MID layer: drifting colour blobs */}
       {[
-        { c: "rgba(92,128,84,.55)", cls: "-left-24 -top-24 h-[26rem] w-[26rem]", r: BLOBS[0], d: "0s" },
-        { c: "rgba(233,185,90,.28)", cls: "-right-28 top-1/4 h-[30rem] w-[30rem]", r: BLOBS[1], d: "-9s" },
-        { c: "rgba(70,110,80,.5)", cls: "-bottom-32 left-1/4 hidden h-[28rem] w-[28rem] md:block", r: BLOBS[0], d: "-17s" },
-      ].map(({ c, cls, r, d }, i) => (
+        { c: "47,154,107", a: ".36", cls: "-left-24 -top-24 h-[26rem] w-[26rem]", r: BLOBS[0], d: "0s" },
+        { c: "229,187,114", a: ".22", cls: "-right-28 top-1/4 h-[30rem] w-[30rem]", r: BLOBS[1], d: "-9s" },
+        { c: "47,154,107", a: ".28", cls: "-bottom-32 left-1/4 hidden h-[28rem] w-[28rem] md:block", r: BLOBS[0], d: "-17s" },
+      ].map(({ c, a, cls, r, d }, i) => (
         <span
           key={i}
           className={`gd-drift absolute ${cls}`}
-          style={{ background: `radial-gradient(closest-side, ${c}, transparent)`, borderRadius: r, animationDelay: d }}
+          style={{
+            background: `radial-gradient(closest-side, rgba(${c},${a}), rgba(${c},0))`,
+            borderRadius: r,
+            animationDelay: d,
+          }}
         />
       ))}
-      {LEAVES.map(({ left, size, dur, delay, sway }, i) => (
-        <span
-          key={i}
-          className={`gd-leaf absolute -bottom-4 bg-[#cfe0a8]/60 shadow-[0_0_8px_2px_rgba(233,185,90,.35)] ${i > 3 ? "hidden md:block" : ""}`}
-          style={{ left: `${left}%`, width: size, height: size * 1.6, borderRadius: "80% 0 80% 0", animationDuration: `${dur}s`, animationDelay: `${delay}s`, "--sway": `${sway}px` }}
-        />
-      ))}
+
+      {/* mist: two slow layers moving opposite ways */}
+      <span
+        className="gd-mist absolute -inset-x-[10%] bottom-[8%] h-[30%]"
+        style={{ background: "radial-gradient(ellipse at 50% 60%, rgba(207,225,215,.10), rgba(207,225,215,0) 65%)" }}
+      />
+      <span
+        className="gd-mist absolute -inset-x-[10%] bottom-[22%] hidden h-[26%] md:block"
+        style={{
+          animationDirection: "alternate-reverse",
+          animationDuration: "34s",
+          background: "radial-gradient(ellipse at 50% 50%, rgba(207,225,215,.08), rgba(207,225,215,0) 65%)",
+        }}
+      />
+
+      {/* NEAR layer: leaves + fireflies (moves most with the cursor) */}
+      <motion.div className="absolute inset-0" style={{ x: nearX, y: nearY }}>
+        {LEAVES.map(({ left, size, dur, delay, sway }, i) => (
+          <span
+            key={i}
+            className={`gd-leaf absolute -bottom-4 bg-[#cfe0a8]/60 ${i > 3 ? "hidden md:block" : ""}`}
+            style={{ left: `${left}%`, width: size, height: size * 1.6, borderRadius: "80% 0 80% 0", animationDuration: `${dur}s`, animationDelay: `${delay}s`, "--sway": `${sway}px` }}
+          />
+        ))}
+        {FIREFLIES.map(({ left, top, size, dur, delay, fx, fy }, i) => (
+          <span
+            key={`f${i}`}
+            className={`gd-fly absolute rounded-full bg-[#f6dc9a] ${i > 7 ? "hidden md:block" : ""}`}
+            style={{
+              left: `${left}%`,
+              top: `${top}%`,
+              width: size,
+              height: size,
+              boxShadow: "0 0 10px 3px rgba(246,220,154,.55)",
+              animationDuration: `${dur}s`,
+              animationDelay: `${delay}s`,
+              "--fx": `${fx}px`,
+              "--fy": `${fy}px`,
+            }}
+          />
+        ))}
+      </motion.div>
+
+      {/* soft vignette keeps edges calm and text readable */}
+      <div
+        className="absolute inset-0"
+        style={{ background: "radial-gradient(ellipse at 50% 50%, rgba(10,28,30,0) 55%, rgba(10,28,30,.65) 100%)" }}
+      />
     </div>
   );
 });
@@ -292,6 +451,16 @@ export default function Gender() {
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
+  // Paint the page itself with the theme colour: fade-out / overscroll / route change never flash white
+  useEffect(() => {
+    const root = document.documentElement;
+    const prev = root.style.backgroundColor;
+    root.style.backgroundColor = BG;
+    return () => {
+      root.style.backgroundColor = prev;
+    };
+  }, []);
+
   const next = () => {
     if (!chosen || leaving) return;
     setLeaving(true);
@@ -310,25 +479,31 @@ export default function Gender() {
       className={`relative isolate flex min-h-[100svh] w-full flex-col items-center justify-center overflow-hidden px-4 py-4 text-[#f1ead7] transition-opacity ease-out ${leaving ? "opacity-0" : "opacity-100"}`}
     >
       {STYLE_TAG}
-      <Backdrop />
+      <Backdrop px={px} py={py} />
 
-      {/* brand logo: pinned top-left, out of flow so the centred layout never shifts */}
+      {/* brand logo: pinned top-left, zooms in/out and flips in 3D on a loop */}
       <motion.div
-        initial={reduce ? false : { opacity: 0, rotateY: -180, scale: 0.7 }}
-        animate={{ opacity: 1, rotateY: 0, scale: 1 }}
-        whileHover={reduce ? undefined : { scale: 1.08 }}
-        transition={{ duration: 1.1, delay: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
-        style={{ transformPerspective: 800, transformStyle: "preserve-3d" }}
+        initial={reduce ? false : { opacity: 0, scale: 0.7 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.9, delay: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
         className="absolute left-4 top-4 z-10 sm:left-8 sm:top-6"
       >
-        <span className="gd-flip block">
-          <img
-            src={logo}
-            alt="Lemora Vanam"
-            decoding="async"
-            className="gd-logo h-14 w-auto object-contain sm:h-20"
+        <div className="relative grid h-16 w-16 place-items-center sm:h-24 sm:w-24 [perspective:800px]">
+          {/* golden halo pulsing behind the logo */}
+          <span
+            aria-hidden="true"
+            className="gd-halo absolute inset-[6%] rounded-full bg-[radial-gradient(closest-side,rgba(233,185,90,.55),rgba(233,185,90,0))]"
           />
-        </span>
+          <span className="gd-zoomflip relative block h-[78%] w-[78%]">
+            <img
+              src={logo}
+              alt="Lemora Vanam"
+              decoding="async"
+              draggable={false}
+              className="h-full w-full object-contain"
+            />
+          </span>
+        </div>
       </motion.div>
 
       {/* heading */}
