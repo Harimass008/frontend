@@ -10,6 +10,7 @@ import { translateText } from "../i18n/translator";
 const PLAN = { name: "Lemora Premium Membership", amount: 999, period: "/ year" };
 const REFERRAL_PAGE = "/referral";
 const ACCOUNT_PAGE = "/account";
+const VERIFY_PAGE = "/access-code-verification";
 
 const BENEFITS = [
   "Access to product information",
@@ -108,7 +109,7 @@ export default function Dashboard() {
   const timer = useRef(0);
   const [agreed, setAgreed] = useState(false);
   const [needAgree, setNeedAgree] = useState(false);
-  const [status, setStatus] = useState("idle"); // idle | loading | done
+  const [status, setStatus] = useState("idle"); // idle | loading
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -121,13 +122,13 @@ export default function Dashboard() {
       setNeedAgree(true);
       return;
     }
-    // Replace with your actual payment API.
+    // Replace with your actual payment API; navigate only after payment succeeds.
     setStatus("loading");
-    timer.current = setTimeout(() => setStatus("done"), 600);
+    timer.current = setTimeout(() => navigate(VERIFY_PAGE), 600);
   };
 
   const buttonText =
-    status === "loading" ? "Please wait…" : status === "done" ? "✓ Done" : `Pay ₹${PLAN.amount.toLocaleString("en-IN")}`;
+    status === "loading" ? "Please wait…" : `Pay ₹${PLAN.amount.toLocaleString("en-IN")}`;
 
   return (
     <main className="isolate relative min-h-screen w-full overflow-x-clip text-stone-200">
@@ -215,12 +216,6 @@ export default function Dashboard() {
           >
             {buttonText}
           </button>
-
-          {status === "done" && (
-            <p role="status" className="mt-3 text-center text-xs leading-5 text-green-300">
-              Membership request submitted. Connect your payment gateway to complete the payment.
-            </p>
-          )}
 
           <button
             type="button"

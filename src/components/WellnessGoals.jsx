@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useRef, useState } from "react";
+import React, { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useLang } from "../i18n/context";
 import { translateText } from "../i18n/translator";
@@ -66,58 +66,92 @@ const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outli
 
 /* ============================ Components =========================== */
 
-/* One answer option: big tap target, clear selected state */
-const Chip = memo(function Chip({ label, selected, onClick, role }) {
+/* One answer option: round pill, clear selected state */
+const Chip = memo(function Chip({ id, label, selected, onPick, role }) {
   return (
     <button
       type="button"
       role={role}
       aria-checked={selected}
-      onClick={onClick}
-      className={`flex min-h-[44px] items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-sm leading-5 transition-colors ${FOCUS} ${
+      onClick={() => onPick(id, label)}
+      className={`min-h-[44px] rounded-full border px-5 py-2 text-sm leading-5 transition-all ${FOCUS} ${
         selected
-          ? "border-[#e8b84a] bg-[#e8b84a]/15 text-[#ffe9b0]"
-          : "border-white/10 bg-white/[0.03] text-stone-200 hover:border-[#e8b84a]/60"
+          ? "border-[#e8b84a] bg-[#e8b84a] font-semibold text-[#1a1305]"
+          : "border-white/15 text-stone-200 hover:-translate-y-0.5 hover:border-[#e8b84a]"
       }`}
     >
-      <span
-        aria-hidden="true"
-        className={`grid h-4 w-4 shrink-0 place-items-center border text-[10px] font-bold ${role === "radio" ? "rounded-full" : "rounded"} ${
-          selected ? "border-[#e8b84a] bg-[#e8b84a] text-[#1a1305]" : "border-stone-500"
-        }`}
-      >
-        {selected ? "✓" : ""}
-      </span>
-      <span className="min-w-0 break-words">{label}</span>
+      {selected && <span aria-hidden="true">✓ </span>}
+      {label}
     </button>
   );
 });
 
-function QuestionCard({ id, index, question, answered, invalid, children }) {
+/* One question on the vertical timeline */
+function QuestionStep({ id, index, question, answered, invalid, children }) {
   return (
-    <section
-      id={`card-${id}`}
-      aria-labelledby={`q-${id}`}
-      className={`rounded-2xl border bg-[#0e211b] p-4 transition-colors sm:p-6 ${
-        invalid ? "border-red-400" : answered ? "border-[#e8b84a]/40" : "border-white/10"
-      }`}
-    >
-      <div className="flex items-start gap-3">
-        <span
-          aria-hidden="true"
-          className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold ${
-            answered ? "bg-[#e8b84a] text-[#1a1305]" : "bg-white/10 text-stone-300"
-          }`}
-        >
-          {answered ? "✓" : index + 1}
-        </span>
-        <h2 id={`q-${id}`} className="pt-0.5 text-base font-semibold leading-6 text-[#f5e7c8]">{question}</h2>
-      </div>
+    <section id={`card-${id}`} aria-labelledby={`q-${id}`} className="relative pb-10 pl-11 last:[&>i]:hidden">
+      <i aria-hidden="true" className={`absolute bottom-1 left-[15px] top-10 w-0.5 rounded ${answered ? "bg-[#e8b84a]" : "bg-white/10"}`} />
+      <span
+        aria-hidden="true"
+        className={`absolute left-0 top-0 grid h-8 w-8 place-items-center rounded-full text-xs font-semibold ${
+          invalid ? "bg-red-400 text-[#1a1305]" : answered ? "bg-[#e8b84a] text-[#1a1305]" : "bg-white/10 text-stone-300"
+        }`}
+      >
+        {answered ? "✓" : index + 1}
+      </span>
+      <h2 id={`q-${id}`} className="pt-0.5 text-lg font-semibold leading-7 text-[#f5e7c8]">{question}</h2>
       <div className="mt-4">{children}</div>
       {invalid && <p role="alert" className="mt-3 text-sm text-red-300">Please answer this question.</p>}
     </section>
   );
 }
+
+const isAnswered = (q, answers) => {
+  if (q.type !== "multi") return Boolean(answers[q.id]);
+  const list = answers[q.id];
+  if (list.length === 0) return false;
+  return !list.includes(OTHER) || answers.otherHealthConditionText.trim().length > 0;
+};
+
+/* Re-renders only when its own answer or error changes */
+const Question = memo(function Question({ q, index, value, otherText, answered, invalid, otherRef, onPick, onOtherText }) {
+  const multi = q.type === "multi";
+  return (
+    <QuestionStep id={q.id} index={index} question={q.q} answered={answered} invalid={invalid}>
+      <div role={multi ? "group" : "radiogroup"} aria-labelledby={`q-${q.id}`} className="flex flex-wrap gap-2.5">
+        {q.options.map((opt) => (
+          <Chip
+            key={opt}
+            id={q.id}
+            role={multi ? "checkbox" : "radio"}
+            label={opt}
+            selected={multi ? value.includes(opt) : value === opt}
+            onPick={onPick}
+          />
+        ))}
+      </div>
+
+      {multi && value.includes(OTHER) && (
+        <div>
+          <label htmlFor="other-health-condition" className="mb-2 mt-4 block text-sm text-stone-300">
+            Please specify your other health condition.
+          </label>
+          <input
+            ref={otherRef}
+            id="other-health-condition"
+            type="text"
+            value={otherText}
+            onChange={(e) => onOtherText(e.target.value)}
+            placeholder="Specify the health condition"
+            maxLength={120}
+            autoComplete="off"
+            className="w-full border-b-2 border-white/15 bg-transparent py-3 text-base text-[#f5e7c8] outline-none placeholder:text-stone-500 focus:border-[#e8b84a]"
+          />
+        </div>
+      )}
+    </QuestionStep>
+  );
+});
 
 /* ============================== Page =============================== */
 
@@ -145,15 +179,11 @@ export default function WellnessGoals() {
 
   useEffect(() => () => clearTimeout(doneTimer.current), []);
 
-  const clearError = (id) => setErrors((prev) => (prev[id] ? { ...prev, [id]: false } : prev));
+  const clearError = useCallback((id) => setErrors((prev) => (prev[id] ? { ...prev, [id]: false } : prev)), []);
 
-  const setSingle = (id, value) => {
-    setAnswers((a) => ({ ...a, [id]: value }));
-    clearError(id);
-  };
-
-  const toggleHealth = (value) => {
+  const pick = useCallback((id, value) => {
     setAnswers((a) => {
+      if (id !== "healthConditions") return { ...a, [id]: value };
       const list = a.healthConditions;
       let next;
       if (list.includes(value)) next = list.filter((v) => v !== value);
@@ -161,25 +191,24 @@ export default function WellnessGoals() {
       else next = [...list.filter((v) => v !== NO_ISSUES), value];
       return { ...a, healthConditions: next };
     });
+    clearError(id);
+  }, [clearError]);
+
+  const setOtherText = useCallback((text) => {
+    setAnswers((a) => ({ ...a, otherHealthConditionText: text }));
     clearError("healthConditions");
-  };
+  }, [clearError]);
 
   const hasOther = answers.healthConditions.includes(OTHER);
-  const isAnswered = (q) => {
-    if (q.type !== "multi") return Boolean(answers[q.id]);
-    if (answers[q.id].length === 0) return false;
-    return !hasOther || answers.otherHealthConditionText.trim().length > 0;
-  };
-
   const noIssues = answers.healthConditions.includes(NO_ISSUES);
   const visible = QUESTIONS.filter((q) => !(noIssues && SKIP_WHEN_HEALTHY.includes(q.id)));
-  const count = visible.filter(isAnswered).length;
+  const count = visible.filter((q) => isAnswered(q, answers)).length;
   const allAnswered = count === visible.length;
 
   const handleContinue = () => {
     if (done) return;
     const next = {};
-    visible.forEach((q) => { if (!isAnswered(q)) next[q.id] = true; });
+    visible.forEach((q) => { if (!isAnswered(q, answers)) next[q.id] = true; });
     setErrors(next);
 
     const firstBad = visible.find((q) => next[q.id]);
@@ -204,7 +233,7 @@ export default function WellnessGoals() {
   return (
     <main className="min-h-screen w-full overflow-x-clip bg-[#07130f] bg-[radial-gradient(ellipse_at_50%_0%,#17493a_0%,transparent_60%)] text-stone-200">
       <div className="mx-auto w-full max-w-2xl px-4 pb-32 pt-8 sm:px-6 sm:pt-12">
-        <header className="mb-8">
+        <header className="mb-10">
           <div className="flex items-center gap-3">
             <img src={logo} alt="" className="h-14 w-14 object-contain" />
             <p className="font-['Cinzel',serif] text-lg font-bold text-[#e8b84a]">Lemora Vanam</p>
@@ -218,51 +247,21 @@ export default function WellnessGoals() {
           </p>
         </header>
 
-        <div className="space-y-4">
-          {visible.map((q, i) => {
-            const multi = q.type === "multi";
-            /* short answers sit in one row, long lists use a grid */
-            const layout = !multi && q.options.length <= 3 && q.id !== "purchaseFor"
-              ? "grid grid-cols-[repeat(auto-fit,minmax(90px,1fr))] gap-2"
-              : "grid grid-cols-1 gap-2 min-[420px]:grid-cols-2";
-            return (
-              <QuestionCard key={q.id} id={q.id} index={i} question={q.q} answered={isAnswered(q)} invalid={Boolean(errors[q.id])}>
-                <div role={multi ? "group" : "radiogroup"} aria-labelledby={`q-${q.id}`} className={layout}>
-                  {q.options.map((opt) => (
-                    <Chip
-                      key={opt}
-                      role={multi ? "checkbox" : "radio"}
-                      label={opt}
-                      selected={multi ? answers[q.id].includes(opt) : answers[q.id] === opt}
-                      onClick={() => (multi ? toggleHealth(opt) : setSingle(q.id, opt))}
-                    />
-                  ))}
-                </div>
-
-                {multi && hasOther && (
-                  <div>
-                    <label htmlFor="other-health-condition" className="mb-2 mt-4 block text-sm text-stone-300">
-                      Please specify your other health condition.
-                    </label>
-                    <input
-                      ref={otherRef}
-                      id="other-health-condition"
-                      type="text"
-                      value={answers.otherHealthConditionText}
-                      onChange={(e) => {
-                        setAnswers((a) => ({ ...a, otherHealthConditionText: e.target.value }));
-                        clearError("healthConditions");
-                      }}
-                      placeholder="Specify the health condition"
-                      maxLength={120}
-                      autoComplete="off"
-                      className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-base text-[#f5e7c8] outline-none placeholder:text-stone-500 focus:border-[#e8b84a]"
-                    />
-                  </div>
-                )}
-              </QuestionCard>
-            );
-          })}
+        <div>
+          {visible.map((q, i) => (
+            <Question
+              key={q.id}
+              q={q}
+              index={i}
+              value={answers[q.id]}
+              otherText={q.type === "multi" ? answers.otherHealthConditionText : ""}
+              answered={isAnswered(q, answers)}
+              invalid={Boolean(errors[q.id])}
+              otherRef={otherRef}
+              onPick={pick}
+              onOtherText={setOtherText}
+            />
+          ))}
         </div>
       </div>
 

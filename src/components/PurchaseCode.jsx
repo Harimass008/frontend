@@ -1,6 +1,4 @@
-import React, { useEffect, useState } from "react";
-import { MotionConfig, motion, useScroll } from "motion/react";
-import { Check, Leaf } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
 import { useLang } from "../i18n/context";
 import { translateText } from "../i18n/translator";
 import logo from "../assets/logo.png";
@@ -24,46 +22,92 @@ const INFO = [
   ["Storage Instructions", "[As per product label]"],
 ];
 
-const SERIF = "font-['Fraunces',Georgia,serif]";
-const LABEL = "text-xs font-semibold tracking-[0.25em] text-[#e5bb72]";
-const CARD = "border border-[#e5bb72]/25 bg-[#0a1c1e]/90 p-6 shadow-2xl md:bg-[#0a1c1e]/75 md:backdrop-blur-xl sm:p-9";
-
 const CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&display=swap');
-@keyframes pc-fall { from { translate: 0 -10vh; rotate: 0deg } 50% { translate: 7vw 50vh } to { translate: -3vw 112vh; rotate: 540deg } }
-@keyframes pc-fly { 50% { opacity: .15; translate: 20px -30px } }
-.pc-leaf { position:absolute; top:0; width:18px; height:11px; border-radius:100% 0; animation: pc-fall linear infinite }
-.pc-fly { position:absolute; width:5px; height:5px; border-radius:99px; background:#fde082; box-shadow:0 0 14px 4px rgba(253,224,130,.6); animation: pc-fly 5s ease-in-out infinite }
-@media (prefers-reduced-motion: reduce) { .pc-leaf { display:none } .pc-fly { animation:none } }
-`;
+@import url('https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400;500;700;800&display=swap');
+.pc { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:32px; height:100vh; height:100dvh; overflow:hidden; padding:16px 32px; background:#14603f; color:#fff; font:400 16px/1.45 'Anek Latin',system-ui,sans-serif }
+.pc, .pc *, .pc *::before, .pc *::after { box-sizing:border-box }
+.pc h1, .pc h2, .pc p, .pc ul, .pc ol, .pc dl, .pc dd { margin:0; padding:0; list-style:none }
+.pc-left, .pc-panel { min-height:0; overflow-y:auto }
+.pc-left { display:flex; flex-direction:column; gap:16px; padding:0 4px }
+.pc-brand { display:flex; align-items:center; gap:8px; font-weight:800; font-size:19px }
+.pc-brand img { width:56px; height:56px; object-fit:contain }
+.pc h1 { font-size:clamp(28px,3.4vw,44px); line-height:1.15; font-weight:800 }
+.pc h2 { font-size:22px; line-height:1.2; font-weight:800 }
+.pc-input { width:100%; min-height:52px; margin-top:10px; border:2px solid transparent; border-radius:14px; background:#fff; color:#10231a; padding:0 16px; text-align:center; font:700 22px 'Anek Latin',system-ui,sans-serif; letter-spacing:.08em }
+.pc-input::placeholder { font-weight:400; font-size:16px; letter-spacing:0; color:#5b6b62 }
+.pc-input[aria-invalid="true"] { border-color:#ff8a8a; background:#fff0f0 }
+.pc-error { margin-top:4px !important; color:#ffc2c2; font-weight:700 }
+.pc-go { width:100%; min-height:52px; margin-top:10px; border:0; border-radius:99px; background:#f2a900; color:#10231a; font:800 17px 'Anek Latin',system-ui,sans-serif; cursor:pointer }
+.pc-code { font-size:30px; font-weight:800; letter-spacing:.12em; color:#ffd65c; overflow-wrap:anywhere }
 
-/* fade up on scroll */
-const reveal = {
-  initial: { opacity: 0, y: 40 },
-  whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, amount: 0.15 },
-  transition: { duration: 0.8, ease: [0.2, 0.8, 0.2, 1] },
-};
+/* approval steps on a vine */
+.pc-steps li { position:relative; padding:0 0 12px 36px }
+.pc-steps li:last-child { padding-bottom:0 }
+.pc-steps li::before { content:""; position:absolute; left:2px; top:2px; width:18px; height:18px; border-radius:100% 0; background:#c4e88a }
+.pc-steps li:not(:last-child)::after { content:""; position:absolute; left:9px; top:22px; bottom:0; width:4px; border-radius:4px; background:#a8dc6c }
+.pc-steps li.now::before { border-radius:50%; background:#f2a900 }
+.pc-steps li.next::before { border-radius:50%; background:none; border:2px solid #fff }
+.pc-steps li.next::after { background:#ffffff40 !important }
+.pc-steps b { display:block }
+.pc-small { font-size:14px; color:#e3f2e8 }
 
-function Forest() {
-  return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[100lvh] overflow-hidden bg-linear-to-b from-[#061214] via-[#12392f] to-[#0a1c1e]">
-      <svg viewBox="0 0 1200 300" preserveAspectRatio="xMidYMax slice" className="absolute inset-x-0 bottom-0 h-[45vh] w-full">
-        <path fill="#14433a" d="M0 170 Q200 90 420 160 T820 140 T1200 130 V300 H0Z" />
-        {[40, 130, 210, 330, 470, 560, 700, 790, 900, 1010, 1090, 1170].map((x, i) => (
-          <path key={x} fill="#0b2c27" d={`M${x} ${110 + (i % 3) * 30} l34 110 h-68Z`} />
-        ))}
-        <path fill="#041713" d="M0 240 Q300 180 600 245 T1200 225 V300 H0Z" />
-      </svg>
-      {Array.from({ length: 10 }, (_, i) => (
-        <span key={`l${i}`} className="pc-leaf" style={{ left: `${(i * 83) % 100}%`, background: ["#8fbf6a", "#e5bb72", "#4f9a6b"][i % 3], animationDuration: `${11 + (i % 5) * 2}s`, animationDelay: `-${i * 1.7}s` }} />
-      ))}
-      {Array.from({ length: 14 }, (_, i) => (
-        <span key={`f${i}`} className="pc-fly" style={{ left: `${(i * 57) % 100}%`, top: `${30 + ((i * 29) % 60)}%`, animationDelay: `-${i * 0.6}s` }} />
-      ))}
-    </div>
-  );
+.pc-panel { background:#fff; color:#10231a; border-radius:20px; padding:24px 28px }
+.pc-type { color:#14603f; font-weight:700; margin:4px 0 10px !important }
+.pc-tabs { display:flex; gap:20px; margin:16px 0 8px; border-bottom:1px solid #d5e3da }
+.pc-tabs button { min-height:48px; background:none; border:0; border-bottom:4px solid transparent; color:#10231a; font:500 17px 'Anek Latin',system-ui,sans-serif; cursor:pointer }
+.pc-tabs button[aria-pressed="true"] { border-bottom-color:#f2a900; font-weight:800 }
+.pc-list li { position:relative; padding:8px 0 8px 26px }
+.pc-list li::before { content:""; position:absolute; left:0; top:13px; width:12px; height:12px; border-radius:100% 0; background:#14603f }
+.pc-info div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 16px; padding:10px 0; border-bottom:1px solid #d5e3da }
+.pc-info dt { font-weight:800 }
+.pc :focus-visible { outline:3px solid #f2a900; outline-offset:2px }
+@media (max-height:700px) and (min-width:861px) { .pc { padding-top:8px; padding-bottom:8px } .pc-left { gap:8px } .pc-brand img { width:44px; height:44px } .pc-steps li { padding-bottom:6px } }
+@media (max-width:860px) {
+  .pc { grid-template-columns:minmax(0,1fr); height:auto; overflow:visible; padding:14px 16px 32px; gap:24px }
+  .pc-left, .pc-panel { overflow:visible }
+  .pc-panel { padding:20px }
 }
+/* 21st.dev-inspired: dark gradient, open panel, shimmer button, live timeline */
+.pc { background:radial-gradient(60% 50% at 15% 0%, #1f8a5c77, transparent 70%), #071a12 }
+.pc h1 { background:linear-gradient(90deg,#fff 35%,#c4e88a); -webkit-background-clip:text; background-clip:text; color:transparent; padding-bottom:4px }
+.pc-panel { background:none; color:#fff; border-radius:0; border-left:1px solid #ffffff24 }
+.pc-type { color:#c4e88a }
+.pc-input { border:2px solid #ffffff2e; border-radius:99px; background:#ffffff0d; color:#fff; transition:border-color .2s, box-shadow .2s }
+.pc-input::placeholder { color:#a9bdb2 }
+.pc-input:focus { border-color:#f2a900; box-shadow:0 0 0 5px #f2a90033 }
+.pc-input[aria-invalid="true"] { border-color:#ff8a8a; background:#ff8a8a1f }
+.pc-go { background:linear-gradient(110deg,#f2a900 40%,#ffe39a 50%,#f2a900 60%) 0 0 / 250% 100%; animation:pc-shimmer 3s linear infinite }
+.pc-steps li.now::before { animation:pc-ping 1.8s ease-out infinite }
+.pc-tabs { display:inline-flex; gap:4px; padding:5px; border:1px solid #ffffff24; border-radius:99px }
+.pc-tabs button { min-height:44px; padding:0 16px; border:0; border-radius:99px; color:#fff; font-size:15px }
+.pc-tabs button[aria-pressed="true"] { background:#c4e88a; color:#071a12 }
+.pc-list li::before { background:#c4e88a }
+.pc-list li, .pc-info div { border-bottom:1px solid #ffffff1f }
+.pc-list, .pc-info { animation:pc-in .4s ease-out both }
+@keyframes pc-shimmer { from { background-position:100% 0 } to { background-position:-150% 0 } }
+@keyframes pc-ping { from { box-shadow:0 0 0 0 #f2a900aa } to { box-shadow:0 0 0 12px #f2a90000 } }
+@keyframes pc-in { from { opacity:0; transform:translateY(10px) } }
+@media (max-width:860px) { .pc-panel { border-left:0; border-top:1px solid #ffffff24; padding:20px 0 0 } }
+@media (prefers-reduced-motion: reduce) { .pc-go, .pc-steps li.now::before, .pc-list, .pc-info { animation:none } }
+/* ---- centered layout: hero, horizontal steps, product below ---- */
+.pc { display:block; height:auto; min-height:100vh; min-height:100dvh; overflow:visible; padding:16px 20px 48px }
+.pc-left { max-width:960px; margin:0 auto; overflow:visible; align-items:center; text-align:center; gap:32px }
+.pc-brand { align-self:flex-start }
+.pc h1 { max-width:18ch }
+.pc-left section { width:100% }
+.pc-left form, .pc-left [role="status"] { max-width:440px; margin:8px auto 0 }
+.pc-panel { max-width:960px; margin:48px auto 0; padding:32px 0 0; overflow:visible; border-left:0; border-top:1px solid #ffffff24; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:40px; align-items:start }
+@media (min-width:701px) {
+  .pc-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .pc-steps li, .pc-steps li:last-child { padding:32px 12px 0 }
+  .pc-steps li::before { left:calc(50% - 9px); top:0 }
+  .pc-steps li:not(:last-child)::after { left:calc(50% + 16px); top:7px; bottom:auto; width:calc(100% - 32px); height:4px }
+}
+@media (max-width:700px) {
+  .pc-steps { text-align:left }
+  .pc-panel { grid-template-columns:minmax(0,1fr); gap:20px; margin-top:32px }
+}
+`;
 
 /* random characters settle into the real code */
 function ScrambleText({ text }) {
@@ -84,136 +128,121 @@ function ScrambleText({ text }) {
   return <span aria-label={text}>{shown}</span>;
 }
 
+// Drifting sunlight and rising seeds behind the purchase code page
+const SEEDS = Array.from({ length: 16 }, (_, i) => ({
+  left: `${(i * 41 + 3) % 100}%`,
+  animationDuration: `${14 + (i % 4) * 4}s`,
+  animationDelay: `${-i * 1.7}s`,
+}));
+
+const BG_CSS = `
+.pc { isolation:isolate }
+.bg-purchase { position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none }
+.bg-purchase b { position:absolute; width:60vmax; height:60vmax; border-radius:50%; animation:bg-drift 18s ease-in-out infinite alternate }
+.bg-purchase b:nth-of-type(1) { top:-30vmax; left:-20vmax; background:radial-gradient(circle,#f2a90033,transparent 65%) }
+.bg-purchase b:nth-of-type(2) { bottom:-35vmax; left:15vw; background:radial-gradient(circle,#a8dc6c33,transparent 65%); animation-delay:-9s }
+.bg-purchase i { position:absolute; bottom:-20px; width:10px; height:10px; border-radius:100% 0; background:#c4e88a; opacity:.35; animation:bg-rise linear infinite }
+@keyframes bg-drift { to { transform:translate(12vw,8vh) scale(1.15) } }
+@keyframes bg-rise { to { transform:translate(40px,-110vh) rotate(300deg) } }
+@media (prefers-reduced-motion: reduce) { .bg-purchase b { animation:none } .bg-purchase i { display:none } }
+`;
+
+function PurchaseBackground() {
+  return (
+    <div className="bg-purchase" aria-hidden="true">
+      <style>{BG_CSS}</style>
+      <b /><b />
+      {SEEDS.map((style, i) => <i key={i} style={style} />)}
+    </div>
+  );
+}
+
 export default function PurchaseCode() {
   const [code, setCode] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const [shakes, setShakes] = useState(0);
+  const [failed, setFailed] = useState(false);
   const [view, setView] = useState(0);
+  const input = useRef(null);
   const { lang } = useLang();
-  const { scrollYProgress } = useScroll();
-  const title = String(translateText("Your Wellness Journey Starts Here.", lang)).split(" ");
 
   const onSubmit = (e) => {
     e.preventDefault();
-    if (code.trim()) setSubmitted(true);
-    else setShakes((n) => n + 1);
+    if (code.trim()) return setSubmitted(true);
+    setFailed(true);
+    input.current.focus();
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      input.current.animate?.([0, -10, 10, -6, 6, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 450 });
+    }
   };
 
   return (
-    <MotionConfig reducedMotion="user">
-      <main className="relative isolate min-h-screen w-full overflow-x-clip text-[#f2ecdd]">
-        <style>{CSS}</style>
-        <Forest />
-        <motion.div aria-hidden="true" className="fixed inset-x-0 top-0 z-50 h-[3px] origin-left bg-[#e5bb72]" style={{ scaleX: scrollYProgress }} />
+    <main className="pc">
+      <PurchaseBackground />
+      <style>{CSS}</style>
 
-        <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8">
-          <header>
-            <div className="flex items-center gap-3">
-              <motion.img src={logo} alt="Lemora Vanam logo" animate={{ rotateY: [0, 0, 360] }} transition={{ duration: 7, times: [0, 0.75, 1], repeat: Infinity }} className="h-16 w-auto object-contain lg:h-20" />
-              <p className={LABEL}>LEMORA VANAM</p>
+      <div className="pc-left">
+        <header className="pc-brand">
+          <img src={logo} alt="Lemora Vanam logo" />
+          Lemora Vanam
+        </header>
+        <h1>{String(translateText("Your Wellness Journey Starts Here.", lang))}</h1>
+
+        <section>
+          <h2>Have a Purchase Code?</h2>
+          {submitted ? (
+            <div role="status">
+              <p className="pc-code"><ScrambleText text={code.trim()} /></p>
+              <p>Code submitted. Awaiting admin approval.</p>
             </div>
-          </header>
+          ) : (
+            <form onSubmit={onSubmit} noValidate>
+              <label className="pc-small" htmlFor="purchase-code">Enter your approved purchase code below to continue.</label>
+              <input ref={input} id="purchase-code" className="pc-input" value={code}
+                onChange={(e) => { setCode(e.target.value); setFailed(false); }}
+                aria-invalid={failed} aria-describedby={failed ? "purchase-code-error" : undefined}
+                placeholder="Enter your purchase code" autoComplete="off" autoCapitalize="characters" spellCheck={false} />
+              {failed && <p id="purchase-code-error" role="alert" className="pc-error">Enter your purchase code to continue.</p>}
+              <button type="submit" className="pc-go">Submit purchase code</button>
+            </form>
+          )}
+        </section>
 
-          <div className="mt-10 grid items-center gap-8 lg:grid-cols-2">
-          <h1 className={`text-center text-[clamp(2.25rem,6vw,4.5rem)] font-bold leading-[1.2] lg:text-left ${SERIF}`}>
-            {title.map((word, i) => (
-              <motion.span key={i} className="mr-[.25em] inline-block text-[#fdf0cd]" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 + i * 0.1 }}>
-                {word}
-              </motion.span>
-            ))}
-          </h1>
+        <section aria-labelledby="pc-status">
+          <h2 id="pc-status">Your Purchase Code Is on Its Way!</h2>
+          <ol className="pc-steps" style={{ marginTop: 12 }}>
+            <li><b>Request received</b><span className="pc-small">Thank you for choosing Lemora Vanam.</span></li>
+            <li className="now" aria-current="step"><b>Waiting for Admin Approval</b><span className="pc-small">Our team will review your details. Up to 48 Hours.</span></li>
+            <li className="next"><b>Purchase code sent</b><span className="pc-small">To your registered WhatsApp number and email address, within approximately 48 hours. Please keep an eye on them.</span></li>
+          </ol>
+        </section>
+        <p className="pc-small">Thank you for being a part of Lemora Vanam!</p>
+      </div>
 
-          {/* code entry: a golden ticket */}
-          <motion.section {...reveal} className={`relative mx-auto w-full max-w-xl rounded-[3rem_0.75rem] text-center ${CARD}`}>
-            <p className={LABEL}>PURCHASE CODE</p>
-            <h2 className={`mt-2 text-3xl ${SERIF}`}>Have a Purchase Code?</h2>
-            <p className="mt-2 text-sm text-[#cfe1d7]">Enter your approved purchase code below to continue.</p>
-            <div aria-hidden="true" className="my-6 border-t-2 border-dashed border-[#e5bb72]/35" />
-
-            {submitted ? (
-              <div role="status">
-                <p className={LABEL}>SUBMITTED CODE</p>
-                <p className={`mt-2 break-all text-3xl tracking-[0.2em] text-[#fdf0cd] ${SERIF}`}><ScrambleText text={code.trim()} /></p>
-                <motion.p initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="mt-4 flex items-center justify-center gap-2 text-emerald-200">
-                  <Check aria-hidden="true" className="rounded-full border border-emerald-300 p-1" size={32} />
-                  Code submitted. Awaiting admin approval.
-                </motion.p>
-              </div>
-            ) : (
-              <form onSubmit={onSubmit} noValidate>
-                <label className="sr-only" htmlFor="purchase-code">Purchase code</label>
-                <motion.input key={shakes} id="purchase-code" value={code} onChange={(e) => setCode(e.target.value)}
-                  animate={shakes ? { x: [0, -10, 10, -6, 6, 0] } : {}} autoFocus={shakes > 0} aria-invalid={shakes > 0 && !code.trim()}
-                  placeholder="Enter your purchase code" autoComplete="off" autoCapitalize="characters" spellCheck={false}
-                  className="w-full border-b-2 border-[#e5bb72]/40 bg-transparent py-3 text-center text-2xl tracking-[0.15em] text-[#fdf0cd] outline-none placeholder:text-base placeholder:tracking-normal focus:border-[#e5bb72] aria-invalid:border-red-300" />
-                <motion.button type="submit" whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }}
-                  className="mt-7 rounded-[100%_0/100%_0] bg-linear-to-r from-[#d6a24d] via-[#fdf0cd] to-[#d6a24d] px-12 py-4 text-sm font-bold tracking-[0.12em] text-[#102b28] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e5bb72]">
-                  SUBMIT PURCHASE CODE
-                </motion.button>
-              </form>
-            )}
-          </motion.section>
-          </div>
-
-          <div className="mt-10 grid items-start gap-8 lg:grid-cols-[1.2fr_1fr]">
-            <motion.section {...reveal} className={`order-2 rounded-3xl lg:order-1 ${CARD}`}>
-              <p className={LABEL}>PRODUCT NAME</p>
-              <h2 className={`mt-2 text-3xl ${SERIF}`}>{PRODUCT_NAME}</h2>
-              <p className="mt-2 text-sm text-[#e5bb72]">{PRODUCT_TYPE}</p>
-              <p className="mt-4 text-sm leading-7">A convenient nutritional addition to everyday life, designed to complement different lifestyle and dietary needs.</p>
-
-              <div className="mt-8 flex gap-1 rounded-full border border-[#e5bb72]/30 p-1">
-                {["PRODUCT HIGHLIGHTS", "PRODUCT INFORMATION"].map((name, n) => (
-                  <button key={name} type="button" aria-pressed={view === n} onClick={() => setView(n)}
-                    className={`relative min-h-11 flex-1 rounded-full px-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-[#fdf0cd] ${view === n ? "text-[#0a1c1e]" : "text-[#e5bb72]"}`}>
-                    {view === n && <motion.span layoutId="pc-tab" className="absolute inset-0 rounded-full bg-[#e5bb72]" />}
-                    <span className="relative">{name}</span>
-                  </button>
-                ))}
-              </div>
-
-              <motion.div key={view} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mt-4 min-h-[17rem]">
-                {view === 0 ? (
-                  <ul className="space-y-3">
-                    {HIGHLIGHTS.map((h) => (
-                      <li key={h} className="flex gap-3 text-sm leading-7">
-                        <Leaf size={16} aria-hidden="true" className="mt-1.5 shrink-0 text-[#a9c98a]" />{h}
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <dl className="divide-y divide-[#e5bb72]/20 border-y border-[#e5bb72]/20">
-                    {INFO.map(([k, v]) => (
-                      <div key={k} className="flex flex-col py-3 sm:flex-row sm:justify-between sm:gap-5">
-                        <dt className="text-xs uppercase tracking-[0.15em] text-[#e5bb72]">{k}</dt>
-                        <dd className="text-sm sm:text-right">{v}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                )}
-              </motion.div>
-            </motion.section>
-
-            <motion.section {...reveal} className={`order-1 rounded-[0.75rem_3rem] lg:sticky lg:top-8 lg:order-2 ${CARD}`}>
-              <p className="flex items-center gap-2 text-xs font-semibold tracking-[0.15em] text-emerald-200">
-                <span aria-hidden="true" className="h-2 w-2 animate-ping rounded-full bg-[#e5bb72] motion-reduce:animate-none" />
-                PENDING ADMIN APPROVAL
-              </p>
-              <h2 className={`mt-4 text-2xl ${SERIF}`}>Your Purchase Code Is on Its Way!</h2>
-              <div className="mt-3 space-y-2 text-sm leading-7">
-                <p>Thank you for choosing Lemora Vanam.</p>
-                <p>Your request is currently awaiting admin approval. Our team will review your details and send your purchase code to your registered WhatsApp number and email address within approximately 48 hours.</p>
-                <p>Please keep an eye on your registered contact details.</p>
-              </div>
-              <dl className="mt-6 space-y-4 border-l-2 border-[#e5bb72] pl-4">
-                <div><dt className={LABEL}>STATUS</dt><dd className="text-sm">Waiting for Admin Approval</dd></div>
-                <div><dt className={LABEL}>EXPECTED PROCESSING TIME</dt><dd className="text-sm">Up to 48 Hours</dd></div>
-              </dl>
-              <p className="mt-6 text-center text-xs italic text-[#cfe1d7]">Thank you for being a part of Lemora Vanam!</p>
-            </motion.section>
-          </div>
+      <section className="pc-panel">
+        <div className="pc-about">
+        <h2>{PRODUCT_NAME}</h2>
+        <p className="pc-type">{PRODUCT_TYPE}</p>
+        <p>A convenient nutritional addition to everyday life, designed to complement different lifestyle and dietary needs.</p>
         </div>
-      </main>
-    </MotionConfig>
+        <div>
+        <div className="pc-tabs">
+          {["Product highlights", "Product information"].map((name, n) => (
+            <button key={name} type="button" aria-pressed={view === n} onClick={() => setView(n)}>{name}</button>
+          ))}
+        </div>
+        {view === 0 ? (
+          <ul className="pc-list">
+            {HIGHLIGHTS.map((h) => <li key={h}>{h}</li>)}
+          </ul>
+        ) : (
+          <dl className="pc-info">
+            {INFO.map(([k, v]) => (
+              <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+            ))}
+          </dl>
+        )}
+        </div>
+      </section>
+    </main>
   );
 }
