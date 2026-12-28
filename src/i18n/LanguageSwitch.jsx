@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { useLocation } from "react-router-dom";
 import { useLang } from "./context";
 
@@ -19,39 +19,26 @@ export default function LanguageSwitch() {
 
   if (pathname.startsWith("/referral")) return null;
 
+  const next = lang === "en" ? "ta" : "en";
+  // Button shows the language it will switch TO (opposite of the current page).
+  const target = LANGUAGES.find((item) => item.id === next) || LANGUAGES[0];
+
   return (
     <div
       data-i18n-managed
       className="fixed bottom-4 right-4 z-[90] print:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      <div
-        role="group"
-        aria-label="Language"
-        className="flex items-center rounded-full border border-amber-200/30 bg-black/50 p-0.5 shadow-[0_8px_30px_rgba(0,0,0,0.45)] backdrop-blur-md"
+      <button
+        type="button"
+        lang={target.id}
+        title={`Switch to ${target.name}`}
+        aria-label={`Switch language to ${target.name}`}
+        onClick={() => setLang(next)}
+        className={`rounded-full border border-amber-200/30 bg-black/50 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-amber-100/90 shadow-[0_8px_30px_rgba(0,0,0,0.45)] backdrop-blur-md transition-colors duration-200 hover:bg-black/65 hover:text-white ${FOCUS}`}
       >
-        {LANGUAGES.map((item) => {
-          const active = lang === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              lang={item.id}
-              title={item.name}
-              aria-label={item.name}
-              aria-pressed={active}
-              onClick={() => setLang(item.id)}
-              className={`rounded-full px-3 py-1.5 text-[11px] tracking-wide transition-colors duration-200 ${
-                active
-                  ? "bg-amber-300 font-semibold text-[#1a1305]"
-                  : "text-amber-100/85 hover:text-white"
-              } ${FOCUS}`}
-            >
-              {item.label}
-            </button>
-          );
-        })}
-      </div>
+        {target.label}
+      </button>
     </div>
   );
 }
