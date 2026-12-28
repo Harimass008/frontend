@@ -232,8 +232,8 @@ export default function AdminConsole() {
             return (
               <article key={m.id} className={`${card} av-in flex flex-wrap items-center gap-4 p-4 transition hover:border-[#f5b83d]/60`}>
                 <div className="min-w-0 flex-1 basis-52">
-                  <p className="truncate text-sm font-medium">{m.name}</p>
-                  <p className="truncate text-xs text-[#f4efe3]/55">{m.id} · {m.email}</p>
+                  <p className="break-words text-sm font-medium">{m.name}</p>
+                  <p className="break-words text-xs text-[#f4efe3]/55">{m.id} · {m.email}</p>
                 </div>
                 <span className="text-xs">{m.plan}</span>
                 <span className="flex w-24 items-center gap-1.5 text-xs" style={{ color: TONE[m.status].color }}>

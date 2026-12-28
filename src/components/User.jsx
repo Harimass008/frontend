@@ -160,14 +160,14 @@ export default function User() {
         <style>{css}</style>
         <Forest />
 
-        <div className="mx-auto grid min-h-full max-w-5xl content-center items-center gap-8 px-6 py-8 md:grid-cols-2">
+        <div className="mx-auto grid min-h-full max-w-5xl grid-cols-1 content-center items-center gap-8 px-4 py-8 sm:px-6 md:grid-cols-2">
           <motion.div initial={{ scale: 0.2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 1.3, ease: [0.2, 0.8, 0.2, 1] }} className="flex justify-center">
             <motion.img src={logo} alt="Lemora Vanam logo" animate={{ scale: [1, 1.1, 1] }} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
               className="max-h-[22vh] w-40 object-contain drop-shadow-[0_0_30px_rgba(229,187,114,.55)] md:max-h-[50vh] md:w-72" />
           </motion.div>
 
-          <div className="mx-auto w-full max-w-md rounded-[3rem_0.75rem] border border-[#e5bb72]/30 bg-[#0a1c1e]/70 p-6 shadow-2xl backdrop-blur-xl sm:p-9">
-            <h1 className="text-3xl font-bold text-[#fdf0cd] sm:text-4xl" style={{ fontFamily: "'Fraunces', serif" }}>
+          <div className="mx-auto w-full min-w-0 max-w-md rounded-[3rem_0.75rem] border border-[#e5bb72]/30 bg-[#0a1c1e]/70 p-5 shadow-2xl backdrop-blur-xl sm:p-9">
+            <h1 className="break-words text-3xl font-bold text-[#fdf0cd] sm:text-4xl" style={{ fontFamily: "'Fraunces', serif" }}>
               {translateText(title, lang)}
             </h1>
 

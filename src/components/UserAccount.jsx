@@ -24,14 +24,8 @@ const TABS = ["overview", "delivery", "documents", "activity", "security"];
 const FIELDS = [["name", "Full name"], ["phone", "Phone"], ["line1", "Door no, street"], ["line2", "Landmark (optional)"], ["city", "City"], ["state", "State"], ["pincode", "PIN code"]];
 const PASSWORD_FIELDS = [["current", "Current password"], ["next", "New password"], ["confirm", "Confirm new password"]];
 
-// Near-black bases with glowing accents
-const THEMES = {
-  emerald: { "--bg": "#06110d", "--lite": "#bbf7d0", "--mid": "#34d399", "--sun": "#fbbf24", "--glow": "#0d9488" },
-  midnight: { "--bg": "#070b18", "--lite": "#bfdbfe", "--mid": "#60a5fa", "--sun": "#22d3ee", "--glow": "#4f46e5" },
-  violet: { "--bg": "#0d0716", "--lite": "#e9d5ff", "--mid": "#a78bfa", "--sun": "#f0abfc", "--glow": "#7c3aed" },
-  sunset: { "--bg": "#140a08", "--lite": "#fed7aa", "--mid": "#fb923c", "--sun": "#fde047", "--glow": "#e11d48" },
-};
-const THEME_KEY = "lv-theme";
+// Near-black base with glowing accents
+const THEME = { "--bg": "#06110d", "--lite": "#bbf7d0", "--mid": "#34d399", "--sun": "#fbbf24", "--glow": "#0d9488" };
 
 const CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400;500;700;800&display=swap');
@@ -89,10 +83,6 @@ const CSS = `
 .lv-file { flex:1; min-width:180px; overflow-wrap:anywhere }
 .lv-timeline { list-style:none }
 .lv-timeline li { border-left:4px solid var(--leaf); padding-left:14px; margin-bottom:16px }
-.lv-themes { display:flex; gap:4px; margin-bottom:8px }
-.lv-themes button { width:44px; height:44px; padding:0; border:3px solid transparent; border-radius:50%; background:none; cursor:pointer }
-.lv-themes button span { display:block; width:30px; height:30px; margin:auto; border-radius:50%; border:2px solid #fff }
-.lv-themes button[aria-pressed="true"] { border-color:var(--sun) }
 .lv-member-info { margin-top:16px !important; padding-top:12px; border-top:2px solid var(--leaf) }
 .lv-member-info p { overflow-wrap:anywhere }
 @media (max-width:700px) {
@@ -158,6 +148,31 @@ const CSS = `
 .lv-card .lv-actions { justify-content:center }
 .lv-field input, .lv-field select { padding:0; border:0; border-bottom:2px solid var(--line); border-radius:0; background:none }
 .lv-drop { border:0; border-left:3px solid var(--mid); border-radius:0; background:none }
+/* ---- small-screen fit ---- */
+@media (max-width:700px) {
+  .lv-nav { flex-wrap:wrap; justify-content:flex-start; gap:0 16px; max-width:100%; overflow:visible }
+  .lv-nav button { padding:0 2px; font-size:15px; white-space:nowrap }
+}
+@media (max-width:480px) {
+  .lv-side { padding:16px }
+  .lv-top { flex-wrap:wrap; gap:8px }
+  .lv-brand { gap:6px; font-size:16px }
+  .lv-brand img { width:44px; height:44px }
+  .lv-top .lv-btn { min-height:40px; padding:0 12px; font-size:13px }
+  .lv-vine { height:260px }
+}
+/* ---- full width and height ---- */
+html, body, #root { margin:0; padding:0; width:100%; max-width:none; min-height:100% }
+body { display:block }
+#root { text-align:left }
+.lv { width:100% }
+@media (min-width:861px) { .lv-vine { min-height:200px } }
+/* ---- force full screen width ---- */
+html, body { overflow-x:hidden }
+.lv { width:100vw; max-width:100vw; margin-left:calc(50% - 50vw); flex:none }
+/* ---- hide scrollbars, scrolling still works ---- */
+html, body, .lv-side, .lv-panel { scrollbar-width:none }
+html::-webkit-scrollbar, body::-webkit-scrollbar, .lv-side::-webkit-scrollbar, .lv-panel::-webkit-scrollbar { display:none }
 `;
 
 // The membership year as a vine: one leaf per completed month, the sun dot is today
@@ -220,18 +235,8 @@ export default function UserAccount() {
   const [pdfs, setPdfs] = useState([]);
   const [msg, setMsg] = useState("");
   const [pass, setPass] = useState({ current: "", next: "", confirm: "" });
-
   const [now] = useState(Date.now);
-  const [theme, setTheme] = useState(() => {
-    try {
-      const saved = localStorage.getItem(THEME_KEY);
-      return Object.hasOwn(THEMES, saved) ? saved : "emerald";
-    } catch { return "emerald"; }
-  });
-
-  useEffect(() => {
-    try { localStorage.setItem(THEME_KEY, theme); } catch { /* storage blocked */ }
-  }, [theme]);
+  const [invite, setInvite] = useState(false);
 
   useEffect(() => { saveAddresses(addresses); }, [addresses]);
   useEffect(() => {
@@ -242,6 +247,18 @@ export default function UserAccount() {
   const copy = async () => {
     try { await navigator.clipboard.writeText(MEMBER.code); setMsg("Code copied."); }
     catch { setMsg("Copy blocked. Code: " + MEMBER.code); }
+  };
+
+  const inviteLink = `${window.location.origin}/referral?code=${MEMBER.code}`;
+  const inviteText = `Join Lemora Vanam with my code ${MEMBER.code}`;
+  const copyInvite = async () => {
+    try { await navigator.clipboard.writeText(`${inviteText}: ${inviteLink}`); setMsg("Invite copied."); }
+    catch { setMsg("Copy blocked. Link: " + inviteLink); }
+  };
+  const shareInvite = async () => {
+    if (!navigator.share) return copyInvite();
+    try { await navigator.share({ title: "Lemora Vanam", text: inviteText, url: inviteLink }); }
+    catch (err) { if (err.name !== "AbortError") copyInvite(); }
   };
 
   const saveAddress = (e) => {
@@ -274,6 +291,9 @@ export default function UserAccount() {
       setPdfs((p) => [saved, ...p]);
       setMsg("PDF saved in this browser.");
     } catch { setMsg("Could not save this PDF."); }
+  };
+  const addBloodReport = (file) => {
+    if (file) addPdf(new File([file], `Blood Report - ${file.name}`, { type: file.type }));
   };
   const download = async (doc) => {
     try {
@@ -309,7 +329,7 @@ export default function UserAccount() {
   const daysLeft = Math.max(0, Math.ceil((TERM_END - now) / 86400000));
 
   return (
-    <main className="lv" style={THEMES[theme]}>
+    <main className="lv" style={THEME}>
       {BACKGROUND}
       <style>{CSS}</style>
       <div className="lv-side">
@@ -317,14 +337,6 @@ export default function UserAccount() {
           <div className="lv-brand"><img src={logo} alt="Lemora Vanam logo" />Lemora Vanam</div>
           <button type="button" className="lv-btn" onClick={() => navigate("/dashboard")}>Dashboard</button>
         </header>
-        <div className="lv-themes" role="group" aria-label="Color theme">
-          {Object.entries(THEMES).map(([name, colors]) => (
-            <button key={name} type="button" aria-label={`${name} theme`} title={name}
-              aria-pressed={theme === name} onClick={() => setTheme(name)}>
-              <span style={{ background: colors["--mid"] }} />
-            </button>
-          ))}
-        </div>
         <h1>Vanakkam, {MEMBER.name.split(" ")[0]}</h1>
         <Vine progress={progress} daysLeft={daysLeft} />
         <div className="lv-card">
@@ -332,141 +344,142 @@ export default function UserAccount() {
           <p className="lv-code">{MEMBER.code}</p>
           <div className="lv-actions">
             <button type="button" className="lv-btn lv-ghost" onClick={copy}>Copy code</button>
-            <button type="button" className="lv-btn lv-sun" onClick={() => navigate("/referral")}>Invite a friend</button>
+            <button type="button" className="lv-btn lv-sun" aria-expanded={invite} onClick={() => setInvite(!invite)}>Invite a friend</button>
           </div>
+          {invite && (
+            <div className="lv-actions" style={{ marginTop: 10 }}>
+              <button type="button" className="lv-btn lv-ghost" onClick={copyInvite}>Copy invite</button>
+              <button type="button" className="lv-btn lv-ghost" onClick={shareInvite}>Share</button>
+            </div>
+          )}
         </div>
       </div>
 
       <div className="lv-soil">
-          <nav className="lv-nav" aria-label="Account sections">
-            {TABS.map((t) => (
-              <button key={t} type="button" aria-current={tab === t ? "page" : undefined} onClick={() => open(t)}>{t}</button>
-            ))}
-          </nav>
+        <nav className="lv-nav" aria-label="Account sections">
+          {TABS.map((t) => (
+            <button key={t} type="button" aria-current={tab === t ? "page" : undefined} onClick={() => open(t)}>{t}</button>
+          ))}
+        </nav>
 
-          <section className="lv-panel" onPointerMove={spotlight}>
-            <h2>{tab}</h2>
-            <p role="status" className="lv-msg">{msg}</p>
+        <section className="lv-panel" onPointerMove={spotlight}>
+          <h2>{tab}</h2>
+          <p role="status" className="lv-msg">{msg}</p>
 
-            {tab === "overview" && (
-              <div>
-                <div className="lv-stats">
-                  {[[daysLeft, "Days left"], [`${Math.round(progress * 100)}%`, "Year completed"], [8, "Referrals"], [pdfs.length, "Saved PDFs"]].map(([value, label]) => (
-                    <div key={label} className="lv-stat"><b>{value}</b><span>{label}</span></div>
-                  ))}
-                </div>
-                {[["Profile details", "Complete"], ["Wellness questionnaire", "Complete"], ["Purchase code approval", "Approved"], ["Referral approvals", "2 pending"]].map(([k, v]) => (
-                  <div key={k} className="lv-row"><span>{k}</span><span className={v.includes("pending") ? "lv-wait" : "lv-ok"}>{v}</span></div>
+          {tab === "overview" && (
+            <div>
+              <div className="lv-stats">
+                {[[daysLeft, "Days left"], [`${Math.round(progress * 100)}%`, "Year completed"], [8, "Referrals"], [pdfs.length, "Saved PDFs"]].map(([value, label]) => (
+                  <div key={label} className="lv-stat"><b>{value}</b><span>{label}</span></div>
                 ))}
-                <p className="lv-subhead">Delivery address</p>
-                <p style={{ marginTop: 8 }}>{home ? formatAddress(home) : "Not added yet"}</p>
-                <button type="button" className="lv-btn" style={{ marginTop: 12 }} onClick={() => open("delivery")}>Manage addresses</button>
               </div>
-            )}
+              {[["Profile details", "Complete"], ["Wellness questionnaire", "Complete"], ["Purchase code approval", "Approved"], ["Referral approvals", "2 pending"]].map(([k, v]) => (
+                <div key={k} className="lv-row"><span>{k}</span><span className={v.includes("pending") ? "lv-wait" : "lv-ok"}>{v}</span></div>
+              ))}
+              <p className="lv-subhead">Delivery address</p>
+              <p style={{ marginTop: 8 }}>{home ? formatAddress(home) : "Not added yet"}</p>
+              <button type="button" className="lv-btn" style={{ marginTop: 12 }} onClick={() => open("delivery")}>Manage addresses</button>
+            </div>
+          )}
 
-            {tab === "delivery" && (draft ? (
-              <form onSubmit={saveAddress} className="lv-form">
-                {FIELDS.map(([key, label]) => (
-                  <label key={key} className="lv-field">{label}
-                    <input required={key !== "line2"}
-                      type={key === "phone" ? "tel" : "text"}
-                      inputMode={key === "pincode" ? "numeric" : undefined}
-                      maxLength={key === "pincode" ? 6 : undefined}
-                      value={draft[key] ?? ""} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} />
-                  </label>
-                ))}
-                <label className="lv-field">Address type
-                  <select value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })}>
-                    <option>Home</option><option>Work</option><option>Other</option>
-                  </select>
+          {tab === "delivery" && (draft ? (
+            <form onSubmit={saveAddress} className="lv-form">
+              {FIELDS.map(([key, label]) => (
+                <label key={key} className="lv-field">{label}
+                  <input required={key !== "line2"}
+                    type={key === "phone" ? "tel" : "text"}
+                    inputMode={key === "pincode" ? "numeric" : undefined}
+                    maxLength={key === "pincode" ? 6 : undefined}
+                    value={draft[key] ?? ""} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} />
                 </label>
-                <label className="lv-check lv-wide">
-                  <input type="checkbox" checked={!!draft.isDefault} onChange={(e) => setDraft({ ...draft, isDefault: e.target.checked })} /> Make default
+              ))}
+              <label className="lv-field">Address type
+                <select value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })}>
+                  <option>Home</option><option>Work</option><option>Other</option>
+                </select>
+              </label>
+              <label className="lv-check lv-wide">
+                <input type="checkbox" checked={!!draft.isDefault} onChange={(e) => setDraft({ ...draft, isDefault: e.target.checked })} /> Make default
+              </label>
+              <div className="lv-actions lv-wide">
+                <button type="submit" className="lv-btn lv-primary">Save address</button>
+                <button type="button" className="lv-btn" onClick={() => setDraft(null)}>Cancel</button>
+              </div>
+            </form>
+          ) : (
+            <div>
+              {!addresses.length && <p>No delivery address yet. Add one to receive your orders.</p>}
+              {addresses.map((a) => (
+                <div key={a.id} className="lv-row">
+                  <div className="lv-file">
+                    <p><b>{a.label}</b> {a.isDefault && <span className="lv-ok">(default)</span>}</p>
+                    <p className="lv-note">{formatAddress(a)}</p>
+                  </div>
+                  <div className="lv-actions">
+                    <button type="button" className="lv-btn" onClick={() => setDraft({ ...a })}>Edit</button>
+                    {!a.isDefault && <button type="button" className="lv-btn" onClick={() => setAddresses(addresses.map((x) => ({ ...x, isDefault: x.id === a.id })))}>Set default</button>}
+                    <button type="button" className="lv-btn lv-danger" onClick={() => removeAddress(a.id)}>Delete</button>
+                  </div>
+                </div>
+              ))}
+              <button type="button" className="lv-btn lv-primary" style={{ marginTop: 20 }}
+                onClick={() => setDraft({ ...emptyAddress(MEMBER.name, MEMBER.phone), isDefault: !addresses.length })}>Add address</button>
+            </div>
+          ))}
+
+          {tab === "documents" && (
+            <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); addBloodReport(e.dataTransfer.files[0]); }}>
+              <div className="lv-drops" style={{ gridTemplateColumns: "1fr" }}>
+                <label className="lv-drop lv-blood">
+                  <b>Blood report</b>
+                  <span className="lv-note">Drag and drop your blood report PDF, or choose one (max 10 MB)</span>
+                  <input type="file" accept=".pdf,application/pdf" onChange={(e) => {
+                    const file = e.target.files[0];
+                    e.target.value = "";
+                    addBloodReport(file);
+                  }} />
                 </label>
-                <div className="lv-actions lv-wide">
-                  <button type="submit" className="lv-btn lv-primary">Save address</button>
-                  <button type="button" className="lv-btn" onClick={() => setDraft(null)}>Cancel</button>
-                </div>
-              </form>
-            ) : (
-              <div>
-                {!addresses.length && <p>No delivery address yet. Add one to receive your orders.</p>}
-                {addresses.map((a) => (
-                  <div key={a.id} className="lv-row">
-                    <div className="lv-file">
-                      <p><b>{a.label}</b> {a.isDefault && <span className="lv-ok">(default)</span>}</p>
-                      <p className="lv-note">{formatAddress(a)}</p>
-                    </div>
-                    <div className="lv-actions">
-                      <button type="button" className="lv-btn" onClick={() => setDraft({ ...a })}>Edit</button>
-                      {!a.isDefault && <button type="button" className="lv-btn" onClick={() => setAddresses(addresses.map((x) => ({ ...x, isDefault: x.id === a.id })))}>Set default</button>}
-                      <button type="button" className="lv-btn lv-danger" onClick={() => removeAddress(a.id)}>Delete</button>
-                    </div>
+              </div>
+              <p className="lv-note" style={{ marginBottom: 20 }}>PDFs are saved only in this browser and are not sent to a server.</p>
+              {pdfs.map((d) => (
+                <div key={d.id} className="lv-row">
+                  <span className="lv-file">{d.name}</span>
+                  <div className="lv-actions">
+                    <button type="button" className="lv-btn" onClick={() => download(d)}>Download</button>
+                    <button type="button" className="lv-btn lv-danger" onClick={() => removePdf(d)}>Remove</button>
                   </div>
-                ))}
-                <button type="button" className="lv-btn lv-primary" style={{ marginTop: 20 }}
-                  onClick={() => setDraft({ ...emptyAddress(MEMBER.name, MEMBER.phone), isDefault: !addresses.length })}>Add address</button>
-              </div>
-            ))}
-
-            {tab === "documents" && (
-              <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); addPdf(e.dataTransfer.files[0]); }}>
-                <div className="lv-drops">
-                  <label className="lv-drop">
-                    <b>Any document</b>
-                    <span className="lv-note">Drag and drop a PDF, or choose one (max 10 MB)</span>
-                    <input type="file" accept=".pdf,application/pdf" onChange={(e) => { addPdf(e.target.files[0]); e.target.value = ""; }} />
-                  </label>
-                  <label className="lv-drop lv-blood">
-                    <b>Blood report</b>
-                    <span className="lv-note">Upload your blood report as a PDF (max 10 MB)</span>
-                    <input type="file" accept=".pdf,application/pdf" onChange={(e) => {
-                      const file = e.target.files[0];
-                      e.target.value = "";
-                      if (file) addPdf(new File([file], `Blood Report - ${file.name}`, { type: file.type }));
-                    }} />
-                  </label>
                 </div>
-                <p className="lv-note" style={{ marginBottom: 20 }}>PDFs are saved only in this browser and are not sent to a server.</p>
-                {pdfs.map((d) => (
-                  <div key={d.id} className="lv-row">
-                    <span className="lv-file">{d.name}</span>
-                    <div className="lv-actions">
-                      <button type="button" className="lv-btn" onClick={() => download(d)}>Download</button>
-                      <button type="button" className="lv-btn lv-danger" onClick={() => removePdf(d)}>Remove</button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+              ))}
+            </div>
+          )}
 
-            {tab === "activity" && (
-              <ol className="lv-timeline">
-                {ACTIVITY.map(([title, meta]) => (
-                  <li key={title}><p><b>{title}</b></p><p className="lv-note">{meta}</p></li>
-                ))}
-              </ol>
-            )}
+          {tab === "activity" && (
+            <ol className="lv-timeline">
+              {ACTIVITY.map(([title, meta]) => (
+                <li key={title}><p><b>{title}</b></p><p className="lv-note">{meta}</p></li>
+              ))}
+            </ol>
+          )}
 
-            {tab === "security" && (
-              <form onSubmit={savePassword} className="lv-form lv-narrow">
-                {PASSWORD_FIELDS.map(([key, label]) => (
-                  <label key={key} className="lv-field">{label}
-                    <input type="password" autoComplete={key === "current" ? "current-password" : "new-password"} value={pass[key]} onChange={(e) => setPass({ ...pass, [key]: e.target.value })} />
-                  </label>
-                ))}
-                <button type="submit" className="lv-btn lv-primary">Update password</button>
-              </form>
-            )}
-          
-            {tab === "overview" && (
-              <div className="lv-member-info">
-                <p><b>{MEMBER.name}</b>, {MEMBER.email}, {MEMBER.phone}</p>
-                <p>{MEMBER.plan}, ₹{MEMBER.amount} per year. Status: {MEMBER.status}</p>
-                <p>Member ID {MEMBER.memberId}, joined {MEMBER.joined}. 8 referrals, 2 pending approval.</p>
-              </div>
-            )}
-          </section>
+          {tab === "security" && (
+            <form onSubmit={savePassword} className="lv-form lv-narrow">
+              {PASSWORD_FIELDS.map(([key, label]) => (
+                <label key={key} className="lv-field">{label}
+                  <input type="password" autoComplete={key === "current" ? "current-password" : "new-password"} value={pass[key]} onChange={(e) => setPass({ ...pass, [key]: e.target.value })} />
+                </label>
+              ))}
+              <button type="submit" className="lv-btn lv-primary">Update password</button>
+            </form>
+          )}
+
+          {tab === "overview" && (
+            <div className="lv-member-info">
+              <p><b>{MEMBER.name}</b>, {MEMBER.email}, {MEMBER.phone}</p>
+              <p>{MEMBER.plan}, ₹{MEMBER.amount} per year. Status: {MEMBER.status}</p>
+              <p>Member ID {MEMBER.memberId}, joined {MEMBER.joined}. 8 referrals, 2 pending approval.</p>
+            </div>
+          )}
+        </section>
       </div>
     </main>
   );

@@ -300,9 +300,9 @@ export default function Home() {
         <Background />
         <motion.div aria-hidden="true" className="fixed inset-x-0 top-0 z-[60] h-[2px] origin-left bg-[#e5bb72]" style={{ scaleX: scrollYProgress }} />
 
-        <header className="absolute inset-x-0 top-0 z-50 flex items-center justify-between px-5 py-5 md:px-12">
+        <header className="absolute inset-x-0 top-0 z-50 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-5 md:px-12">
           <a href="#top" className={`${SERIF} text-lg font-bold text-[#e5bb72]`}>LEMORA VANAM</a>
-          <nav aria-label="Page sections" className="flex gap-4 sm:gap-8">
+          <nav aria-label="Page sections" className="ml-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-1 sm:gap-x-8">
             {["why", "journey", "vision", "join"].map((id) => (
               <a key={id} href={`#${id}`} className={`${LABEL} hover:text-[#fff6dc]`}>{t(id[0].toUpperCase() + id.slice(1))}</a>
             ))}
@@ -392,7 +392,7 @@ export default function Home() {
         <section id="join" className="relative overflow-hidden px-5 pt-24 text-center md:px-12">
           {/* open CTA: big headline + round button with ripples */}
           <motion.div {...reveal} className="relative mx-auto flex max-w-4xl flex-col items-center">
-            <h2 className={`hm-title text-4xl font-bold leading-tight md:text-7xl ${SERIF}`}>
+            <h2 className={`hm-title max-w-full break-words text-4xl font-bold leading-tight md:text-7xl ${SERIF}`}>
               {t("Nourishment for Every Generation")}
             </h2>
             {/* leaf button: liquid gold fills it on hover / focus */}

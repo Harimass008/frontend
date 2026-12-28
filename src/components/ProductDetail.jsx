@@ -15,13 +15,11 @@ import { splitGraphemes, translateText } from "../i18n/translator";
 const NEXT_PAGE = "/recommendation"; // "Continue" opens this page
 const PRODUCT_NAME = "[Official Product Name]";
 
-/* Three stories. While the user scrolls, the image, number, title and text
-   all change IN THE SAME PLACE, one after another.
-   TEMP images for some stories: swap `image` with your own files later. */
+/* scale: image chinnadha therinja 1.2 / 1.35, perusa irundha 0.9 */
 const STORIES = [
-    { image: imageMale, title: "Active Adults", tag: "Busy lifestyles", text: "Convenient nutrition for people with busy schedules and active lifestyles." },
-    { image: imageKit, title: "Growing Kids", tag: "Everyday support", text: "Everyday nutritional support for growing children as part of a balanced diet." },
-    { image: imageGen, title: "Fitness Enthusiasts", tag: "Training partner", text: "A simple addition that complements your fitness routine and daily effort." },
+    { image: imageMale, scale: 1, title: "Active Adults", tag: "Busy lifestyles", text: "Convenient nutrition for people with busy schedules and active lifestyles." },
+    { image: imageKit, scale: 1, title: "Growing Kids", tag: "Everyday support", text: "Everyday nutritional support for growing children as part of a balanced diet." },
+    { image: imageGen, scale: 1, title: "Fitness Enthusiasts", tag: "Training partner", text: "A simple addition that complements your fitness routine and daily effort." },
 ];
 
 /* Feature markers sit in the margin beside the jar so the photo keeps its own colour. */
@@ -62,6 +60,34 @@ const JAR_BLEND = "";
 const css = `
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,400&family=Hanken+Grotesk:wght@400;500;600&display=swap');
 .ol { color: transparent; -webkit-text-stroke: 1.5px rgba(241,234,215,.6) }
+/* Short / landscape screens: keep the scroll stages and the final screen inside one viewport */
+@media (max-height: 540px) and (max-width: 1023px) {
+  .pd-stage-grid { padding-top: 0.5rem; padding-bottom: 0.5rem; gap: 0.25rem; }
+  .pd-frame { height: 31svh; }
+  .pd-title-slot { height: 2.5rem; }
+  .pd-num-slot { height: 2.5rem; }
+  .pd-stage-num { font-size: 2.25rem; line-height: 1; }
+  .pd-text-slot { height: 4.25rem; }
+}
+@media (max-height: 600px) and (max-width: 1023px) {
+  .pd-intro-grid { padding-top: 4rem; padding-bottom: 9.5rem; gap: 0.5rem; }
+  .pd-jar { height: 26svh; }
+  .pd-pinned { bottom: 5.5rem; }
+  .pd-explore { bottom: 0.75rem; }
+}
+@media (max-height: 540px) and (min-width: 640px) and (max-width: 1023px) {
+  .pd-intro-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 2rem; align-items: center; padding-top: 5rem; }
+  .pd-intro-copy { align-items: flex-start; text-align: left; }
+  .pd-intro-copy h1 { font-size: 1.75rem; line-height: 1.15; }
+}
+@media (max-height: 420px) and (max-width: 1023px) {
+  .pd-logo { width: 2.5rem; height: 2.5rem; }
+  .pd-intro-grid { padding-top: 3.5rem; }
+  .pd-intro-copy h1 { font-size: 1.5rem; line-height: 1.15; }
+  .pd-jar { height: 20svh; }
+  .pd-pinned { bottom: 4.75rem; }
+  .pd-explore { bottom: 0.5rem; }
+}
 `;
 const STYLE_TAG = <style>{css}</style>;
 
@@ -132,7 +158,7 @@ function Backdrop({ reduce }) {
 function BrandLogo({ reduce }) {
     return (
         <motion.div
-            className="relative h-12 w-12 shrink-0 sm:h-16 sm:w-16 lg:h-20 lg:w-20"
+            className="pd-logo relative h-12 w-12 shrink-0 sm:h-16 sm:w-16 lg:h-20 lg:w-20"
             style={{ perspective: 800 }}
             initial={reduce ? { opacity: 0 } : { opacity: 0, rotateY: -180, scale: 0.6 }}
             animate={reduce ? { opacity: 1 } : { opacity: 1, rotateY: 0, scale: 1 }}
@@ -274,7 +300,7 @@ function ProductShowcase({ image, alt, reduce }) {
             transition={{ duration: 0.9, delay: 0.3, ease: EASE }}
             className="relative flex min-h-0 items-center justify-center"
         >
-            <div className="relative aspect-square h-[30svh] max-h-full sm:h-[34svh] lg:h-[46svh]">
+            <div className="pd-jar relative aspect-square h-[30svh] max-h-full sm:h-[34svh] lg:h-[46svh]">
                 <Motes reduce={reduce} />
                 <GroundShadow reduce={reduce} />
 
@@ -317,7 +343,7 @@ function ExploreButton({ onExplore, reduce }) {
     };
     const clear = useCallback(() => setRip(null), []);
     return (
-        <div className="pointer-events-none absolute inset-x-5 bottom-6 flex justify-center sm:inset-x-8 lg:inset-x-10">
+        <div className="pd-explore pointer-events-none absolute inset-x-5 bottom-6 flex justify-center sm:inset-x-8 lg:inset-x-10">
             <motion.button
                 type="button"
                 onClick={onExplore}
@@ -360,6 +386,14 @@ function Stories({ scrollerRef, reduce }) {
     const stageRef = useRef(null);
     const [active, setActive] = useState(0);
     const total = STORIES.length;
+
+    /* preload, so image swap pannumbodhu blank varaadhu */
+    useEffect(() => {
+        STORIES.forEach(({ image }) => {
+            const img = new Image();
+            img.src = image;
+        });
+    }, []);
 
     useEffect(() => {
         const sc = scrollerRef.current;
@@ -415,7 +449,7 @@ function Stories({ scrollerRef, reduce }) {
             </div>
 
             <div ref={stageRef} className="sticky top-0 h-[100svh] overflow-hidden">
-                <div className="relative z-10 mx-auto grid h-full max-w-6xl content-center gap-3 px-5 pb-20 pt-14 sm:px-8 lg:grid-cols-[1fr_auto_1fr] lg:items-stretch lg:gap-10 lg:px-10 lg:py-20">
+                <div className="pd-stage-grid relative z-10 mx-auto grid h-full max-w-6xl content-center gap-3 px-5 pb-20 pt-14 sm:px-8 lg:grid-cols-[1fr_auto_1fr] lg:items-stretch lg:gap-10 lg:px-10 lg:py-20">
                     {/* LEFT: meta + big title */}
                     <div className="order-2 flex flex-col items-center justify-end text-center lg:order-1 lg:items-start lg:justify-between lg:text-left">
                         <div className={`${SANS} relative hidden h-20 w-full text-sm text-[#b9c9a3] lg:block`}>
@@ -428,7 +462,7 @@ function Stories({ scrollerRef, reduce }) {
                             </AnimatePresence>
                         </div>
 
-                        <div className="relative h-12 w-full sm:h-14 lg:h-36">
+                        <div className="pd-title-slot relative h-12 w-full sm:h-14 lg:h-36">
                             <AnimatePresence initial={false}>
                                 <motion.h2
                                     key={active}
@@ -441,33 +475,32 @@ function Stories({ scrollerRef, reduce }) {
                         </div>
                     </div>
 
-                    {/* CENTER: frame where the full image changes in place */}
+                    {/* CENTER: same frame, same baseline for all images */}
                     <div className="order-1 flex items-center justify-center lg:order-2">
-                        <div className="relative aspect-[0.62] h-[34svh] sm:h-[38svh] lg:h-[56svh]">
+                        <div className="pd-frame relative aspect-[4/5] h-[34svh] sm:h-[38svh] lg:h-[56svh]">
                             <Motes reduce={reduce} />
 
-                            {/* fixed dashed ring. Gap koottanum na w-[135%] value-a perusaakku */}
+                            {/* fixed dashed ring. Gap koottanum na w-[115%] value-a perusaakku */}
                             <div
                                 aria-hidden="true"
-                                className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[135%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[#e9b95a]/40"
+                                className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[115%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[#e9b95a]/40"
                             />
 
-                            {/* no clipping here, so every image shows fully */}
                             <motion.div
-                                className="absolute inset-[4%]"
+                                className="absolute inset-0"
                                 animate={reduce ? undefined : { y: [0, -10, 0] }}
                                 transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
                             >
-                                <AnimatePresence initial={false}>
-                                    <motion.img
-                                        key={active}
-                                        {...swap}
-                                        src={story.image}
-                                        alt={story.title}
-                                        decoding="async"
-                                        draggable={false}
-                                        className="absolute inset-0 h-full w-full select-none object-contain"
-                                    />
+                                <AnimatePresence initial={false} mode="wait">
+                                    <motion.div key={active} {...swap} className="absolute inset-0">
+                                        <img
+                                            src={story.image}
+                                            alt={story.title}
+                                            draggable={false}
+                                            className="h-full w-full select-none object-contain object-bottom"
+                                            style={{ transform: `scale(${story.scale})`, transformOrigin: "bottom" }}
+                                        />
+                                    </motion.div>
                                 </AnimatePresence>
                             </motion.div>
                         </div>
@@ -475,16 +508,16 @@ function Stories({ scrollerRef, reduce }) {
 
                     {/* RIGHT: giant outlined number, text, action */}
                     <div className="order-3 flex flex-col items-center text-center lg:items-end lg:justify-between lg:text-right">
-                        <div className="relative h-12 w-full sm:h-14 lg:h-44">
+                        <div className="pd-num-slot relative h-12 w-full sm:h-14 lg:h-44">
                             <AnimatePresence initial={false}>
                                 <motion.div key={active} {...swap} className="absolute inset-0 flex items-start justify-center lg:justify-end">
-                                    <span className={`ol ${SERIF} text-5xl font-bold leading-none sm:text-6xl lg:text-[9rem]`}>{pad(active + 1)}</span>
+                                    <span className={`pd-stage-num ol ${SERIF} text-5xl font-bold leading-none sm:text-6xl lg:text-[9rem]`}>{pad(active + 1)}</span>
                                 </motion.div>
                             </AnimatePresence>
                         </div>
 
                         <div className="flex w-full flex-col items-center gap-3 lg:items-end">
-                            <div className="relative h-28 w-full max-w-xs">
+                            <div className="pd-text-slot relative h-28 w-full max-w-xs">
                                 <AnimatePresence initial={false}>
                                     <motion.p key={active} {...swap} className={`${SANS} absolute inset-0 text-[0.9375rem] leading-relaxed text-[#d6dcc4]`}>
                                         {story.text}
@@ -559,30 +592,30 @@ export default function ProductDetail() {
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.7, delay: 0.1 }}
-                    className="mx-auto flex max-w-6xl items-start justify-between gap-3 px-5 pt-3 sm:px-8 sm:pt-4 lg:px-10"
+                    className="mx-auto flex max-w-6xl flex-wrap items-start justify-between gap-3 px-5 pt-3 sm:px-8 sm:pt-4 lg:px-10"
                 >
                     <div className="flex items-center gap-3">
                         <BrandLogo reduce={reduce} />
                         <p className={`${SANS} hidden text-[12px] font-semibold tracking-[0.3em] text-[#f1ead7] sm:block`}>LEMORA VANAM</p>
                     </div>
                     {referralCode && (
-                        <p className={`${SANS} flex items-center gap-1.5 rounded-full bg-[#e9b95a]/15 px-3 py-1 text-[12px] font-medium tracking-[0.08em] text-[#f6dc9a] ring-1 ring-[#e9b95a]/40`}>
-                            <CheckCircle2 size={14} aria-hidden="true" /> REFERRAL {referralCode} APPLIED
+                        <p className={`${SANS} flex min-w-0 max-w-full flex-wrap items-center gap-1 rounded-2xl bg-[#e9b95a]/15 px-2.5 py-1 text-[10px] font-medium tracking-[0.04em] text-[#f6dc9a] ring-1 ring-[#e9b95a]/40 sm:gap-1.5 sm:rounded-full sm:px-3 sm:text-[12px] sm:tracking-[0.08em]`}>
+                            <CheckCircle2 size={14} aria-hidden="true" className="shrink-0" /> <span className="min-w-0">REFERRAL {referralCode} APPLIED</span>
                         </p>
                     )}
                 </motion.div>
             </header>
 
-            {/* SCREEN 1…6: scroll-driven stories, first thing on the page */}
+            {/* scroll-driven stories, first thing on the page */}
             <Stories scrollerRef={scrollerRef} reduce={reduce} />
 
             {/* LAST SCREEN: product intro (mounts when scrolled into view so its entrance animation plays) */}
             <section ref={introRef} className="relative h-[100svh] snap-start">
                 {introInView && (
                     <>
-                        <div className="mx-auto grid h-[100svh] max-w-6xl content-start items-center gap-3 px-5 pb-44 pt-20 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:grid-rows-[minmax(0,1fr)] lg:gap-10 lg:px-10 lg:pt-24">
-                            <div className="flex flex-col items-center self-start text-center lg:items-start lg:text-left">
-                                <h1 className={`${SERIF} max-w-xl text-[1.7rem] font-bold leading-tight text-[#f1ead7] sm:text-4xl lg:text-5xl`}>
+                        <div className="pd-intro-grid mx-auto grid h-[100svh] max-w-6xl content-start items-center gap-3 px-5 pb-44 pt-20 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:grid-rows-[minmax(0,1fr)] lg:gap-10 lg:px-10 lg:pt-24">
+                            <div className="pd-intro-copy flex min-w-0 flex-col items-center self-start text-center lg:items-start lg:text-left">
+                                <h1 className={`${SERIF} max-w-xl break-words text-[1.7rem] font-bold leading-tight text-[#f1ead7] sm:text-4xl lg:text-5xl`}>
                                     <AnimatedText text="Nutrition That Fits Every Generation." />
                                 </h1>
 
@@ -610,7 +643,7 @@ export default function ProductDetail() {
                         </div>
 
                         {/* product name pinned to the bottom of the screen */}
-                        <div className="pointer-events-none absolute inset-x-0 bottom-28 lg:bottom-24">
+                        <div className="pd-pinned pointer-events-none absolute inset-x-0 bottom-28 lg:bottom-24">
                             <div className="mx-auto flex max-w-6xl flex-col items-center px-5 text-center sm:px-8 lg:items-start lg:px-10 lg:text-left">
                                 <motion.span
                                     aria-hidden="true"
