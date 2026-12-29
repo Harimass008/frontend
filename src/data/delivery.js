@@ -30,7 +30,7 @@ export function loadAddresses() {
     if (!raw) return DEFAULT_ADDRESSES;
 
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed) || parsed.length === 0) return DEFAULT_ADDRESSES;
+    if (!Array.isArray(parsed)) return DEFAULT_ADDRESSES;
 
     return parsed;
   } catch {
@@ -39,12 +39,13 @@ export function loadAddresses() {
 }
 
 export function saveAddresses(list) {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined") return false;
 
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    return true;
   } catch {
-    /* Storage may be blocked - the page still works in memory. */
+    return false;
   }
 }
 

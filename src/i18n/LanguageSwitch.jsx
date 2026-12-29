@@ -11,22 +11,20 @@ const FOCUS =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300";
 
 /* Small floating switch so every page can change language without
-   touching its own header layout. Referral already has a switch in its
-   top bar, so it is skipped there. */
+   touching its own header layout. */
 export default function LanguageSwitch() {
   const { lang, setLang } = useLang();
   const { pathname } = useLocation();
 
-  if (pathname.startsWith("/referral")) return null;
-
   const next = lang === "en" ? "ta" : "en";
+  const raisedForActionBar = ["/wellness-needs", "/product-detail"].includes(pathname);
   // Button shows the language it will switch TO (opposite of the current page).
   const target = LANGUAGES.find((item) => item.id === next) || LANGUAGES[0];
 
   return (
     <div
       data-i18n-managed
-      className="fixed bottom-4 right-4 z-[90] print:hidden"
+      className={`fixed right-4 z-[90] print:hidden ${raisedForActionBar ? "bottom-24" : "bottom-4"}`}
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <button

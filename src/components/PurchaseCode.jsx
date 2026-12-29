@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useLang } from "../i18n/context";
 import { translateText } from "../i18n/translator";
-import logo from "../assets/logo.png";
+import AnimatedButton from "./ui/AnimatedButton";
 
 const PRODUCT_NAME = "[Official Product Name]";
 const PRODUCT_TYPE = "Multi-Purpose Nutritional Health Drink / Malt Powder";
@@ -28,9 +28,7 @@ const CSS = `
 .pc, .pc *, .pc *::before, .pc *::after { box-sizing:border-box }
 .pc h1, .pc h2, .pc p, .pc ul, .pc ol, .pc dl, .pc dd { margin:0; padding:0; list-style:none }
 .pc-left, .pc-panel { min-height:0; overflow-y:auto }
-.pc-left { display:flex; flex-direction:column; gap:16px; padding:0 4px }
-.pc-brand { display:flex; align-items:center; gap:8px; font-weight:800; font-size:19px }
-.pc-brand img { width:56px; height:56px; object-fit:contain }
+.pc-left { display:flex; flex-direction:column; gap:16px; padding:72px 4px 0 }
 .pc h1 { font-size:clamp(28px,3.4vw,44px); line-height:1.15; font-weight:800 }
 .pc h2 { font-size:22px; line-height:1.2; font-weight:800 }
 .pc-input { width:100%; min-height:52px; margin-top:10px; border:2px solid transparent; border-radius:14px; background:#fff; color:#10231a; padding:0 16px; text-align:center; font:700 22px 'Anek Latin',system-ui,sans-serif; letter-spacing:.08em }
@@ -61,7 +59,7 @@ const CSS = `
 .pc-info div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 16px; padding:10px 0; border-bottom:1px solid #d5e3da }
 .pc-info dt { font-weight:800 }
 .pc :focus-visible { outline:3px solid #f2a900; outline-offset:2px }
-@media (max-height:700px) and (min-width:861px) { .pc { padding-top:8px; padding-bottom:8px } .pc-left { gap:8px } .pc-brand img { width:44px; height:44px } .pc-steps li { padding-bottom:6px } }
+@media (max-height:700px) and (min-width:861px) { .pc { padding-top:8px; padding-bottom:8px } .pc-left { gap:8px } .pc-steps li { padding-bottom:6px } }
 @media (max-width:860px) {
   .pc { grid-template-columns:minmax(0,1fr); height:auto; overflow:visible; padding:14px 16px 32px; gap:24px }
   .pc-left, .pc-panel { overflow:visible }
@@ -92,7 +90,6 @@ const CSS = `
 /* ---- centered layout: hero, horizontal steps, product below ---- */
 .pc { display:block; height:auto; min-height:100vh; min-height:100dvh; overflow:visible; padding:16px 20px 48px }
 .pc-left { max-width:960px; margin:0 auto; overflow:visible; align-items:center; text-align:center; gap:32px }
-.pc-brand { align-self:flex-start }
 .pc h1 { max-width:18ch }
 .pc-left section { width:100% }
 .pc-left form, .pc-left [role="status"] { max-width:440px; margin:8px auto 0 }
@@ -181,10 +178,6 @@ export default function PurchaseCode() {
       <style>{CSS}</style>
 
       <div className="pc-left">
-        <header className="pc-brand">
-          <img src={logo} alt="Lemora Vanam logo" />
-          Lemora Vanam
-        </header>
         <h1>{String(translateText("Your Wellness Journey Starts Here.", lang))}</h1>
 
         <section>
@@ -202,7 +195,7 @@ export default function PurchaseCode() {
                 aria-invalid={failed} aria-describedby={failed ? "purchase-code-error" : undefined}
                 placeholder="Enter your purchase code" autoComplete="off" autoCapitalize="characters" spellCheck={false} />
               {failed && <p id="purchase-code-error" role="alert" className="pc-error">Enter your purchase code to continue.</p>}
-              <button type="submit" className="pc-go">Submit purchase code</button>
+              <AnimatedButton type="submit" className="pc-go normal-case tracking-normal shadow-none" withArrow={false}>Submit purchase code</AnimatedButton>
             </form>
           )}
         </section>

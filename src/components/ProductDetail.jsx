@@ -5,8 +5,7 @@ import { ArrowRight, Leaf, Sprout, Wheat, Droplets, CheckCircle2 } from "lucide-
 import productJar from "../assets/product-jar.png";
 import imageKit from "../assets/kit.png";
 import imageGen from "../assets/gen.png";
-import imageMale from "../assets/Female.png";
-import logo from "../assets/logo.png"; // <-- un logo file path inga mathikko
+import imageMale from "../assets/out.png";
 import { useLang } from "../i18n/context";
 import { splitGraphemes, translateText } from "../i18n/translator";
 
@@ -151,31 +150,6 @@ function Backdrop({ reduce }) {
                     />
                 ))}
         </div>
-    );
-}
-
-/* Brand logo: flips in on load, then flips again every few seconds */
-function BrandLogo({ reduce }) {
-    return (
-        <motion.div
-            className="pd-logo relative h-12 w-12 shrink-0 sm:h-16 sm:w-16 lg:h-20 lg:w-20"
-            style={{ perspective: 800 }}
-            initial={reduce ? { opacity: 0 } : { opacity: 0, rotateY: -180, scale: 0.6 }}
-            animate={reduce ? { opacity: 1 } : { opacity: 1, rotateY: 0, scale: 1 }}
-            transition={{ duration: 1, delay: 0.2, ease: EASE }}
-        >
-            <motion.img
-                src={logo}
-                alt="Lemora Vanam logo"
-                draggable={false}
-                decoding="async"
-                className="h-full w-full select-none object-contain"
-                style={{ filter: IMG_SHADOW, transformStyle: "preserve-3d" }}
-                animate={reduce ? undefined : { rotateY: [0, 360] }}
-                transition={{ duration: 1.2, delay: 3, ease: "easeInOut", repeat: Infinity, repeatDelay: 6 }}
-                whileHover={reduce ? undefined : { scale: 1.1 }}
-            />
-        </motion.div>
     );
 }
 
@@ -545,11 +519,10 @@ function Stories({ scrollerRef, reduce }) {
                                 <motion.span
                                     layoutId="story-active-rail"
                                     transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                                    className="block h-3 w-3 bg-[#e9b95a] shadow-[0_0_14px_3px_rgba(233,185,90,.6)]"
-                                    style={{ borderRadius: "80% 0 80% 0" }}
+                                    className="block h-3 w-3 rounded-full bg-[#e9b95a] shadow-[0_0_14px_3px_rgba(233,185,90,.6)]"
                                 />
                             ) : (
-                                <span className="block h-2 w-2 bg-[#e9b95a]/40 transition-colors duration-300 hover:bg-[#e9b95a]" style={{ borderRadius: "80% 0 80% 0" }} />
+                                <span className="block h-2 w-2 rounded-full bg-[#e9b95a]/40 transition-colors duration-300 hover:bg-[#e9b95a]" />
                             )}
                         </button>
                     ))}
@@ -595,8 +568,6 @@ export default function ProductDetail() {
                     className="mx-auto flex max-w-6xl flex-wrap items-start justify-between gap-3 px-5 pt-3 sm:px-8 sm:pt-4 lg:px-10"
                 >
                     <div className="flex items-center gap-3">
-                        <BrandLogo reduce={reduce} />
-                        <p className={`${SANS} hidden text-[12px] font-semibold tracking-[0.3em] text-[#f1ead7] sm:block`}>LEMORA VANAM</p>
                     </div>
                     {referralCode && (
                         <p className={`${SANS} flex min-w-0 max-w-full flex-wrap items-center gap-1 rounded-2xl bg-[#e9b95a]/15 px-2.5 py-1 text-[10px] font-medium tracking-[0.04em] text-[#f6dc9a] ring-1 ring-[#e9b95a]/40 sm:gap-1.5 sm:rounded-full sm:px-3 sm:text-[12px] sm:tracking-[0.08em]`}>

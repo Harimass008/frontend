@@ -647,3 +647,9 @@ html.lang-ta [class*="tracking-"] {
 html.lang-ta [class*="leading-["] {
   line-height: 1.2;
 }
+
+/* Tamil words are longer than English; let them wrap on narrow screens
+   instead of pushing cards, headings or controls past the viewport. */
+html.lang-ta #root :is(h1, h2, h3, h4, h5, h6, p, li, dd, dt, label, button, a, span, strong, b, small) {
+  overflow-wrap: anywhere;
+}

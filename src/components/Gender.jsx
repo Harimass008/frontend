@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence, MotionConfig, useMotionValue, useSpring, useTransform, useReducedMotion } from "motion/react";
-import { ArrowRight, Check, Leaf, RotateCcw } from "lucide-react";
+import { Check, Leaf, RotateCcw } from "lucide-react";
 import male from "../assets/Male.png";
 import female from "../assets/Female.png";
-import logo from "../assets/logo.png";
+import AnimatedButton from "./ui/AnimatedButton";
 import { useLang } from "../i18n/context";
 
 const NEXT_PAGE = "/user";
@@ -128,19 +128,16 @@ export default function Gender() {
         <style>{CSS}</style>
         <Forest />
 
-        <motion.img src={logo} alt="Lemora Vanam" animate={{ scale: [1, 1.15, 1, 1], rotateY: [0, 0, 360, 360] }} transition={{ duration: 3.5, repeat: Infinity }}
-          className="absolute left-4 top-4 h-14 w-14 object-contain drop-shadow-[0_0_18px_rgba(233,185,90,.6)] sm:left-8 sm:top-6 sm:h-20 sm:w-20" />
-
-        <motion.header initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE }} className="mt-14 sm:mt-0">
+        <motion.header initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE }} className="mt-14 sm:mt-8">
           <p className={`flex items-center justify-center gap-2 text-xs font-semibold tracking-[0.3em] text-[#b9c9a3]`}>
             <Leaf size={13} aria-hidden="true" /> LEMORA VANAM
           </p>
-          <h1 className={`mt-2 text-[clamp(1.6rem,5vw,3rem)] font-bold leading-tight ${SERIF}`}>{t.title}</h1>
-          <p className={`mx-auto mt-2 max-w-md text-[#b9c9a3] ${SERIF} ${ta ? "" : "italic"}`}>{t.subtitle}</p>
+          <h1 className={`mt-2 text-[clamp(1.25rem,5vw,3rem)] font-bold leading-tight sm:text-[clamp(1.6rem,5vw,3rem)] ${SERIF}`}>{t.title}</h1>
+          <p className={`mx-auto mt-2 max-w-md text-sm text-[#b9c9a3] sm:text-base ${SERIF} ${ta ? "" : "italic"}`}>{t.subtitle}</p>
         </motion.header>
 
         {/* two forest doorways; the chosen one glides to the centre */}
-        <div role="group" aria-label={t.group} className="relative mt-6 flex w-full max-w-2xl items-stretch justify-center gap-3 sm:gap-10">
+        <div role="group" aria-label={t.group} className="relative mt-4 flex w-full max-w-2xl items-stretch justify-center gap-3 sm:mt-6 sm:gap-10">
           <AnimatePresence mode="popLayout" initial={false}>
             {OPTIONS.filter((o) => !chosen || o.id === chosen).map(({ id, img, tint, shape }) => {
               const active = chosen === id;
@@ -156,15 +153,15 @@ export default function Gender() {
                   transition={{ duration: 0.6, ease: EASE }}
                   className="flex w-1/2 max-w-[17rem] flex-col items-center focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-[#e9b95a]"
                 >
-                  <span className={`relative block h-[clamp(200px,calc(100svh_-_420px),480px)] w-full overflow-hidden border-2 bg-[#0a1c1e]/60 transition-[border-color,box-shadow] duration-500 ${shape} ${lit ? "border-[#e9b95a] shadow-[0_0_45px_rgba(233,185,90,.45)]" : "border-[#e9b95a]/30"}`}>
+                  <span className={`relative block h-[clamp(120px,calc(100svh_-_500px),480px)] w-full overflow-hidden border-2 bg-[#0a1c1e]/60 transition-[border-color,box-shadow] duration-500 sm:h-[clamp(200px,calc(100svh_-_420px),480px)] ${shape} ${lit ? "border-[#e9b95a] shadow-[0_0_45px_rgba(233,185,90,.45)]" : "border-[#e9b95a]/30"}`}>
                     <motion.span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-full origin-bottom" initial={false}
                       animate={{ scaleY: lit ? 1 : 0.3 }} transition={{ duration: 0.8, ease: EASE }}
                       style={{ background: `linear-gradient(to top, ${tint}66, transparent)` }} />
                     <motion.img src={img} alt="" draggable={false} style={{ x }} animate={{ scale: lit ? 1.06 : 1 }}
                       className="absolute inset-x-0 bottom-0 h-[92%] w-full origin-bottom object-contain object-bottom" />
                   </span>
-                  <span className={`mt-4 text-2xl font-bold sm:text-3xl ${SERIF}`}>{t.label[id]}</span>
-                  <span className={`mt-1 text-sm text-[#b9c9a3] sm:text-base ${SERIF} ${ta ? "" : "italic"}`}>{t.line[id]}</span>
+                  <span className={`mt-3 text-xl font-bold sm:mt-4 sm:text-3xl ${SERIF}`}>{t.label[id]}</span>
+                  <span className={`mt-1 text-xs text-[#b9c9a3] sm:text-base ${SERIF} ${ta ? "" : "italic"}`}>{t.line[id]}</span>
                   <span className={`mt-2 flex items-center gap-1.5 text-xs font-semibold text-[#e9b95a] ${track("tracking-[0.25em]")}`}>
                     {active && <Check size={13} aria-hidden="true" />}{active ? t.selected : t.select}
                   </span>
@@ -174,13 +171,13 @@ export default function Gender() {
           </AnimatePresence>
         </div>
 
-        <div aria-live="polite" className="mt-5 flex min-h-[96px] flex-col items-center gap-3">
+        <div aria-live="polite" className="mt-3 flex min-h-[72px] w-full flex-col items-center gap-2 sm:mt-5 sm:min-h-[96px] sm:gap-3">
           {chosen ? (
-            <motion.div key={chosen} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center gap-3">
-              <motion.button type="button" onClick={next} disabled={leaving} whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }}
-                className={`flex h-14 items-center gap-3 rounded-[100%_0/100%_0] bg-linear-to-r from-[#e9b95a] via-[#f6dc9a] to-[#d99a2b] px-12 text-sm font-bold text-[#1a2a1c] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e9b95a] ${track("tracking-[0.18em]")}`}>
-                {t.cont[chosen]} <ArrowRight size={18} aria-hidden="true" />
-              </motion.button>
+            <motion.div key={chosen} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="flex w-full flex-col items-center gap-3">
+              <AnimatedButton type="button" onClick={next} disabled={leaving} withArrow
+                className={`min-h-12 w-[calc(100vw-8rem)] max-w-[18rem] self-start flex-wrap gap-2 px-3 py-2 text-center text-xs leading-snug text-[#1a2a1c] sm:min-h-14 sm:w-fit sm:self-center sm:px-12 sm:py-3 sm:text-sm ${ta ? "normal-case tracking-normal" : track("tracking-[0.18em]")}`}>
+                {t.cont[chosen]}
+              </AnimatedButton>
               <button type="button" onClick={reset} disabled={leaving} className="flex items-center gap-1.5 text-xs text-[#b9c9a3] underline underline-offset-4 hover:text-[#f1ead7] focus-visible:outline-2 focus-visible:outline-[#e9b95a]">
                 <RotateCcw size={12} aria-hidden="true" /> {t.again}
               </button>

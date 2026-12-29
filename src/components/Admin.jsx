@@ -135,18 +135,17 @@ export default function AdminConsole() {
       <style>{CSS}</style>
       <Backdrop />
 
-      <aside className="space-y-7 border-b border-[#f4efe3]/15 p-6 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:border-b-0 lg:border-r">
+      <aside className="space-y-7 border-b border-[#f4efe3]/15 p-6 pt-16 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:border-b-0 lg:border-r">
         <div className="flex justify-between">
-          <button type="button" onClick={() => navigate("/dashboard")} className={`${btn} border-transparent`}>
+          {/* <button type="button" onClick={() => navigate("/dashboard")} className={`${btn} border-transparent`}>
             <ArrowLeft className="h-3.5 w-3.5" /> Dashboard
-          </button>
-          <button type="button" onClick={() => navigate("/account")} className={`${btn} border-transparent`}>
+          </button> */}
+          {/* <button type="button" onClick={() => navigate("/account")} className={`${btn} border-transparent`}>
             <UserRound className="h-3.5 w-3.5" /> Account
-          </button>
+          </button> */}
         </div>
 
         <div className="flex items-center gap-3">
-          <img src={logo} alt="Lemora Vanam logo" className="h-12 w-12 object-contain" />
           <div>
             <p className="flex items-center gap-1 text-xs text-[#f5b83d]">
               <ShieldCheck className="h-3.5 w-3.5" /> Lemora Vanam

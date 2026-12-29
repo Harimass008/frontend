@@ -1,15 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import profilePhoto from "../assets/profile.png";
-import logo from "../assets/logo.png";
 import { useLang } from "../i18n/context";
 import { translateText } from "../i18n/translator";
+import AnimatedButton from "./ui/AnimatedButton";
 
 /* ============================ Settings ============================ */
 
 const PLAN = { name: "Lemora Premium Membership", amount: 999, period: "/ year" };
 const REFERRAL_PAGE = "/referral";
-const ACCOUNT_PAGE = "/account";
 const VERIFY_PAGE = "/access-code-verification";
 
 const BENEFITS = [
@@ -135,25 +133,10 @@ export default function Dashboard() {
       <DashboardBackground bloom={agreed} />
       <style>{CSS}</style>
 
-      <button
-        type="button"
-        onClick={() => navigate(ACCOUNT_PAGE)}
-        aria-label="Open profile"
-        title="Open profile"
-        className={`absolute right-4 top-4 z-10 h-11 w-11 rounded-full sm:right-6 sm:top-6 ${FOCUS}`}
-      >
-        <img src={profilePhoto} alt="" className="h-full w-full object-contain" />
-      </button>
-
       <div className="mx-auto grid min-h-screen w-full max-w-6xl items-center gap-8 px-4 py-8 sm:px-6 lg:grid-cols-2 lg:gap-16">
         {/* LEFT: what you get */}
         <section className="min-w-0">
-          <div className="flex items-center gap-3 pr-14" style={{ perspective: 800 }}>
-            <img src={logo} alt="" className="logo-in h-16 w-16 object-contain" style={{ animation: "logo-in .9s ease both" }} />
-            <p className="font-cinzel text-lg font-bold text-[#e8b84a]">Lemora Vanam</p>
-          </div>
-
-          <h1 className="mt-6 max-w-md font-cinzel text-[30px] font-bold leading-tight text-[#f5e7c8] sm:text-4xl xl:text-5xl">
+          <h1 className="mt-16 max-w-md font-cinzel text-[30px] font-bold leading-tight text-[#f5e7c8] sm:text-4xl xl:text-5xl">
             {translateText("Become a Part of Lemora Vanam", lang)}
           </h1>
           <p className="mt-3 max-w-md text-[15px] leading-7 text-stone-300">
@@ -207,15 +190,16 @@ export default function Dashboard() {
             <p id="agree-err" role="alert" className="mt-2 text-sm text-red-300">Accept the Terms &amp; Conditions to continue.</p>
           )}
 
-          <button
+          <AnimatedButton
             type="button"
             onClick={handleProceed}
             disabled={status !== "idle"}
             aria-busy={status === "loading"}
-            className={`mt-4 h-14 w-full rounded-full bg-[#e8b84a] text-base font-bold text-[#1a1305] transition-colors hover:bg-[#ffd873] disabled:cursor-default ${FOCUS}`}
+            withArrow={false}
+            className={`mt-4 h-14 w-full rounded-full bg-[#e8b84a] text-base font-bold normal-case tracking-normal text-[#1a1305] shadow-none disabled:cursor-default ${FOCUS}`}
           >
             {buttonText}
-          </button>
+          </AnimatedButton>
 
           <button
             type="button"

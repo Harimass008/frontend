@@ -1,44 +1,17 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { emptyAddress, formatAddress, loadAddresses, saveAddresses } from "../data/delivery";
 import { getMemberPdf, listMemberPdfs, removeMemberPdf, saveMemberPdf } from "../data/memberDocuments";
-import logo from "../assets/logo.png";
-
-const MEMBER = {
-  name: "Demo Member", email: "demo@lemoravanam.com", phone: "+91 98765 43210",
-  memberId: "LV-2026-0421", plan: "Lemora Premium Membership", amount: 999,
-  joined: "12 Feb 2026", renews: "12 Feb 2027", code: "LEMORA2026", status: "Active",
-};
-// Same dates as MEMBER.joined / MEMBER.renews (months are 0-based)
-const TERM_START = new Date(2026, 1, 12);
-const TERM_END = new Date(2027, 1, 12);
-
-const ACTIVITY = [
-  ["Membership activated", "Lemora Premium, 12 Feb 2026"],
-  ["Referral credited", "FRIEND123"],
-  ["Access code approved", "Purchase code, 18 Feb 2026"],
-  ["Wellness profile completed", "Questionnaire, 20 Feb 2026"],
-  ["Renewal reminder scheduled", "Next cycle, 12 Jan 2027"],
-];
-const TABS = ["overview", "delivery", "documents", "activity", "security"];
-const FIELDS = [["name", "Full name"], ["phone", "Phone"], ["line1", "Door no, street"], ["line2", "Landmark (optional)"], ["city", "City"], ["state", "State"], ["pincode", "PIN code"]];
-const PASSWORD_FIELDS = [["current", "Current password"], ["next", "New password"], ["confirm", "Confirm new password"]];
-
-// Near-black base with glowing accents
-const THEME = { "--bg": "#06110d", "--lite": "#bbf7d0", "--mid": "#34d399", "--sun": "#fbbf24", "--glow": "#0d9488" };
 
 const CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400;500;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap');
 .lv { --ink:#10231a; --leaf:var(--bg); --white:#fff; --red:#a8243a; --line:#d8cfc7; --soft:#5d5148;
-  isolation:isolate; display:grid; grid-template-columns:minmax(300px,390px) minmax(0,1fr); min-height:100vh; height:100vh; height:100dvh; overflow:hidden; background:var(--bg); color:#fff; font:400 16px/1.55 'Anek Latin',system-ui,sans-serif }
+  isolation:isolate; display:grid; grid-template-columns:minmax(300px,390px) minmax(0,1fr); min-height:100vh; height:100vh; height:100dvh; overflow:hidden; background:var(--bg); color:#fff; font:400 16px/1.55 'Figtree','Noto Sans Tamil','Nirmala UI','Latha',system-ui,sans-serif }
 .lv *, .lv *::before, .lv *::after { box-sizing:border-box }
 .lv h1, .lv h2, .lv p, .lv ol { margin:0; padding:0 }
 .lv h1, .lv h2 { line-height:1.15; font-weight:800 }
 .lv h1 { font-size:36px }
-.lv-side { display:flex; flex-direction:column; min-height:0; overflow-y:auto; padding:16px 24px }
+.lv-side { display:flex; flex-direction:column; min-height:0; overflow-y:auto; padding:76px 24px 16px }
 .lv-top { display:flex; justify-content:space-between; align-items:center; gap:12px; padding-bottom:12px }
-.lv-brand { display:flex; align-items:center; gap:8px; white-space:nowrap; font-weight:800; font-size:19px }
-.lv-brand img { flex:none; width:64px; height:64px; object-fit:contain }
 .lv-vine { display:block; flex:1 1 0; min-height:260px; width:100%; height:auto; margin:8px 0; fill:#fff }
 .lv-stem { stroke-dasharray:1 1; animation:lv-grow 2s ease-in-out both }
 .lv-pop { animation:lv-pop .4s ease-out both }
@@ -46,15 +19,15 @@ const CSS = `
 @keyframes lv-pop { from { opacity:0 } to { opacity:1 } }
 
 .lv-code { font-size:24px; font-weight:800; letter-spacing:.08em; color:var(--sun); margin:0 0 8px !important }
-.lv-soil { display:flex; flex-direction:column; min-width:0; min-height:0; padding:12px 24px 24px; color:var(--white) }
+.lv-soil { display:flex; flex-direction:column; min-width:0; min-height:0; padding:88px 24px 24px; color:var(--white) }
 .lv-panel { flex:1; min-height:0; overflow-y:auto; margin-top:12px; border-radius:20px; padding:20px 28px; background:var(--white); color:var(--ink) }
 .lv-nav { flex:none; display:flex; justify-content:space-between; gap:8px; overflow-x:auto }
-.lv-nav button { flex:none; min-height:56px; padding:0 6px; background:none; border:0; border-bottom:4px solid transparent; color:var(--white); font:500 20px 'Anek Latin',system-ui,sans-serif; text-transform:capitalize; cursor:pointer }
+.lv-nav button { flex:none; min-height:56px; padding:0 6px; background:none; border:0; border-bottom:4px solid transparent; color:var(--white); font:500 20px 'Figtree','Noto Sans Tamil','Nirmala UI','Latha',system-ui,sans-serif; text-transform:capitalize; cursor:pointer }
 .lv-nav button[aria-current="page"] { border-bottom-color:var(--sun); font-weight:800 }
 .lv-panel h2 { font-size:28px; text-transform:capitalize }
 .lv-msg { min-height:25px; margin:4px 0 12px !important; font-weight:700; color:var(--leaf) }
 
-.lv-btn { min-height:48px; padding:0 20px; border-radius:99px; border:2px solid var(--ink); background:transparent; color:var(--ink); font:700 15px 'Anek Latin',system-ui,sans-serif; cursor:pointer }
+.lv-btn { min-height:48px; padding:0 20px; border-radius:99px; border:2px solid var(--ink); background:transparent; color:var(--ink); font:700 15px 'Figtree','Noto Sans Tamil','Nirmala UI','Latha',system-ui,sans-serif; cursor:pointer }
 .lv-btn:hover { text-decoration:underline }
 .lv-top .lv-btn { color:var(--white); border-color:var(--white) }
 .lv-btn.lv-primary { background:var(--leaf); border-color:var(--leaf); color:var(--white) }
@@ -154,10 +127,8 @@ const CSS = `
   .lv-nav button { padding:0 2px; font-size:15px; white-space:nowrap }
 }
 @media (max-width:480px) {
-  .lv-side { padding:16px }
+  .lv-side { padding:76px 16px 16px }
   .lv-top { flex-wrap:wrap; gap:8px }
-  .lv-brand { gap:6px; font-size:16px }
-  .lv-brand img { width:44px; height:44px }
   .lv-top .lv-btn { min-height:40px; padding:0 12px; font-size:13px }
   .lv-vine { height:260px }
 }
@@ -174,6 +145,41 @@ html, body { overflow-x:hidden }
 html, body, .lv-side, .lv-panel { scrollbar-width:none }
 html::-webkit-scrollbar, body::-webkit-scrollbar, .lv-side::-webkit-scrollbar, .lv-panel::-webkit-scrollbar { display:none }
 `;
+
+const MEMBER = {
+  name: "Demo Member", email: "demo@lemoravanam.com", phone: "+91 98765 43210",
+  memberId: "LV-2026-0421", plan: "Lemora Premium Membership", amount: 999,
+  joined: "12 Feb 2026", renews: "12 Feb 2027", code: "LEMORA2026", status: "Active",
+};
+// Same dates as MEMBER.joined / MEMBER.renews (months are 0-based)
+const TERM_START = new Date(2026, 1, 12);
+const TERM_END = new Date(2027, 1, 12);
+
+const ACTIVITY = [
+  ["Membership activated", "Lemora Premium, 12 Feb 2026"],
+  ["Referral credited", "FRIEND123"],
+  ["Access code approved", "Purchase code, 18 Feb 2026"],
+  ["Wellness profile completed", "Questionnaire, 20 Feb 2026"],
+  ["Renewal reminder scheduled", "Next cycle, 12 Jan 2027"],
+];
+const ACTIVITY_STORAGE_KEY = "lemora:member-activity";
+const TABS = ["overview", "delivery", "documents", "activity", "security"];
+const FIELDS = [["name", "Full name"], ["phone", "Phone"], ["line1", "Door no, street"], ["line2", "Landmark (optional)"], ["city", "City"], ["state", "State"], ["pincode", "PIN code"]];
+
+function loadActivity() {
+  const fallback = ACTIVITY.map(([title, meta], index) => ({ id: `seed-${index}`, title, meta }));
+  try {
+    const saved = window.localStorage.getItem(ACTIVITY_STORAGE_KEY);
+    if (!saved) return fallback;
+    const parsed = JSON.parse(saved);
+    return Array.isArray(parsed) ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+// Near-black base with glowing accents
+const THEME = { "--bg": "#06110d", "--lite": "#bbf7d0", "--mid": "#34d399", "--sun": "#fbbf24", "--glow": "#0d9488" };
 
 // The membership year as a vine: one leaf per completed month, the sun dot is today
 function Vine({ progress, daysLeft }) {
@@ -228,31 +234,46 @@ const spotlight = (e) => {
 };
 
 export default function UserAccount() {
-  const navigate = useNavigate();
   const [tab, setTab] = useState("overview");
   const [addresses, setAddresses] = useState(loadAddresses);
   const [draft, setDraft] = useState(null);
   const [pdfs, setPdfs] = useState([]);
+  const [activity, setActivity] = useState(loadActivity);
   const [msg, setMsg] = useState("");
-  const [pass, setPass] = useState({ current: "", next: "", confirm: "" });
   const [now] = useState(Date.now);
   const [invite, setInvite] = useState(false);
+  const [refCode, setRefCode] = useState(
+    () => new URLSearchParams(window.location.search).get("code") ?? ""
+  );
 
-  useEffect(() => { saveAddresses(addresses); }, [addresses]);
   useEffect(() => {
     listMemberPdfs().then(setPdfs).catch(() => setMsg("Could not load saved PDFs."));
   }, []);
 
   const open = (id) => { setTab(id); setMsg(""); setDraft(null); };
+  const updateAddresses = (next, successMessage) => {
+    setAddresses(next);
+    setMsg(saveAddresses(next) ? successMessage : "Address updated for this session, but could not be saved in this browser.");
+  };
+  const recordActivity = (title, meta) => {
+    const next = [{ id: `activity-${Date.now()}-${Math.random()}`, title, meta, at: Date.now() }, ...activity].slice(0, 50);
+    try {
+      window.localStorage.setItem(ACTIVITY_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      setMsg("Activity could not be saved in this browser.");
+    }
+    setActivity(next);
+  };
   const copy = async () => {
     try { await navigator.clipboard.writeText(MEMBER.code); setMsg("Code copied."); }
     catch { setMsg("Copy blocked. Code: " + MEMBER.code); }
   };
 
-  const inviteLink = `${window.location.origin}/referral?code=${MEMBER.code}`;
-  const inviteText = `Join Lemora Vanam with my code ${MEMBER.code}`;
+  const inviteBase = import.meta.env.VITE_REFER_INVITE || `${window.location.origin}/referral?code=`;
+  const inviteLink = `${inviteBase}${encodeURIComponent(MEMBER.code)}`;
+  const inviteText = `Join Lemora Vanam! Enter my referral code ${MEMBER.code}`;
   const copyInvite = async () => {
-    try { await navigator.clipboard.writeText(`${inviteText}: ${inviteLink}`); setMsg("Invite copied."); }
+    try { await navigator.clipboard.writeText(`${inviteText}\n${inviteLink}`); setMsg("Invite copied."); }
     catch { setMsg("Copy blocked. Link: " + inviteLink); }
   };
   const shareInvite = async () => {
@@ -260,6 +281,15 @@ export default function UserAccount() {
     try { await navigator.share({ title: "Lemora Vanam", text: inviteText, url: inviteLink }); }
     catch (err) { if (err.name !== "AbortError") copyInvite(); }
   };
+  // const applyCode = (e) => {
+  //   e.preventDefault();
+  //   const value = refCode.trim().toUpperCase();
+  //   if (!/^[A-Z0-9]{6,20}$/.test(value)) return setMsg("Enter a valid referral code.");
+  //   if (value === MEMBER.code) return setMsg("You cannot use your own code.");
+  //   setMsg(`Referral code ${value} entered.`);
+  //   recordActivity("Referral code entered", value);
+  //   setRefCode("");
+  // };
 
   const saveAddress = (e) => {
     e.preventDefault();
@@ -269,16 +299,16 @@ export default function UserAccount() {
     let next = draft.id ? addresses.map((a) => (a.id === id ? entry : a)) : [...addresses, entry];
     if (entry.isDefault) next = next.map((a) => ({ ...a, isDefault: a.id === id }));
     else if (!next.some((a) => a.isDefault)) next = next.map((a, i) => ({ ...a, isDefault: i === 0 }));
-    setAddresses(next);
+    updateAddresses(next, draft.id ? "Address updated." : "Address saved.");
     setDraft(null);
-    setMsg("Address saved.");
+    recordActivity(draft.id ? "Delivery address updated" : "Delivery address added", `${draft.label} address`);
   };
   const removeAddress = (id) => {
     if (!window.confirm("Delete this address?")) return;
     const next = addresses.filter((a) => a.id !== id);
     if (next.length && !next.some((a) => a.isDefault)) next[0] = { ...next[0], isDefault: true };
-    setAddresses(next);
-    setMsg("Address deleted.");
+    updateAddresses(next, "Address deleted.");
+    recordActivity("Delivery address deleted", "An address was removed");
   };
 
   const addPdf = async (file) => {
@@ -290,6 +320,7 @@ export default function UserAccount() {
       const saved = await saveMemberPdf(file);
       setPdfs((p) => [saved, ...p]);
       setMsg("PDF saved in this browser.");
+      recordActivity("Document saved", saved.name);
     } catch { setMsg("Could not save this PDF."); }
   };
   const addBloodReport = (file) => {
@@ -312,16 +343,8 @@ export default function UserAccount() {
       await removeMemberPdf(doc.id);
       setPdfs((p) => p.filter((d) => d.id !== doc.id));
       setMsg("PDF removed.");
+      recordActivity("Document removed", doc.name);
     } catch { setMsg("Could not remove this PDF."); }
-  };
-
-  const savePassword = (e) => {
-    e.preventDefault();
-    if (!pass.current) return setMsg("Enter your current password.");
-    if (pass.next.length < 8) return setMsg("Use at least 8 characters.");
-    if (pass.next !== pass.confirm) return setMsg("Passwords do not match.");
-    setPass({ current: "", next: "", confirm: "" });
-    setMsg("Password update is ready to connect to your backend.");
   };
 
   const home = addresses.find((a) => a.isDefault) ?? addresses[0];
@@ -333,10 +356,6 @@ export default function UserAccount() {
       {BACKGROUND}
       <style>{CSS}</style>
       <div className="lv-side">
-        <header className="lv-top">
-          <div className="lv-brand"><img src={logo} alt="Lemora Vanam logo" />Lemora Vanam</div>
-          <button type="button" className="lv-btn" onClick={() => navigate("/dashboard")}>Dashboard</button>
-        </header>
         <h1>Vanakkam, {MEMBER.name.split(" ")[0]}</h1>
         <Vine progress={progress} daysLeft={daysLeft} />
         <div className="lv-card">
@@ -368,6 +387,12 @@ export default function UserAccount() {
 
           {tab === "overview" && (
             <div>
+              {/* <form onSubmit={applyCode} className="lv-form lv-narrow" style={{ marginBottom: 20 }}>
+                <label className="lv-field">Referral code
+                  <input value={refCode} onChange={(e) => setRefCode(e.target.value)} placeholder="Enter referral code" />
+                </label>
+                <button type="submit" className="lv-btn lv-primary">Apply code</button>
+              </form> */}
               <div className="lv-stats">
                 {[[daysLeft, "Days left"], [`${Math.round(progress * 100)}%`, "Year completed"], [8, "Referrals"], [pdfs.length, "Saved PDFs"]].map(([value, label]) => (
                   <div key={label} className="lv-stat"><b>{value}</b><span>{label}</span></div>
@@ -417,7 +442,10 @@ export default function UserAccount() {
                   </div>
                   <div className="lv-actions">
                     <button type="button" className="lv-btn" onClick={() => setDraft({ ...a })}>Edit</button>
-                    {!a.isDefault && <button type="button" className="lv-btn" onClick={() => setAddresses(addresses.map((x) => ({ ...x, isDefault: x.id === a.id })))}>Set default</button>}
+                    {!a.isDefault && <button type="button" className="lv-btn" onClick={() => {
+                      updateAddresses(addresses.map((x) => ({ ...x, isDefault: x.id === a.id })), "Default address updated.");
+                      recordActivity("Default delivery address changed", `${a.label} address`);
+                    }}>Set default</button>}
                     <button type="button" className="lv-btn lv-danger" onClick={() => removeAddress(a.id)}>Delete</button>
                   </div>
                 </div>
@@ -455,21 +483,14 @@ export default function UserAccount() {
 
           {tab === "activity" && (
             <ol className="lv-timeline">
-              {ACTIVITY.map(([title, meta]) => (
-                <li key={title}><p><b>{title}</b></p><p className="lv-note">{meta}</p></li>
+              {activity.map((entry) => (
+                <li key={entry.id}><p><b>{entry.title}</b></p><p className="lv-note">{entry.meta}{entry.at ? ` · ${new Date(entry.at).toLocaleString()}` : ""}</p></li>
               ))}
             </ol>
           )}
 
           {tab === "security" && (
-            <form onSubmit={savePassword} className="lv-form lv-narrow">
-              {PASSWORD_FIELDS.map(([key, label]) => (
-                <label key={key} className="lv-field">{label}
-                  <input type="password" autoComplete={key === "current" ? "current-password" : "new-password"} value={pass[key]} onChange={(e) => setPass({ ...pass, [key]: e.target.value })} />
-                </label>
-              ))}
-              <button type="submit" className="lv-btn lv-primary">Update password</button>
-            </form>
+            <p role="status">Password changes are unavailable in demo mode. Connect the account to a backend to securely update your password; no password has been changed.</p>
           )}
 
           {tab === "overview" && (

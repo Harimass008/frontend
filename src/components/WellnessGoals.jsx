@@ -1,7 +1,8 @@
 import { Component, lazy, memo, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { AnimatePresence, motion, useInView, useMotionTemplate, useMotionValue, useReducedMotion, useSpring } from "motion/react";
+import { AnimatePresence, motion, useInView, useMotionTemplate, useMotionValue, useReducedMotion, useScroll, useSpring } from "motion/react";
 import { ArrowLeft, Check } from "lucide-react";
+import AnimatedButton from "./ui/AnimatedButton";
 import { useLang } from "../i18n/context";
 import { translateText } from "../i18n/translator";
 import logo from "../assets/logo.png";
@@ -9,6 +10,7 @@ import logo from "../assets/logo.png";
 const BRAND = "Lemora Vanam";
 const ROUTES = { back: "/wellness-needs", next: "/product-detail" };
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300";
+const GLASS = "border border-white/20 bg-white/[0.08] backdrop-blur-md backdrop-saturate-150 shadow-[inset_0_1px_0_#ffffff40,0_24px_48px_-24px_#000] sm:backdrop-blur-xl";
 const NO_ISSUES = "No health issues";
 const OTHER = "Other (Please Specify)";
 const SKIP_WHEN_HEALTHY = ["medicineSystem", "medicationDuration", "monthlyHealthcareSpend"];
@@ -95,7 +97,7 @@ function useWellnessForm() {
     setDone(true);
     try {
       const payload = await submitWellness(buildPayload(answers));
-      timer.current = setTimeout(() => navigate(ROUTES.next, { state: { referralCode, answers: payload } }), 600);
+      timer.current = setTimeout(() => navigate(ROUTES.next, { state: { referralCode, answers: payload } }), 900);
     } catch (error) {
       console.error("Wellness submission failed:", error);
       setDone(false);
@@ -314,45 +316,121 @@ function BackdropLayer() {
   );
 }
 
-/* ---------- UI ---------- */
+/* ---------- effects ---------- */
 function LogoIntro() {
   const reduce = useReducedMotion();
   const [show, setShow] = useState(() => {
-    try {
-      return !sessionStorage.getItem("lv-intro");
-    } catch {
-      return true;
-    }
+    try { return !sessionStorage.getItem("lv-intro"); } catch { return true; }
   });
   useEffect(() => {
     const t = setTimeout(() => {
       setShow(false);
-      try {
-        sessionStorage.setItem("lv-intro", "1");
-      } catch {
-        /* storage blocked */
-      }
+      try { sessionStorage.setItem("lv-intro", "1"); } catch { /* storage blocked */ }
     }, 1600);
     return () => clearTimeout(t);
   }, []);
   return (
     <AnimatePresence>
       {show && !reduce && (
-        <motion.div aria-hidden="true" exit={{ opacity: 0 }} className="fixed inset-0 z-50 grid place-items-center bg-[#07130f] [perspective:900px]">
-          <motion.img src={logo} alt="" className="w-40" initial={{ rotateY: -110, scale: 0.6, opacity: 0 }} animate={{ rotateY: 0, scale: 1, opacity: 1 }} transition={{ duration: 1.3, ease: [0.22, 1, 0.36, 1] }} />
+        <motion.div aria-hidden="true" exit={{ opacity: 0, scale: 1.15 }} className="fixed inset-0 z-50 grid place-items-center bg-[#07130f] [perspective:900px]">
+          <motion.img src={logo} alt="" className="w-32 sm:w-40" initial={{ rotateY: -110, scale: 0.6, opacity: 0 }} animate={{ rotateY: 0, scale: 1, opacity: 1 }} transition={{ duration: 1.3, ease: [0.22, 1, 0.36, 1] }} />
         </motion.div>
       )}
     </AnimatePresence>
   );
 }
 
-function TiltCard({ children, invalid }) {
+const BLOBS = [
+  ["-left-24 top-10 bg-[#8fd46a]/30", 14],
+  ["-right-24 top-1/3 bg-[#e8b84a]/30", 18],
+  ["bottom-0 left-1/4 bg-[#2fbf9a]/25", 22],
+];
+
+function Aurora() {
+  const reduce = useReducedMotion();
+  return BLOBS.map(([cls, duration]) => (
+    <motion.div key={cls} className={`absolute h-72 w-72 rounded-full blur-3xl sm:h-[28rem] sm:w-[28rem] ${cls}`}
+      animate={reduce ? undefined : { x: [0, 60, -40, 0], y: [0, -50, 40, 0], scale: [1, 1.2, 0.9, 1] }}
+      transition={{ duration, repeat: Infinity, ease: "easeInOut" }} />
+  ));
+}
+
+function CursorGlow() {
+  const reduce = useReducedMotion();
+  const x = useMotionValue(-600);
+  const y = useMotionValue(-600);
+  const background = useMotionTemplate`radial-gradient(360px at ${x}px ${y}px, rgb(205 242 143 / 0.12), transparent)`;
+  useEffect(() => {
+    const move = (e) => {
+      if (e.pointerType !== "mouse") return;
+      x.set(e.clientX);
+      y.set(e.clientY);
+    };
+    window.addEventListener("pointermove", move);
+    return () => window.removeEventListener("pointermove", move);
+  }, [x, y]);
+  return reduce ? null : <motion.div aria-hidden="true" className="pointer-events-none fixed inset-0 z-10" style={{ background }} />;
+}
+
+function ShimmerHeading({ children }) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.h1 animate={reduce ? undefined : { backgroundPosition: ["100% 0", "0% 0"] }} transition={{ duration: 3, repeat: Infinity, repeatDelay: 2, ease: "linear" }}
+      className="bg-[linear-gradient(110deg,#f5e7c8_40%,#cdf28f_50%,#f5e7c8_60%)] bg-[length:250%_100%] bg-clip-text font-['Cinzel',serif] text-[clamp(1.75rem,6vw,3.25rem)] font-bold leading-tight text-transparent drop-shadow-[0_3px_6px_#000a]">
+      {children}
+    </motion.h1>
+  );
+}
+
+function RippleButton({ onClick, children, ...props }) {
+  const reduce = useReducedMotion();
+  const [ripples, setRipples] = useState([]);
+  const handle = (e) => {
+    onClick();
+    if (reduce) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = e.detail ? e.clientX - r.left : r.width / 2;
+    const y = e.detail ? e.clientY - r.top : r.height / 2;
+    const id = e.timeStamp;
+    setRipples((list) => [...list, { id, x, y }]);
+  };
+  return (
+    <motion.button {...props} onClick={handle}>
+      {ripples.map((p) => (
+        <motion.i key={p.id} aria-hidden="true" className="pointer-events-none absolute h-10 w-10 rounded-full bg-white/50" style={{ left: p.x - 20, top: p.y - 20 }}
+          initial={{ scale: 0, opacity: 1 }} animate={{ scale: 12, opacity: 0 }} transition={{ duration: 0.6 }}
+          onAnimationComplete={() => setRipples((list) => list.filter((i) => i.id !== p.id))} />
+      ))}
+      {children}
+    </motion.button>
+  );
+}
+
+function Burst() {
+  const reduce = useReducedMotion();
+  if (reduce) return null;
+  return (
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 grid place-items-center overflow-hidden">
+      {Array.from({ length: 28 }, (_, i) => {
+        const angle = (i / 28) * Math.PI * 2;
+        const far = i % 2 ? 180 : 110;
+        return (
+          <motion.i key={i} className={`col-start-1 row-start-1 h-3 w-3 rounded-full ${i % 3 ? "bg-[#cdf28f]" : "bg-[#ffd56b]"}`}
+            initial={{ x: 0, y: 0, opacity: 1 }} animate={{ x: Math.cos(angle) * far, y: Math.sin(angle) * far, opacity: 0, scale: 0.3 }} transition={{ duration: 0.85, ease: "easeOut" }} />
+        );
+      })}
+    </div>
+  );
+}
+
+/* ---------- UI ---------- */
+function GlassCard({ children, invalid }) {
   const reduce = useReducedMotion();
   const rx = useSpring(0);
   const ry = useSpring(0);
   const x = useMotionValue(-300);
   const y = useMotionValue(-300);
-  const glow = useMotionTemplate`radial-gradient(280px at ${x}px ${y}px, rgb(255 226 160 / 0.13), transparent)`;
+  const glow = useMotionTemplate`radial-gradient(280px at ${x}px ${y}px, rgb(255 226 160 / 0.18), transparent)`;
   const move = (e) => {
     if (reduce || e.pointerType !== "mouse") return;
     const r = e.currentTarget.getBoundingClientRect();
@@ -371,16 +449,17 @@ function TiltCard({ children, invalid }) {
   };
   return (
     <motion.div onPointerMove={move} onPointerLeave={leave} style={{ rotateX: rx, rotateY: ry, transformPerspective: 1000 }}
-      className={`group relative overflow-hidden rounded-[28px] p-[1.5px] shadow-[0_30px_50px_-22px_#000] ${invalid ? "bg-red-300/80" : "bg-white/15"}`}>
+      className={`group relative rounded-3xl p-4 sm:p-7 ${GLASS} ${invalid ? "!border-red-300" : ""}`}>
+      {/* light that travels around the border only */}
       {!reduce && !invalid && (
-        <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[250%] -translate-x-1/2 -translate-y-1/2 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
-          <motion.div className="h-full w-full bg-[conic-gradient(transparent_0deg,#ffe29a_40deg,#8fd46a_80deg,transparent_120deg)]" animate={{ rotate: 360 }} transition={{ duration: 5, repeat: Infinity, ease: "linear" }} />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl p-[2px] opacity-0 transition-opacity [mask-composite:exclude] [mask:linear-gradient(#000_0_0)_content-box,linear-gradient(#000_0_0)] group-focus-within:opacity-100 group-hover:opacity-100">
+          <div className="absolute left-1/2 top-1/2 aspect-square w-[250%] -translate-x-1/2 -translate-y-1/2">
+            <motion.div className="h-full w-full bg-[conic-gradient(transparent_0deg,#ffe29a_40deg,#8fd46a_80deg,transparent_120deg)]" animate={{ rotate: 360 }} transition={{ duration: 5, repeat: Infinity, ease: "linear" }} />
+          </div>
         </div>
       )}
-      <div className="relative rounded-[27px] bg-[#0e2418]/90 p-5 backdrop-blur-xl sm:p-7">
-        <motion.i aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[27px]" style={{ background: glow }} />
-        <div className="relative">{children}</div>
-      </div>
+      <motion.i aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-3xl" style={{ background: glow }} />
+      <div className="relative">{children}</div>
     </motion.div>
   );
 }
@@ -388,68 +467,89 @@ function TiltCard({ children, invalid }) {
 const Question = memo(function Question({ q, index, value, otherText, answered, invalid, otherRef, onPick, onOtherText }) {
   const multi = q.type === "multi";
   return (
-    <section id={`card-${q.id}`} aria-labelledby={`q-${q.id}`} className="pb-6">
-      <TiltCard invalid={invalid}>
+    <section id={`card-${q.id}`} aria-labelledby={`q-${q.id}`} className="pb-5 sm:pb-7">
+      <GlassCard invalid={invalid}>
         <div className="flex gap-3">
-          <span aria-hidden="true" className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-bold shadow-[inset_0_2px_3px_#ffffff55,0_4px_8px_#0008] ${answered ? "bg-[radial-gradient(circle_at_35%_30%,#ffe6a3,#c48f28)] text-[#07130f]" : "bg-[radial-gradient(circle_at_35%_30%,#35604e,#132b21)]"}`}>
+          <span aria-hidden="true" className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-bold shadow-[inset_0_2px_3px_#ffffff55,0_4px_8px_#0008] ${answered ? "bg-[radial-gradient(circle_at_35%_30%,#ffe6a3,#c48f28)] text-[#07130f]" : "bg-white/15"}`}>
             {answered ? <Check size={17} /> : index + 1}
           </span>
-          <h2 id={`q-${q.id}`} className="min-w-0 flex-1 break-words pt-1 text-lg font-semibold text-[#f5e7c8]">{q.q}</h2>
+          <h2 id={`q-${q.id}`} className="min-w-0 flex-1 break-words pt-1 text-base font-semibold text-[#fff4d8] sm:text-lg">{q.q}</h2>
         </div>
 
-        <div role={multi ? "group" : "radiogroup"} aria-labelledby={`q-${q.id}`} className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div role={multi ? "group" : "radiogroup"} aria-labelledby={`q-${q.id}`} className={`mt-5 grid grid-cols-1 gap-2.5 min-[480px]:grid-cols-2 sm:gap-3 ${q.options.length > 4 || q.options.length === 3 ? "lg:grid-cols-3" : ""}`}>
           {q.options.map((option) => {
             const selected = multi ? value.includes(option) : value === option;
             return (
-              <motion.button key={option} type="button" role={multi ? "checkbox" : "radio"} aria-checked={selected} onClick={() => onPick(q.id, option)} whileHover={{ y: -3 }} whileTap={{ scale: 0.96 }}
-                className={`relative flex min-h-13 items-center gap-3 overflow-hidden rounded-2xl border px-4 py-3 text-left text-sm before:absolute before:inset-y-0 before:-left-1/2 before:w-1/3 before:-skew-x-12 before:bg-white/15 before:transition-all before:duration-700 hover:before:left-[130%] ${FOCUS} ${selected
-                  ? "border-[#cdf28f] bg-gradient-to-br from-[#d4f29a] to-[#79b643] font-semibold text-[#0c2010] shadow-[0_10px_24px_-8px_#8fd46a]"
-                  : "border-white/15 bg-white/[0.06] hover:border-[#e8b84a]/70"}`}>
-                <span aria-hidden="true" className={`grid h-5 w-5 shrink-0 place-items-center border-2 ${multi ? "rounded-md" : "rounded-full"} ${selected ? "border-[#0c2010] bg-[#0c2010] text-[#d4f29a]" : "border-white/35"}`}>
+              <RippleButton key={option} type="button" role={multi ? "checkbox" : "radio"} aria-checked={selected} onClick={() => onPick(q.id, option)} whileHover={{ y: -3 }} whileTap={{ scale: 0.96 }}
+                className={`relative flex min-h-13 items-center gap-3 overflow-hidden rounded-2xl border px-4 py-3 text-left text-sm shadow-[inset_0_1px_0_#ffffff30] before:absolute before:inset-y-0 before:-left-1/2 before:w-1/3 before:-skew-x-12 before:bg-white/20 before:transition-all before:duration-700 hover:before:left-[130%] ${FOCUS} ${selected
+                  ? "border-[#cdf28f] bg-gradient-to-br from-[#d4f29a]/95 to-[#79b643]/90 font-semibold text-[#0c2010] shadow-[0_10px_28px_-8px_#8fd46a]"
+                  : "border-white/20 bg-white/[0.07] hover:border-[#ffe29a]/70 hover:bg-white/[0.14]"}`}>
+                <span aria-hidden="true" className={`grid h-5 w-5 shrink-0 place-items-center border-2 ${multi ? "rounded-md" : "rounded-full"} ${selected ? "border-[#0c2010] bg-[#0c2010] text-[#d4f29a]" : "border-white/40"}`}>
                   {selected && <Check size={12} strokeWidth={4} />}
                 </span>
                 <span className="min-w-0 break-words">{option}</span>
-              </motion.button>
+              </RippleButton>
             );
           })}
         </div>
 
         {multi && value.includes(OTHER) && (
-          <label className="mt-5 block text-sm text-stone-300">
+          <label className="mt-5 block text-sm text-stone-200">
             Please specify your other health condition.
             <input ref={otherRef} value={otherText} onChange={(e) => onOtherText(e.target.value)} maxLength={120} autoComplete="off" placeholder="Specify the health condition"
-              className="mt-2 w-full rounded-xl bg-[#07130f] px-4 py-3 text-base text-[#f5e7c8] shadow-[inset_0_3px_8px_#000a] outline-none focus:ring-2 focus:ring-[#e8b84a]" />
+              className="mt-2 w-full rounded-xl border border-white/20 bg-black/30 px-4 py-3 text-base text-[#f5e7c8] backdrop-blur outline-none focus:ring-2 focus:ring-[#e8b84a]" />
           </label>
         )}
 
         {invalid && <p role="alert" className="mt-4 text-sm text-red-300">Please answer this question.</p>}
-      </TiltCard>
+      </GlassCard>
     </section>
   );
 });
+
+function StepDots({ questions, answers }) {
+  return (
+    <nav aria-label="Jump to question" className={`fixed right-2 top-1/2 z-20 hidden -translate-y-1/2 flex-col rounded-full p-1 lg:flex ${GLASS}`}>
+      {questions.map((q, i) => (
+        <button key={q.id} type="button" title={q.q} aria-label={`Question ${i + 1}: ${q.q}`}
+          onClick={() => document.getElementById(`card-${q.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}
+          className={`group grid h-7 w-7 place-items-center rounded-full ${FOCUS}`}>
+          <span className={`h-2.5 w-2.5 rounded-full transition-transform group-hover:scale-150 ${isAnswered(q, answers) ? "bg-[#cdf28f] shadow-[0_0_8px_#8fd46a]" : "bg-white/35"}`} />
+        </button>
+      ))}
+    </nav>
+  );
+}
 
 function ActionBar({ count, total, done, lang, onBack, onNext }) {
   const all = count === total;
   const tamil = lang === "ta";
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 bg-[#07130f]/90 pb-[env(safe-area-inset-bottom)] shadow-[0_-12px_30px_#000a] backdrop-blur">
-      <div role="progressbar" aria-label="Questions answered" aria-valuemin={0} aria-valuemax={total} aria-valuenow={count} className="h-1.5 bg-black/60">
-        <div className="h-full bg-gradient-to-b from-[#ffe29a] to-[#b98426] transition-[width] duration-500" style={{ width: `${total ? (count / total) * 100 : 0}%` }} />
-      </div>
-      <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-6">
-        <button type="button" onClick={onBack} className={`flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-white/20 px-4 text-sm hover:bg-white/5 sm:px-5 ${FOCUS}`}>
-          <ArrowLeft size={16} />
-          Back
-        </button>
-        <p aria-live="polite" className="min-w-0 flex-1 break-words px-1 text-center text-xs leading-tight text-stone-400">
-          {all ? (tamil ? "அனைத்தும் தயார் ✓" : "All set ✓") : `${count}/${total} ${tamil ? "பதிலளித்தவை" : "answered"}`}
-        </p>
-        <button type="button" onClick={onNext} disabled={done}
-          className={`min-h-11 min-w-24 shrink-0 rounded-full px-4 text-sm font-bold active:translate-y-[3px] disabled:cursor-wait sm:min-w-30 sm:px-5 ${FOCUS} ${all
-            ? "bg-gradient-to-b from-[#ffdc83] to-[#d29d2f] text-[#07130f] shadow-[0_4px_0_#7a5815]"
-            : "border border-[#e8b84a]/50 text-[#f5e7c8]"}`}>
-          {done ? <Check className="mx-auto" aria-label="Saved" /> : "Continue"}
-        </button>
+    <div className="fixed inset-x-0 bottom-0 z-30 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 sm:pb-4">
+      <div className={`mx-auto max-w-2xl overflow-hidden rounded-3xl ${GLASS}`}>
+        <div role="progressbar" aria-label="Questions answered" aria-valuemin={0} aria-valuemax={total} aria-valuenow={count} className="h-1.5 bg-black/40">
+          <div className="h-full bg-gradient-to-r from-[#8fd46a] to-[#ffe29a] shadow-[0_0_12px_#ffe29a] transition-[width] duration-500" style={{ width: `${total ? (count / total) * 100 : 0}%` }} />
+        </div>
+        <div className="flex items-center justify-between gap-2 p-2.5 sm:gap-3 sm:p-3">
+          <button type="button" onClick={onBack} className={`flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-white/25 px-3 text-sm hover:bg-white/10 sm:px-5 ${FOCUS}`}>
+            <ArrowLeft size={16} />
+            Back
+          </button>
+          <p aria-live="polite" className="min-w-0 flex-1 break-words text-center text-xs leading-tight text-stone-200">
+            {all ? (tamil ? "அனைத்தும் தயார் ✓" : "All set ✓") : (
+              <>
+                <motion.span key={count} className="inline-block tabular-nums" initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>{count}</motion.span>
+                /{total} {tamil ? "பதிலளித்தவை" : "answered"}
+              </>
+            )}
+          </p>
+          <AnimatedButton type="button" onClick={onNext} disabled={done} withArrow={false}
+            className={`min-h-11 min-w-24 shrink-0 rounded-full px-4 text-xs font-bold normal-case tracking-normal disabled:cursor-wait sm:min-w-30 sm:px-5 ${FOCUS} ${all
+              ? "bg-gradient-to-b from-[#ffdc83] to-[#d29d2f] text-[#07130f] shadow-[0_0_24px_#e8b84a99]"
+              : "border border-[#e8b84a]/50 text-[#f5e7c8] shadow-none"}`}>
+            {done ? <Check className="mx-auto" aria-label="Saved" /> : tamil ? "தொடரவும்" : "Continue"}
+          </AnimatedButton>
+        </div>
       </div>
     </div>
   );
@@ -458,28 +558,25 @@ function ActionBar({ count, total, done, lang, onBack, onNext }) {
 export default function WellnessGoals() {
   const { lang } = useLang();
   const form = useWellnessForm();
+  const { scrollYProgress } = useScroll();
 
   return (
-    <main className="min-h-screen overflow-x-clip isolate text-stone-200">
+    <main className="isolate min-h-screen overflow-x-clip pt-16 text-stone-200">
       <LogoIntro />
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 bg-[linear-gradient(180deg,#5d8a72_0%,#24503a_35%,#0b2316_70%,#06140c_100%)]">
+      <motion.div aria-hidden="true" className="fixed inset-x-0 top-0 z-40 h-1 origin-left bg-gradient-to-r from-[#8fd46a] to-[#ffe29a]" style={{ scaleX: scrollYProgress }} />
+      <CursorGlow />
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[linear-gradient(180deg,#5d8a72_0%,#24503a_35%,#0b2316_70%,#06140c_100%)]">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_12%_0%,#ffe7a3aa,transparent_40%),repeating-conic-gradient(from_100deg_at_8%_-8%,#fff4c81f_0deg,transparent_5deg,transparent_13deg)]" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_0%_55%,#0f3d1fdd_0,transparent_28%),radial-gradient(circle_at_100%_35%,#1d5a2ccc_0,transparent_26%),radial-gradient(circle_at_90%_95%,#3c6b25aa_0,transparent_30%),radial-gradient(circle_at_10%_100%,#082512_0,transparent_35%)] blur-2xl" />
+        <Aurora />
         <BackdropLayer />
       </div>
+      <StepDots questions={form.visible} answers={form.answers} />
 
-      <header className="relative z-10 mx-auto flex w-full max-w-2xl items-center gap-3 px-4 pt-6 sm:px-6">
-        <img src={logo} alt={BRAND} className="h-12 w-12 object-contain drop-shadow-[0_6px_6px_#0009]" />
-        <p className="font-['Cinzel',serif] text-lg font-bold text-[#e8b84a]">{BRAND}</p>
-      </header>
-
-      <div className="mx-auto w-full max-w-2xl px-4 pb-8 sm:px-6">
-        <section className="pb-10 text-center">
+      <div className="mx-auto w-full max-w-2xl px-3 pb-8 sm:px-6 lg:max-w-3xl 2xl:max-w-4xl">
+        <section className="pb-8 text-center sm:pb-10">
           <HeroScene total={form.visible.length} filled={form.count} />
-          <h1 className="font-['Cinzel',serif] text-3xl font-bold leading-tight text-[#f5e7c8] [text-shadow:0_2px_0_#000,0_10px_24px_#000a] sm:text-5xl">
-            {translateText("Let's Understand Your Wellness Goals.", lang)}
-          </h1>
-          <p className="mx-auto mt-4 max-w-prose text-[15px] leading-7 text-stone-300">
+          <ShimmerHeading>{translateText("Let's Understand Your Wellness Goals.", lang)}</ShimmerHeading>
+          <p className={`mx-auto mt-4 max-w-prose rounded-2xl px-4 py-3 text-sm leading-6 sm:text-[15px] sm:leading-7 ${GLASS}`}>
             Everyone has different nutritional needs. Answer a few simple questions to help us understand your lifestyle and wellness interests.
           </p>
         </section>
@@ -494,8 +591,9 @@ export default function WellnessGoals() {
         {form.submitError && <p role="alert" className="mb-5 text-center text-sm text-red-300">{form.submitError}</p>}
       </div>
 
-      <footer className="pb-32 text-center font-['Cinzel',serif] text-sm text-stone-500">{BRAND}</footer>
+      <footer className="pb-36 text-center font-['Cinzel',serif] text-sm text-stone-400">{BRAND}</footer>
 
+      {form.done && <Burst />}
       <ActionBar count={form.count} total={form.visible.length} done={form.done} lang={lang} onBack={form.back} onNext={form.next} />
     </main>
   );

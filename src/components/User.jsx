@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { MotionConfig, motion } from "motion/react";
+import AnimatedButton from "./ui/AnimatedButton";
 import { useLang } from "../i18n/context";
 import { translateText } from "../i18n/translator";
 import logo from "../assets/logo.png";
@@ -223,10 +224,10 @@ export default function User() {
                 </label>
               )}
 
-              <motion.button type="submit" disabled={busy} whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.96 }}
-                className="mt-6 h-14 w-full rounded-[100%_0/100%_0] bg-linear-to-r from-[#d6a24d] via-[#fdf0cd] to-[#d6a24d] font-bold text-[#102b28] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e5bb72] disabled:cursor-wait disabled:opacity-70">
+              <AnimatedButton type="submit" disabled={busy} withArrow={false}
+                className="mt-6 h-14 w-full rounded-full bg-linear-to-r from-[#d6a24d] via-[#fdf0cd] to-[#d6a24d] text-base normal-case tracking-normal text-[#102b28] shadow-none disabled:cursor-wait disabled:opacity-70">
                 {busy ? "Please wait…" : button}
-              </motion.button>
+              </AnimatedButton>
             </form>
 
             <div className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm">

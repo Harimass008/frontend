@@ -1,7 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion, useScroll } from "motion/react";
-import { Baby, Briefcase, GraduationCap, Sprout, Sun } from "lucide-react";
-import logo from "../assets/Logo-mark.png";
+import { Baby, Briefcase, GraduationCap, Sun } from "lucide-react";
+import Logo from "./ui/Logo";
+import AnimatedButton from "./ui/AnimatedButton";
+import EmptySpaceDesign from "./ui/EmptySpaceDesign";
+import { useNavigate } from "react-router-dom";
 import { useLang } from "../i18n/context";
 import { translateText } from "../i18n/translator";
 
@@ -251,14 +254,16 @@ function Loader() {
       exit={{ opacity: 0 }}
       transition={{ duration: 0.7 }}
     >
-      <motion.img
-        src={logo}
-        alt=""
-        className="h-[min(30vh,50vw)] w-auto drop-shadow-[0_0_30px_rgba(229,187,114,.6)]"
+      <motion.div
         initial={{ scale: 0.08, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ duration: 2.2, ease: EASE }}
-      />
+      >
+        <Logo
+          size="xl"
+          className="h-[min(30vh,50vw)] w-auto drop-shadow-[0_0_30px_rgba(229,187,114,.6)]"
+        />
+      </motion.div>
       <span className="h-px w-40 bg-[#e5bb72]/20">
         <motion.span
           className="block h-full origin-left bg-[#e5bb72]"
@@ -271,7 +276,10 @@ function Loader() {
   );
 }
 
+/* Leaf-style CTA replaced by the reusable AnimatedButton component (see ./ui/AnimatedButton) */
+
 export default function Home() {
+  const navigate = useNavigate();
   const { lang } = useLang();
   const t = (s) => translateText(s, lang);
   const [loading, setLoading] = useState(true);
@@ -297,12 +305,13 @@ export default function Home() {
       <AnimatePresence>{loading && <Loader />}</AnimatePresence>
 
       <main className="relative isolate w-full text-[#f2ecdd] [overflow-x:clip]">
+        <EmptySpaceDesign />
         <Background />
         <motion.div aria-hidden="true" className="fixed inset-x-0 top-0 z-[60] h-[2px] origin-left bg-[#e5bb72]" style={{ scaleX: scrollYProgress }} />
 
         <header className="absolute inset-x-0 top-0 z-50 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-5 md:px-12">
-          <a href="#top" className={`${SERIF} text-lg font-bold text-[#e5bb72]`}>LEMORA VANAM</a>
-          <nav aria-label="Page sections" className="ml-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-1 sm:gap-x-8">
+          
+          <nav aria-label="Page sections" className="ml-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-1 pl-16 sm:gap-x-8">
             {["why", "journey", "vision", "join"].map((id) => (
               <a key={id} href={`#${id}`} className={`${LABEL} hover:text-[#fff6dc]`}>{t(id[0].toUpperCase() + id.slice(1))}</a>
             ))}
@@ -310,20 +319,13 @@ export default function Home() {
         </header>
 
         {/* HERO: centred logo */}
-        <section id="top" className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-5 pb-12 pt-20 text-center">
-          <motion.div
-            className="relative grid h-[min(44vh,72vw)] w-[min(44vh,72vw)] place-items-center"
-            initial={{ scale: 0.6 }}
-            animate={{ scale: loading ? 0.6 : 1 }}
-            transition={{ duration: 1.4, ease: EASE }}
-          >
-            {/* big transparent wordmark behind the logo */}
-            <span aria-hidden="true" className={`pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 select-none whitespace-nowrap bg-gradient-to-b from-[#e5bb72]/30 to-[#e5bb72]/5 bg-clip-text text-[11vw] font-bold leading-none text-transparent ${SERIF}`}>
-              LEMORA VANAM
-            </span>
-            <img src={logo} alt="Lemora Vanam logo" className="relative h-[66%] w-auto drop-shadow-[0_0_30px_rgba(229,187,114,.6)]" />
+        <section id="top" className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-5 pb-12 pt-24 text-center">
+          <motion.div {...enter(0.15)} className="relative">
+            <Logo
+              size="xl"
+              className="h-[min(26vh,54vw)] w-auto drop-shadow-[0_0_30px_rgba(229,187,114,.6)]"
+            />
           </motion.div>
-
           <motion.h1 {...enter(0.3)} className={`hm-title relative mt-5 text-[clamp(2rem,min(9vw,11vh),6rem)] font-bold leading-[1.2] ${SERIF}`}>
             {t("LEMORA")} {t("VANAM")}
           </motion.h1>
@@ -395,35 +397,8 @@ export default function Home() {
             <h2 className={`hm-title max-w-full break-words text-4xl font-bold leading-tight md:text-7xl ${SERIF}`}>
               {t("Nourishment for Every Generation")}
             </h2>
-            {/* leaf button: liquid gold fills it on hover / focus */}
-            <motion.a
-              href={NEXT_PAGE}
-              initial="rest"
-              animate="rest"
-              whileHover="grow"
-              whileFocus="grow"
-              whileTap={{ scale: 0.96 }}
-              className="relative mt-16 grid h-40 w-[min(20rem,85vw)] place-items-center focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-[#e5bb72]"
-            >
-              <motion.span aria-hidden="true" className="absolute -top-7 text-[#a9c98a]" variants={{ rest: { y: 14, scale: 0.6, rotate: -20 }, grow: { y: -8, scale: 1.3, rotate: 0 } }}>
-                <Sprout size={34} />
-              </motion.span>
-              <span aria-hidden="true" className="absolute inset-0 overflow-hidden rounded-[100%_0_100%_0] border-2 border-[#e5bb72] bg-[#0d2a2b]">
-                <motion.span
-                  className="absolute -left-1/2 h-[200%] w-[200%] rounded-[42%] bg-gradient-to-b from-[#fdf0cd] to-[#d6a24d]"
-                  variants={{ rest: { top: "78%" }, grow: { top: "-35%" } }}
-                  transition={{ duration: 0.9, ease: EASE }}
-                />
-              </span>
-              {/* leaf vein */}
-              <motion.span aria-hidden="true" className="absolute h-px w-[115%] -rotate-[26deg] bg-[#e5bb72]/50" variants={{ rest: { scaleX: 0.3 }, grow: { scaleX: 1 } }} />
-              <motion.span
-                className="relative max-w-[12rem] text-sm font-bold uppercase leading-relaxed tracking-[0.18em]"
-                variants={{ rest: { color: "#fdf0cd" }, grow: { color: "#102b28" } }}
-              >
-                {t("Begin Your Family Wellness")}
-              </motion.span>
-            </motion.a>
+            {/* main call to action */}
+            <AnimatedButton label={t("Begin Your Family Wellness")} onClick={() => navigate(NEXT_PAGE)} />
             <p className={`mt-6 italic text-[#cfe1d7] ${SERIF}`}>{t("Takes less than a minute")}</p>
           </motion.div>
 

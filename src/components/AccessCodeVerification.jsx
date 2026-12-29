@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import logo from "../assets/logo.png";
 import { useLang } from "../i18n/context";
+import AnimatedButton from "./ui/AnimatedButton";
 
 const CODE_LENGTH = 6;
 const RESEND_SECONDS = 30;
@@ -16,8 +16,6 @@ const CSS = `
 .av { min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; align-items:center; padding:16px 20px; background:#14603f; color:#fff; text-align:center; font:400 16px/1.5 'Anek Latin',system-ui,sans-serif }
 .av, .av *, .av *::before, .av *::after { box-sizing:border-box }
 .av h1, .av p { margin:0; padding:0 }
-.av-brand { align-self:flex-start; display:flex; align-items:center; gap:8px; min-height:48px; color:#fff; text-decoration:none; font-weight:800; font-size:19px }
-.av-brand img { width:64px; height:64px; object-fit:contain }
 .av-main { width:100%; max-width:520px; margin:auto 0; padding:0 }
 .av h1 { font-size:clamp(30px,6vw,40px); font-weight:800; line-height:1.15 }
 .av-help { max-width:34ch; margin:8px auto 0 !important }
@@ -40,7 +38,7 @@ const CSS = `
 .av-go:disabled { opacity:.7; cursor:not-allowed }
 .av-foot { font-size:14px; opacity:.85 }
 @media (max-width:420px) { .av { padding-left:14px; padding-right:14px } .av-boxes { gap:6px } .av input { height:56px; font-size:26px } }
-@media (max-height:720px) { .av { padding-top:8px; padding-bottom:8px } .av-brand img { width:48px; height:48px } .av-foot { display:none } .av-resend { margin-top:8px !important } }
+@media (max-height:720px) { .av { padding-top:8px; padding-bottom:8px } .av-foot { display:none } .av-resend { margin-top:8px !important } }
 /* 21st.dev-inspired: round slots, focus glow, digit pop, success pulse */
 .av { background:radial-gradient(70% 45% at 50% 0%, #1f8a5c88, transparent 70%), #071a12 }
 .av input { height:auto; aspect-ratio:1; border:2px solid #ffffff2e; border-radius:50%; background:#ffffff0d; color:#fff; caret-color:#f2a900; transition:border-color .2s, box-shadow .2s, transform .2s }
@@ -221,11 +219,6 @@ export default function AccessCodeVerification({ onVerify, onResend }) {
     <main className="av">
       {BACKGROUND}
       <style>{CSS}</style>
-      <a className="av-brand" href="/" aria-label="Lemora Vanam home">
-        <img src={logo} alt="" />
-        Lemora Vanam
-      </a>
-
       <div className="av-main">
         <h1>Verify your access code</h1>
         <p className="av-help">Enter the 6-digit code sent to your registered WhatsApp number and email address.</p>
@@ -278,9 +271,9 @@ export default function AccessCodeVerification({ onVerify, onResend }) {
             </p>
           )}
 
-          <button type="submit" className="av-go" disabled={isSubmitting || isVerified}>
+          <AnimatedButton type="submit" className="av-go normal-case tracking-normal shadow-none" withArrow={false} disabled={isSubmitting || isVerified}>
             {isSubmitting ? "Verifying..." : isVerified ? "Verified" : "Verify and continue"}
-          </button>
+          </AnimatedButton>
         </form>
       </div>
 

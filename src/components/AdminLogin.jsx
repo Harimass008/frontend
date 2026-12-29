@@ -1,6 +1,7 @@
 ﻿import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import logo from "../assets/logo.png";
+import AnimatedButton from "./ui/AnimatedButton";
 
 // Client-side check only: anyone can read or bypass this. Move it to your server.
 const ADMIN_CREDENTIALS = { username: "admin", password: "admin123" };
@@ -135,9 +136,9 @@ export default function AdminLogin() {
 
           {error && <p role="alert" className="text-[#ffd7de]">{error}</p>}
 
-          <button disabled={busy} className="h-12 w-full rounded-xl bg-[#f5b83d] font-semibold text-[#051a16] transition hover:bg-[#ffe29a] disabled:cursor-wait disabled:opacity-70">
+          <AnimatedButton type="submit" disabled={busy} withArrow={false} className="h-12 w-full rounded-xl bg-[#f5b83d] text-sm normal-case tracking-normal text-[#051a16] shadow-none disabled:cursor-wait disabled:opacity-70">
             {busy ? "Logging in..." : "Log in"}
-          </button>
+          </AnimatedButton>
         </form>
       </section>
     </main>

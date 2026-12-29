@@ -1,5 +1,5 @@
 import { useLayoutEffect } from 'react';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 // import './App.css';
 import User from './components/User';
 import Home from './components/Home';
@@ -13,6 +13,8 @@ import UserAccount from './components/UserAccount';
 import Gender from './components/Gender';
 import Admin from './components/Admin';
 import AdminLogin, { RequireAdmin } from './components/AdminLogin';
+import TopBar from './components/ui/TopBar';
+import { useLang } from './i18n/context';
 
 
 /* Every page should open at the top. Without this, navigating keeps the
@@ -28,11 +30,32 @@ function ScrollToTop() {
   return null;
 }
 
+function SiteChrome() {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { lang } = useLang();
+  const showProfile = ["/dashboard", "/referral", "/wellness-needs"].includes(pathname);
+
+  return (
+    <TopBar
+      showBrand={false}
+      showProfile={showProfile}
+      showDashboard={pathname === "/account"}
+      showBack={pathname === "/referral"}
+      onBackClick={() => navigate("/dashboard")}
+      backLabel={lang === "ta" ? "டாஷ்போர்டு" : "Dashboard"}
+      onProfileClick={() => navigate("/account")}
+      className="fixed inset-x-0 top-0 z-[80] px-4 pt-2 sm:px-6"
+    />
+  );
+}
+
 function App() {
   return (
     <div>
       {/* <Cursor /> */}
       <ScrollToTop />
+      <SiteChrome />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/gen" element={<Gender />} />
