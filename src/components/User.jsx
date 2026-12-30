@@ -117,8 +117,11 @@ function GoogleAuth({ tab, lang, disabled, onCredential, onError }) {
 
   // Google's button needs a pixel width (max 400), so follow the card's width
   useEffect(() => {
+    const element = box.current;
+    if (!element) return;
+
     const watch = new ResizeObserver(([entry]) => setWidth(Math.min(400, Math.floor(entry.contentRect.width))));
-    watch.observe(box.current);
+    watch.observe(element);
     return () => watch.disconnect();
   }, []);
 
