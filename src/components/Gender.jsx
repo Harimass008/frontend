@@ -175,7 +175,7 @@ export default function Gender() {
           {chosen ? (
             <motion.div key={chosen} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="flex w-full flex-col items-center gap-3">
               <AnimatedButton type="button" onClick={next} disabled={leaving} withArrow
-                className={`min-h-12 w-[calc(100vw-8rem)] max-w-[18rem] self-start flex-wrap gap-2 px-3 py-2 text-center text-xs leading-snug text-[#1a2a1c] sm:min-h-14 sm:w-fit sm:self-center sm:px-12 sm:py-3 sm:text-sm ${ta ? "normal-case tracking-normal" : track("tracking-[0.18em]")}`}>
+                className={`min-h-12 w-full max-w-[18rem] self-start flex-wrap gap-2 px-3 py-2 text-center text-xs leading-snug text-[#1a2a1c] sm:min-h-14 sm:w-fit sm:self-center sm:px-12 sm:py-3 sm:text-sm ${ta ? "normal-case tracking-normal" : track("tracking-[0.18em]")}`}>
                 {t.cont[chosen]}
               </AnimatedButton>
               <button type="button" onClick={reset} disabled={leaving} className="flex items-center gap-1.5 text-xs text-[#b9c9a3] underline underline-offset-4 hover:text-[#f1ead7] focus-visible:outline-2 focus-visible:outline-[#e9b95a]">

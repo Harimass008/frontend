@@ -24,8 +24,11 @@ export default function LanguageSwitch() {
   return (
     <div
       data-i18n-managed
-      className={`fixed right-4 z-[90] print:hidden ${raisedForActionBar ? "bottom-24" : "bottom-4"}`}
-      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      className={`fixed right-3 z-[90] print:hidden sm:right-4 ${
+        raisedForActionBar
+          ? "bottom-[calc(6.5rem+env(safe-area-inset-bottom))] sm:bottom-24"
+          : "bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-4"
+      }`}
     >
       <button
         type="button"

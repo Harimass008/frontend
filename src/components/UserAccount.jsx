@@ -1,149 +1,111 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { emptyAddress, formatAddress, loadAddresses, saveAddresses } from "../data/delivery";
 import { getMemberPdf, listMemberPdfs, removeMemberPdf, saveMemberPdf } from "../data/memberDocuments";
 
 const CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap');
-.lv { --ink:#10231a; --leaf:var(--bg); --white:#fff; --red:#a8243a; --line:#d8cfc7; --soft:#5d5148;
-  isolation:isolate; display:grid; grid-template-columns:minmax(300px,390px) minmax(0,1fr); min-height:100vh; height:100vh; height:100dvh; overflow:hidden; background:var(--bg); color:#fff; font:400 16px/1.55 'Figtree','Noto Sans Tamil','Nirmala UI','Latha',system-ui,sans-serif }
+html, body, #root { margin:0; padding:0; width:100%; max-width:none; min-height:100% }
+html, body { overflow-x:hidden; scrollbar-width:none }
+html::-webkit-scrollbar, body::-webkit-scrollbar { display:none }
+body { display:block }
+#root { text-align:left }
+
+.lv { --ink:#f1f5f9; --line:rgba(255,255,255,.14); --soft:#a8b3bd; --red:#fda4af;
+  isolation:isolate; width:100%; max-width:100%; min-height:100vh; min-height:100dvh; padding:72px 24px 40px; background:var(--bg); color:#fff; font:400 16px/1.55 'Figtree','Noto Sans Tamil','Nirmala UI','Latha',system-ui,sans-serif }
 .lv *, .lv *::before, .lv *::after { box-sizing:border-box }
 .lv h1, .lv h2, .lv p, .lv ol { margin:0; padding:0 }
-.lv h1, .lv h2 { line-height:1.15; font-weight:800 }
-.lv h1 { font-size:36px }
-.lv-side { display:flex; flex-direction:column; min-height:0; overflow-y:auto; padding:76px 24px 16px }
-.lv-top { display:flex; justify-content:space-between; align-items:center; gap:12px; padding-bottom:12px }
-.lv-vine { display:block; flex:1 1 0; min-height:260px; width:100%; height:auto; margin:8px 0; fill:#fff }
-.lv-stem { stroke-dasharray:1 1; animation:lv-grow 2s ease-in-out both }
-.lv-pop { animation:lv-pop .4s ease-out both }
-@keyframes lv-grow { from { stroke-dashoffset:1 } to { stroke-dashoffset:0 } }
-@keyframes lv-pop { from { opacity:0 } to { opacity:1 } }
+.lv h1, .lv h2 { line-height:1.15 }
+.lv-wrap { max-width:960px; margin:0 auto }
+.lv h1 { font-size:36px; font-weight:800; margin-bottom:20px; padding-bottom:4px; background:linear-gradient(90deg,#fff 30%,var(--mid)); -webkit-background-clip:text; background-clip:text; color:transparent }
 
-.lv-code { font-size:24px; font-weight:800; letter-spacing:.08em; color:var(--sun); margin:0 0 8px !important }
-.lv-soil { display:flex; flex-direction:column; min-width:0; min-height:0; padding:88px 24px 24px; color:var(--white) }
-.lv-panel { flex:1; min-height:0; overflow-y:auto; margin-top:12px; border-radius:20px; padding:20px 28px; background:var(--white); color:var(--ink) }
-.lv-nav { flex:none; display:flex; justify-content:space-between; gap:8px; overflow-x:auto }
-.lv-nav button { flex:none; min-height:56px; padding:0 6px; background:none; border:0; border-bottom:4px solid transparent; color:var(--white); font:500 20px 'Figtree','Noto Sans Tamil','Nirmala UI','Latha',system-ui,sans-serif; text-transform:capitalize; cursor:pointer }
-.lv-nav button[aria-current="page"] { border-bottom-color:var(--sun); font-weight:800 }
-.lv-panel h2 { font-size:28px; text-transform:capitalize }
-.lv-msg { min-height:25px; margin:4px 0 12px !important; font-weight:700; color:var(--leaf) }
+.lv-nav { display:flex; flex-wrap:wrap; gap:0 28px }
+.lv-nav button { min-height:44px; padding:0; background:none; border:0; border-bottom:2px solid transparent; color:#fff; font:500 16px 'Figtree','Noto Sans Tamil','Nirmala UI','Latha',system-ui,sans-serif; text-transform:capitalize; cursor:pointer }
+.lv-nav button[aria-current="page"] { border-bottom-color:var(--mid); font-weight:800 }
+.lv-panel { padding:20px 4px; color:var(--ink) }
+.lv-panel h2 { font-size:44px; font-weight:400; letter-spacing:-.02em; text-transform:capitalize }
+.lv-msg { min-height:25px; margin:4px 0 12px !important; font-weight:700; color:var(--mid) }
 
-.lv-btn { min-height:48px; padding:0 20px; border-radius:99px; border:2px solid var(--ink); background:transparent; color:var(--ink); font:700 15px 'Figtree','Noto Sans Tamil','Nirmala UI','Latha',system-ui,sans-serif; cursor:pointer }
-.lv-btn:hover { text-decoration:underline }
-.lv-top .lv-btn { color:var(--white); border-color:var(--white) }
-.lv-btn.lv-primary { background:var(--leaf); border-color:var(--leaf); color:var(--white) }
+.lv-btn { min-height:48px; padding:0 20px; border-radius:99px; border:2px solid var(--ink); background:transparent; color:var(--ink); font:700 15px 'Figtree','Noto Sans Tamil','Nirmala UI','Latha',system-ui,sans-serif; cursor:pointer; transition:transform .15s, box-shadow .2s }
+.lv-btn:hover { text-decoration:underline; transform:translateY(-1px); box-shadow:0 6px 18px color-mix(in srgb, var(--mid) 30%, transparent) }
+.lv-btn.lv-primary { background:var(--mid); border-color:var(--mid); color:var(--bg) }
+.lv-btn.lv-sun { background:var(--sun); border-color:var(--sun); color:var(--bg) }
 .lv-btn.lv-danger { border-color:transparent; color:var(--red) }
-.lv-btn.lv-ghost { color:#fff; border-color:#fff }
-.lv-btn.lv-sun { background:var(--sun); border-color:var(--sun); color:var(--ink) }
 .lv :focus-visible { outline:3px solid var(--sun); outline-offset:2px }
 
-.lv-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; padding:8px 0; border-top:1px solid var(--line) }
+.lv-referral { text-align:center; padding:12px 0 }
+.lv-referral .lv-actions { justify-content:center }
+
+.lv-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; padding:14px 0; border-bottom:1px solid var(--line) }
+.lv-row:hover { border-color:var(--mid) }
 .lv-actions { display:flex; flex-wrap:wrap; gap:8px }
 .lv-note { color:var(--soft); font-size:14px }
-.lv-ok { color:var(--leaf); font-weight:700 }
-.lv-wait { color:#8a5a00; font-weight:700 }
+.lv-ok { color:var(--mid); font-weight:700 }
+.lv-wait { color:var(--sun); font-weight:700 }
 .lv-subhead { font-weight:800; margin-top:20px !important }
 .lv-form { display:grid; gap:12px; grid-template-columns:1fr 1fr }
-.lv-form.lv-narrow { grid-template-columns:1fr; max-width:380px }
 .lv-field { display:grid; gap:4px; font-weight:500 }
-.lv-field input, .lv-field select { width:100%; min-height:48px; border:2px solid var(--line); border-radius:10px; padding:0 12px; background:var(--white); color:var(--ink); font:inherit }
+.lv-field input, .lv-field select { width:100%; min-height:48px; padding:0; border:0; border-bottom:2px solid var(--line); background:none; color:var(--ink); font:inherit }
+.lv-field select option { color:#111 }
 .lv-check { display:flex; align-items:center; gap:10px; min-height:48px }
-.lv-check input { width:20px; height:20px; accent-color:var(--leaf) }
+.lv-check input { width:20px; height:20px; accent-color:var(--mid) }
 .lv-wide { grid-column:1/-1 }
-.lv-drops { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px }
-.lv-drop { display:block; border:2px dashed var(--line); border-radius:14px; padding:16px; cursor:pointer }
-.lv-drop b { display:block }
-.lv-drop input { width:100%; margin-top:10px }
+.lv-drop { display:flex; flex-direction:column; align-items:center; gap:8px; margin-bottom:12px; padding:32px 16px; text-align:center; border:2px dashed var(--mid); border-radius:20px; background:color-mix(in srgb, var(--mid) 12%, transparent); cursor:pointer; transition:background .2s, transform .2s }
+.lv-drop:hover, .lv-drop.lv-over { background:color-mix(in srgb, var(--mid) 24%, transparent) }
+.lv-drop.lv-over { border-style:solid; border-color:var(--sun); transform:scale(1.02) }
+.lv-drop svg { color:var(--mid) }
+.lv-drop b { font-size:22px }
+.lv-pick { display:inline-flex; align-items:center; min-height:48px; padding:0 28px; border-radius:99px; background:var(--sun); color:var(--bg); font-weight:800 }
+.lv-drop input { position:absolute; width:1px; height:1px; opacity:0 }
+.lv-drop:focus-within { outline:3px solid var(--sun); outline-offset:2px }
 .lv-file { flex:1; min-width:180px; overflow-wrap:anywhere }
 .lv-timeline { list-style:none }
-.lv-timeline li { border-left:4px solid var(--leaf); padding-left:14px; margin-bottom:16px }
-.lv-member-info { margin-top:16px !important; padding-top:12px; border-top:2px solid var(--leaf) }
+.lv-timeline li { border-left:4px solid var(--mid); padding-left:14px; margin-bottom:16px }
+.lv-member-info { margin-top:16px !important; padding-top:12px; border-top:2px solid var(--mid) }
 .lv-member-info p { overflow-wrap:anywhere }
-@media (max-width:700px) {
-  .lv-form, .lv-drops { grid-template-columns:1fr }
-  .lv-nav { gap:18px }
-}
-@media (max-width:860px) {
-  .lv { display:block; height:auto; overflow:visible }
-  .lv-side { overflow:visible }
-  .lv-vine { height:420px; min-height:0; flex:none }
-  .lv-soil { padding:12px 16px 40px }
-  .lv-panel { overflow:visible; padding:18px }
-}
-/* ---- glass + aurora look ---- */
-.lv { --ink:#f1f5f9; --line:rgba(255,255,255,.14); --soft:#a8b3bd; --red:#fda4af; --leaf:var(--mid) }
-.lv h1 { background:linear-gradient(90deg,#fff 30%,var(--mid)); -webkit-background-clip:text; background-clip:text; color:transparent; padding-bottom:4px }
-.lv-panel { background:radial-gradient(420px circle at var(--mx,50%) var(--my,0px), color-mix(in srgb, var(--mid) 14%, transparent), transparent 70%), rgba(255,255,255,.05); border:1px solid var(--line); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); box-shadow:0 24px 60px rgba(0,0,0,.45) }
-.lv-nav { align-self:flex-start; max-width:100%; justify-content:flex-start; gap:4px; padding:5px; border:1px solid var(--line); border-radius:99px; background:rgba(255,255,255,.05) }
-.lv-nav button { min-height:44px; padding:0 16px; border:0; border-radius:99px; font-size:16px }
-.lv-nav button[aria-current="page"] { background:var(--mid); color:var(--bg) }
-.lv-row { margin-bottom:8px; padding:12px 16px; border:1px solid var(--line); border-radius:14px; background:rgba(255,255,255,.04); transition:border-color .2s, transform .2s }
-.lv-row:hover { border-color:var(--mid); transform:translateY(-2px) }
-.lv-btn.lv-primary, .lv-btn.lv-sun { color:var(--bg) }
-.lv-wait { color:var(--sun) }
-.lv-field input, .lv-field select { background:rgba(255,255,255,.06) }
-.lv-field select option { color:#111 }
-.lv-drop { background:rgba(255,255,255,.03) }
-.lv-drop:hover { border-color:var(--mid) }
-.lv-code { display:inline-block; align-self:flex-start; padding:6px 16px; border:1px dashed var(--sun); border-radius:12px }
+
+.lv-stats { display:flex; flex-wrap:wrap; justify-content:space-around; gap:16px; margin-bottom:20px }
+.lv-stat { display:flex; flex-direction:column; align-items:center; justify-content:center; width:112px; height:112px; padding:8px; text-align:center; border-radius:50%; background:radial-gradient(circle, color-mix(in srgb, var(--mid) 24%, transparent), transparent 70%) }
+.lv-stat b { font-size:30px; line-height:1.1; color:var(--lite) }
+.lv-stat span { font-size:13px; color:var(--soft) }
+
 .bg-account { position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none; background-image:radial-gradient(rgba(255,255,255,.09) 1px, transparent 1px); background-size:24px 24px }
 .bg-account i { position:absolute; width:55vmax; height:55vmax; border-radius:50%; opacity:.35; background:radial-gradient(circle, var(--glow), transparent 65%); animation:bg-aurora 16s ease-in-out infinite alternate }
 .bg-account i:nth-of-type(1) { top:-25vmax; left:-15vmax }
 .bg-account i:nth-of-type(2) { bottom:-30vmax; right:-10vmax; background:radial-gradient(circle, var(--mid), transparent 65%); opacity:.22; animation-delay:-8s }
 @keyframes bg-aurora { to { transform:translate(10vw,8vh) scale(1.2) } }
-/* ---- stat cards, membership card, entrance motion ---- */
-.lv-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:14px }
-.lv-stat { padding:14px 16px; border:1px solid var(--line); border-radius:16px; background:linear-gradient(150deg, color-mix(in srgb, var(--mid) 16%, transparent), transparent 70%) }
-.lv-stat b { display:block; font-size:30px; line-height:1.1; color:var(--lite) }
-.lv-stat span { font-size:13px; color:var(--soft) }
-@property --beam { syntax:'<angle>'; inherits:false; initial-value:0deg }
-.lv-card { flex:none; padding:16px; margin-bottom:4px; border:1px solid transparent; border-radius:18px; background:linear-gradient(var(--bg),var(--bg)) padding-box, conic-gradient(from var(--beam), var(--line) 70%, var(--mid), var(--sun), var(--line)) border-box; animation:lv-beam 5s linear infinite }
-.lv-card small { display:block; margin-bottom:6px; color:var(--soft) }
-.lv-panel > :not(h2):not(.lv-msg) { animation:lv-in .4s ease-out both }
-.lv-btn { transition:transform .15s, box-shadow .2s }
-.lv-btn:hover { transform:translateY(-1px); box-shadow:0 6px 18px color-mix(in srgb, var(--mid) 30%, transparent) }
-@keyframes lv-beam { to { --beam:360deg } }
-@keyframes lv-in { from { opacity:0; transform:translateY(10px) } }
-@media (max-width:1100px) { .lv-stats { grid-template-columns:1fr 1fr } }
-@media (prefers-reduced-motion: reduce) { .lv-card, .lv-panel > * { animation:none !important } .lv-btn { transition:none } }
-@media (prefers-reduced-motion: reduce) { .lv-stem, .lv-pop, .bg-account i { animation:none } .lv-row { transition:none } .lv-row:hover { transform:none } }
-/* ---- open layout: no boxes ---- */
-.lv-panel { background:none; border:0; border-radius:0; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; padding:20px 4px }
-.lv-panel h2 { font-size:44px; font-weight:400; letter-spacing:-.02em }
-.lv-nav { gap:28px; padding:0; border:0; border-radius:0; background:none }
-.lv-nav button { padding:0; border-radius:0; border-bottom:2px solid transparent }
-.lv-nav button[aria-current="page"] { background:none; color:#fff; border-bottom-color:var(--mid) }
-.lv-row { margin:0; padding:14px 0; border:0; border-bottom:1px solid var(--line); border-radius:0; background:none }
-.lv-row:hover { transform:none; border-color:var(--mid) }
-.lv-stats { display:flex; flex-wrap:wrap; justify-content:space-around; gap:16px; margin-bottom:20px }
-.lv-stat { display:flex; flex-direction:column; align-items:center; justify-content:center; width:112px; height:112px; padding:8px; text-align:center; border:0; border-radius:50%; background:radial-gradient(circle, color-mix(in srgb, var(--mid) 24%, transparent), transparent 70%) }
-.lv-card { padding:0; border:0; border-radius:0; background:none; animation:none; text-align:center }
-.lv-card .lv-code { align-self:center; padding:0 0 4px; border:0; border-bottom:2px dashed var(--sun); border-radius:0 }
-.lv-card .lv-actions { justify-content:center }
-.lv-field input, .lv-field select { padding:0; border:0; border-bottom:2px solid var(--line); border-radius:0; background:none }
-.lv-drop { border:0; border-left:3px solid var(--mid); border-radius:0; background:none }
-/* ---- small-screen fit ---- */
+
+/* 3D motion */
+.lv-panel { transform-origin:left center; animation:lv-swing .55s cubic-bezier(.2,.8,.2,1) backwards }
+@keyframes lv-swing { from { opacity:0; transform:perspective(1200px) rotateY(-14deg) translateX(40px) } }
+.lv-row, .lv-timeline li { animation:lv-rise .5s ease-out backwards; transition:transform .2s, border-color .2s }
+.lv-row:nth-of-type(2), .lv-timeline li:nth-child(2) { animation-delay:.08s }
+.lv-row:nth-of-type(3), .lv-timeline li:nth-child(3) { animation-delay:.16s }
+.lv-row:nth-of-type(4), .lv-timeline li:nth-child(4) { animation-delay:.24s }
+.lv-row:nth-of-type(n+5), .lv-timeline li:nth-child(n+5) { animation-delay:.32s }
+@keyframes lv-rise { from { opacity:0; transform:perspective(700px) rotateX(-55deg) translateY(18px) } }
+.lv-row:hover, .lv-timeline li:hover { transform:perspective(700px) translateZ(18px) }
+.lv-stat { position:relative; animation:lv-float 4s ease-in-out infinite alternate }
+.lv-stat:nth-child(even) { animation-delay:-2s }
+.lv-stat::before { content:""; position:absolute; inset:-4px; border-radius:50%; border:2px solid transparent; border-top-color:var(--mid); border-bottom-color:var(--sun); animation:lv-orbit 6s linear infinite }
+@keyframes lv-float { from { transform:translateY(-5px) } to { transform:translateY(5px) } }
+@keyframes lv-orbit { from { transform:perspective(400px) rotateX(65deg) rotateZ(0) } to { transform:perspective(400px) rotateX(65deg) rotateZ(360deg) } }
+.lv-nav button { transition:transform .2s }
+.lv-nav button:hover { transform:translateY(-3px) }
+.lv-btn:active { transform:scale(.94) }
+
+/* water ripple glass */
+.lv-panel { position:relative; overflow:hidden; margin-top:16px; padding:20px 24px; border:1px solid rgba(255,255,255,.27); border-radius:24px; background:rgba(255,255,255,.07); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:inset 0 1px 20px rgba(255,255,255,.13), 0 20px 50px rgba(0,0,0,.5) }
+.lv-rip { position:absolute; width:20px; height:20px; margin:-10px; border-radius:50%; pointer-events:none; border:2px solid var(--lite); box-shadow:0 0 14px var(--mid), inset 0 0 14px var(--mid); animation:lv-rip 1.4s ease-out forwards }
+@keyframes lv-rip { to { transform:scale(28); opacity:0 } }
+@media (prefers-reduced-motion: reduce) { .lv-rip { display:none } }
+
 @media (max-width:700px) {
-  .lv-nav { flex-wrap:wrap; justify-content:flex-start; gap:0 16px; max-width:100%; overflow:visible }
-  .lv-nav button { padding:0 2px; font-size:15px; white-space:nowrap }
+  .lv-form { grid-template-columns:1fr }
+  .lv-nav { gap:0 16px }
+  .lv-nav button { font-size:15px }
 }
-@media (max-width:480px) {
-  .lv-side { padding:76px 16px 16px }
-  .lv-top { flex-wrap:wrap; gap:8px }
-  .lv-top .lv-btn { min-height:40px; padding:0 12px; font-size:13px }
-  .lv-vine { height:260px }
-}
-/* ---- full width and height ---- */
-html, body, #root { margin:0; padding:0; width:100%; max-width:none; min-height:100% }
-body { display:block }
-#root { text-align:left }
-.lv { width:100% }
-@media (min-width:861px) { .lv-vine { min-height:200px } }
-/* ---- force full screen width ---- */
-html, body { overflow-x:hidden }
-.lv { width:100vw; max-width:100vw; margin-left:calc(50% - 50vw); flex:none }
-/* ---- hide scrollbars, scrolling still works ---- */
-html, body, .lv-side, .lv-panel { scrollbar-width:none }
-html::-webkit-scrollbar, body::-webkit-scrollbar, .lv-side::-webkit-scrollbar, .lv-panel::-webkit-scrollbar { display:none }
+@media (max-width:480px) { .lv { padding:72px 16px 32px } }
+@media (prefers-reduced-motion: reduce) { .bg-account i, .lv-panel, .lv-row, .lv-timeline li, .lv-stat, .lv-stat::before { animation:none } .lv-btn, .lv-row, .lv-nav button { transition:none } .lv-row:hover, .lv-timeline li:hover, .lv-nav button:hover { transform:none } }
 `;
 
 const MEMBER = {
@@ -163,7 +125,7 @@ const ACTIVITY = [
   ["Renewal reminder scheduled", "Next cycle, 12 Jan 2027"],
 ];
 const ACTIVITY_STORAGE_KEY = "lemora:member-activity";
-const TABS = ["overview", "delivery", "documents", "activity", "security"];
+const TABS = ["overview", "referral", "delivery", "documents", "activity", "security"];
 const FIELDS = [["name", "Full name"], ["phone", "Phone"], ["line1", "Door no, street"], ["line2", "Landmark (optional)"], ["city", "City"], ["state", "State"], ["pincode", "PIN code"]];
 
 function loadActivity() {
@@ -181,56 +143,148 @@ function loadActivity() {
 // Near-black base with glowing accents
 const THEME = { "--bg": "#06110d", "--lite": "#bbf7d0", "--mid": "#34d399", "--sun": "#fbbf24", "--glow": "#0d9488" };
 
-// The membership year as a vine: one leaf per completed month, the sun dot is today
-function Vine({ progress, daysLeft }) {
-  const at = (p) => [70 + Math.sin(p * 9) * 18, 20 + p * 520];
-  const path = (to) => Array.from({ length: 81 }, (_, i) => at((i / 80) * to).join(" ")).join(" L ");
-  const months = Math.floor(progress * 12 + 0.001);
-  const [tx, ty] = at(progress);
-  const [rx, ry] = at(1);
-  const [mx, my] = at(334 / 365);
-  const note = daysLeft ? `${daysLeft} days left` : "Renewal due";
-  return (
-    <svg className="lv-vine" viewBox="0 0 320 580"
-      role="img" aria-label={`Joined February 2026. Today: ${note}. Renews ${MEMBER.renews}.`}>
-      <path d={`M ${path(1)}`} fill="none" stroke="#fff" strokeOpacity=".45" strokeWidth="2" strokeDasharray="2 9" strokeLinecap="round" />
-      <path className="lv-stem" d={`M ${path(progress)}`} pathLength="1" fill="none" style={{ stroke: "var(--mid)" }} strokeWidth="9" strokeLinecap="round" />
-      {Array.from({ length: months }, (_, i) => {
-        const [x, y] = at((i + 0.7) / 12);
-        const side = i % 2 ? -1 : 1;
-        return (
-          <g key={i} transform={`translate(${x} ${y}) rotate(${side * 80}) scale(.8)`}>
-            <g className="lv-pop" style={{ animationDelay: `${i * 160}ms` }}>
-              <path d="M0 0C-4 -26 8 -48 34 -56C38 -30 26 -8 0 0Z" style={{ fill: i % 3 ? "var(--mid)" : "var(--lite)" }} />
-              <path d="M0 0L27 -45" style={{ stroke: "var(--bg)" }} strokeWidth="1.5" />
-            </g>
-          </g>
-        );
-      })}
-      <circle cx={tx} cy={ty} r="14" style={{ fill: "var(--sun)" }} />
-      <circle cx={mx} cy={my} r="5" style={{ fill: "var(--bg)" }} stroke="#fff" strokeWidth="2" />
-      <circle cx={rx} cy={ry} r="9" fill="#fff" stroke="#fff" strokeWidth="2" />
-      <text x="140" y="32" fontSize="18" fontWeight="800">February</text>
-      <text x="140" y="54" fontSize="13">Joined, code approved,</text>
-      <text x="140" y="72" fontSize="13">questionnaire done</text>
-      <text x="140" y={Math.min(470, Math.max(110, ty))} fontSize="18" fontWeight="800">Today</text>
-      <text x="140" y={Math.min(492, Math.max(132, ty + 22))} fontSize="14">{note}</text>
-      <text x="140" y="540" fontSize="16" fontWeight="800">Renews {MEMBER.renews}</text>
-      <text x="140" y="560" fontSize="13">Reminder on 12 Jan</text>
-    </svg>
-  );
-}
-
 // Aurora glow and dot grid behind the page
 const BACKGROUND = (
   <div className="bg-account" aria-hidden="true"><i /><i /></div>
 );
 
-// Soft spotlight that follows the pointer across the panel
-const spotlight = (e) => {
-  const box = e.currentTarget.getBoundingClientRect();
-  e.currentTarget.style.setProperty("--mx", `${e.clientX - box.left}px`);
-  e.currentTarget.style.setProperty("--my", `${e.clientY - box.top}px`);
+const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Dotted 3D globe behind the page: spins slowly and leans towards the pointer
+function Globe3D() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    const ctx = canvas.getContext("2d");
+    const N = 700;
+    const dots = Array.from({ length: N }, (_, i) => {
+      const y = 1 - (2 * (i + 0.5)) / N;
+      const r = Math.sqrt(1 - y * y);
+      const a = i * 2.39996;
+      return [Math.cos(a) * r, y, Math.sin(a) * r];
+    });
+    const aim = { x: 0, y: 0 };
+    const cur = { x: 0, y: 0 };
+    let spin = 0;
+    let pulse = 0;
+    let frame = 0;
+
+    const draw = () => {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      ctx.clearRect(0, 0, w, h);
+      cur.x += (aim.x - cur.x) * 0.05;
+      cur.y += (aim.y - cur.y) * 0.05;
+      const ry = spin + cur.x * 1.2;
+      const rx = cur.y * 0.8;
+      const R = Math.min(w, h) * 0.46 * (1 + pulse * 0.25);
+      pulse *= 0.93;
+      for (const [x, y, z] of dots) {
+        const x1 = x * Math.cos(ry) + z * Math.sin(ry);
+        const z1 = z * Math.cos(ry) - x * Math.sin(ry);
+        const y1 = y * Math.cos(rx) - z1 * Math.sin(rx);
+        const z2 = z1 * Math.cos(rx) + y * Math.sin(rx);
+        const s = 3 / (3 - z2); // perspective
+        ctx.globalAlpha = 0.1 + ((z2 + 1) / 2) * 0.5;
+        ctx.fillStyle = "#34d399";
+        ctx.beginPath();
+        ctx.arc(w * 0.78 + x1 * R * s, h * 0.55 + y1 * R * s, 1.6 * s, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = ctx.fillStyle = "#fbbf24";
+      [-0.45, 0.6].forEach((lean, i) => {
+        ctx.save();
+        ctx.translate(w * 0.78, h * 0.55);
+        ctx.rotate(lean + cur.x * 0.5);
+        ctx.globalAlpha = 0.25;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, R * 1.35, R * 0.38, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        const t = spin * (i ? -4 : 3);
+        ctx.globalAlpha = 0.9;
+        ctx.beginPath();
+        ctx.arc(Math.cos(t) * R * 1.35, Math.sin(t) * R * 0.38, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+      if (!still()) { spin += 0.0025; frame = requestAnimationFrame(draw); }
+    };
+    const move = (e) => {
+      if (still()) return;
+      aim.x = e.clientX / window.innerWidth - 0.5;
+      aim.y = e.clientY / window.innerHeight - 0.5;
+    };
+    const burst = () => { if (!still()) pulse = 1; };
+    const redraw = () => { cancelAnimationFrame(frame); draw(); };
+    draw();
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerdown", burst);
+    window.addEventListener("resize", redraw);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerdown", burst);
+      window.removeEventListener("resize", redraw);
+    };
+  }, []);
+  return <canvas ref={ref} aria-hidden="true" style={{ position: "fixed", inset: 0, width: "100%", height: "100%", zIndex: -1, pointerEvents: "none" }} />;
+}
+
+const CARD_CSS = `
+.mc { display:block; width:min(360px,100%); aspect-ratio:1.6; margin:0 auto 20px; padding:0; border:0; background:none; perspective:900px; cursor:pointer; color:#fff; font:inherit }
+.mc-body { position:relative; display:block; width:100%; height:100%; transform-style:preserve-3d; transition:transform .25s ease-out }
+.mc-face { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start; padding:22px; border-radius:18px; border:1px solid rgba(255,255,255,.2); background:linear-gradient(135deg,#0f3d2e,#06110d 70%); box-shadow:0 24px 50px rgba(0,0,0,.5); backface-visibility:hidden; -webkit-backface-visibility:hidden; transform-style:preserve-3d }
+.mc-back { transform:rotateY(180deg) }
+.mc { animation:mc-float 5s ease-in-out infinite alternate }
+.mc-face::after { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; background:radial-gradient(circle at var(--gx,30%) var(--gy,20%), rgba(255,255,255,.28), rgba(52,211,153,.12) 30%, transparent 60%) }
+@keyframes mc-float { to { transform:translateY(-10px) } }
+.mc-face b { font-size:26px; letter-spacing:.08em; color:#fbbf24; transform:translateZ(40px) }
+@media (prefers-reduced-motion: reduce) { .mc { animation:none } .mc-body { transition:none } }
+`;
+
+// Membership card: tilts with the pointer, flips on click
+function MemberCard3D({ name, plan, code, memberId, renews }) {
+  const [flipped, setFlipped] = useState(false);
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const move = (e) => {
+    if (still()) return;
+    const b = e.currentTarget.getBoundingClientRect();
+    const gx = ((e.clientX - b.left) / b.width) * 100;
+    e.currentTarget.style.setProperty("--gx", `${flipped ? 100 - gx : gx}%`);
+    e.currentTarget.style.setProperty("--gy", `${((e.clientY - b.top) / b.height) * 100}%`);
+    setTilt({
+      x: ((e.clientY - b.top) / b.height - 0.5) * -20,
+      y: ((e.clientX - b.left) / b.width - 0.5) * 24,
+    });
+  };
+  return (
+    <button type="button" className="mc" aria-pressed={flipped} onClick={() => setFlipped(!flipped)}
+      onPointerMove={move} onPointerLeave={() => setTilt({ x: 0, y: 0 })}>
+      <style>{CARD_CSS}</style>
+      <span className="mc-body" style={{ transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y + (flipped ? 180 : 0)}deg)` }}>
+        <span className="mc-face" aria-hidden={flipped}>
+          <span>{plan}</span><b>{code}</b><span>{name}</span>
+        </span>
+        <span className="mc-face mc-back" aria-hidden={!flipped}>
+          <span>Member ID</span><b>{memberId}</b><span>Renews {renews}</span>
+        </span>
+      </span>
+    </button>
+  );
+}
+
+// Water ripple where the glass panel is touched
+const ripple = (e) => {
+  const panel = e.currentTarget;
+  const box = panel.getBoundingClientRect();
+  const ring = document.createElement("i");
+  ring.className = "lv-rip";
+  ring.setAttribute("aria-hidden", "true");
+  ring.style.left = `${e.clientX - box.left}px`;
+  ring.style.top = `${e.clientY - box.top}px`;
+  ring.onanimationend = () => ring.remove();
+  panel.appendChild(ring);
 };
 
 export default function UserAccount() {
@@ -240,11 +294,8 @@ export default function UserAccount() {
   const [pdfs, setPdfs] = useState([]);
   const [activity, setActivity] = useState(loadActivity);
   const [msg, setMsg] = useState("");
+  const [dragging, setDragging] = useState(false);
   const [now] = useState(Date.now);
-  const [invite, setInvite] = useState(false);
-  const [refCode, setRefCode] = useState(
-    () => new URLSearchParams(window.location.search).get("code") ?? ""
-  );
 
   useEffect(() => {
     listMemberPdfs().then(setPdfs).catch(() => setMsg("Could not load saved PDFs."));
@@ -281,15 +332,6 @@ export default function UserAccount() {
     try { await navigator.share({ title: "Lemora Vanam", text: inviteText, url: inviteLink }); }
     catch (err) { if (err.name !== "AbortError") copyInvite(); }
   };
-  // const applyCode = (e) => {
-  //   e.preventDefault();
-  //   const value = refCode.trim().toUpperCase();
-  //   if (!/^[A-Z0-9]{6,20}$/.test(value)) return setMsg("Enter a valid referral code.");
-  //   if (value === MEMBER.code) return setMsg("You cannot use your own code.");
-  //   setMsg(`Referral code ${value} entered.`);
-  //   recordActivity("Referral code entered", value);
-  //   setRefCode("");
-  // };
 
   const saveAddress = (e) => {
     e.preventDefault();
@@ -354,45 +396,22 @@ export default function UserAccount() {
   return (
     <main className="lv" style={THEME}>
       {BACKGROUND}
+      <Globe3D />
       <style>{CSS}</style>
-      <div className="lv-side">
+      <div className="lv-wrap">
         <h1>Vanakkam, {MEMBER.name.split(" ")[0]}</h1>
-        <Vine progress={progress} daysLeft={daysLeft} />
-        <div className="lv-card">
-          <small>{MEMBER.plan}</small>
-          <p className="lv-code">{MEMBER.code}</p>
-          <div className="lv-actions">
-            <button type="button" className="lv-btn lv-ghost" onClick={copy}>Copy code</button>
-            <button type="button" className="lv-btn lv-sun" aria-expanded={invite} onClick={() => setInvite(!invite)}>Invite a friend</button>
-          </div>
-          {invite && (
-            <div className="lv-actions" style={{ marginTop: 10 }}>
-              <button type="button" className="lv-btn lv-ghost" onClick={copyInvite}>Copy invite</button>
-              <button type="button" className="lv-btn lv-ghost" onClick={shareInvite}>Share</button>
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="lv-soil">
         <nav className="lv-nav" aria-label="Account sections">
           {TABS.map((t) => (
             <button key={t} type="button" aria-current={tab === t ? "page" : undefined} onClick={() => open(t)}>{t}</button>
           ))}
         </nav>
 
-        <section className="lv-panel" onPointerMove={spotlight}>
+        <section className="lv-panel" key={tab} onPointerDown={ripple}>
           <h2>{tab}</h2>
           <p role="status" className="lv-msg">{msg}</p>
 
           {tab === "overview" && (
             <div>
-              {/* <form onSubmit={applyCode} className="lv-form lv-narrow" style={{ marginBottom: 20 }}>
-                <label className="lv-field">Referral code
-                  <input value={refCode} onChange={(e) => setRefCode(e.target.value)} placeholder="Enter referral code" />
-                </label>
-                <button type="submit" className="lv-btn lv-primary">Apply code</button>
-              </form> */}
               <div className="lv-stats">
                 {[[daysLeft, "Days left"], [`${Math.round(progress * 100)}%`, "Year completed"], [8, "Referrals"], [pdfs.length, "Saved PDFs"]].map(([value, label]) => (
                   <div key={label} className="lv-stat"><b>{value}</b><span>{label}</span></div>
@@ -404,6 +423,24 @@ export default function UserAccount() {
               <p className="lv-subhead">Delivery address</p>
               <p style={{ marginTop: 8 }}>{home ? formatAddress(home) : "Not added yet"}</p>
               <button type="button" className="lv-btn" style={{ marginTop: 12 }} onClick={() => open("delivery")}>Manage addresses</button>
+              <div className="lv-member-info">
+                <p><b>{MEMBER.name}</b>, {MEMBER.email}, {MEMBER.phone}</p>
+                <p>{MEMBER.plan}, ₹{MEMBER.amount} per year. Status: {MEMBER.status}</p>
+                <p>Member ID {MEMBER.memberId}, joined {MEMBER.joined}. 8 referrals, 2 pending approval.</p>
+              </div>
+            </div>
+          )}
+
+          {tab === "referral" && (
+            <div className="lv-referral">
+              <p className="lv-note" style={{ marginBottom: 16 }}>Tap the card to flip it.</p>
+              <MemberCard3D name={MEMBER.name} plan={MEMBER.plan} code={MEMBER.code} memberId={MEMBER.memberId} renews={MEMBER.renews} />
+              <div className="lv-actions">
+                <button type="button" className="lv-btn" onClick={copy}>Copy code</button>
+                <button type="button" className="lv-btn" onClick={copyInvite}>Copy invite</button>
+                <button type="button" className="lv-btn lv-sun" onClick={shareInvite}>Share with a friend</button>
+              </div>
+              <p className="lv-note" style={{ marginTop: 20 }}>8 referrals, 2 pending approval.</p>
             </div>
           )}
 
@@ -456,18 +493,23 @@ export default function UserAccount() {
           ))}
 
           {tab === "documents" && (
-            <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); addBloodReport(e.dataTransfer.files[0]); }}>
-              <div className="lv-drops" style={{ gridTemplateColumns: "1fr" }}>
-                <label className="lv-drop lv-blood">
-                  <b>Blood report</b>
-                  <span className="lv-note">Drag and drop your blood report PDF, or choose one (max 10 MB)</span>
-                  <input type="file" accept=".pdf,application/pdf" onChange={(e) => {
-                    const file = e.target.files[0];
-                    e.target.value = "";
-                    addBloodReport(file);
-                  }} />
-                </label>
-              </div>
+            <div onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+              onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDragging(false); }}
+              onDrop={(e) => { e.preventDefault(); setDragging(false); addBloodReport(e.dataTransfer.files[0]); }}>
+              <label className={dragging ? "lv-drop lv-over" : "lv-drop"}>
+                <svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+                </svg>
+                <b>{dragging ? "Drop the PDF here" : "Upload your blood report"}</b>
+                <span className="lv-note">Drag and drop it here, or</span>
+                <span className="lv-pick">Choose PDF file</span>
+                <span className="lv-note">PDF only, max 10 MB</span>
+                <input type="file" accept=".pdf,application/pdf" onChange={(e) => {
+                  const file = e.target.files[0];
+                  e.target.value = "";
+                  addBloodReport(file);
+                }} />
+              </label>
               <p className="lv-note" style={{ marginBottom: 20 }}>PDFs are saved only in this browser and are not sent to a server.</p>
               {pdfs.map((d) => (
                 <div key={d.id} className="lv-row">
@@ -491,14 +533,6 @@ export default function UserAccount() {
 
           {tab === "security" && (
             <p role="status">Password changes are unavailable in demo mode. Connect the account to a backend to securely update your password; no password has been changed.</p>
-          )}
-
-          {tab === "overview" && (
-            <div className="lv-member-info">
-              <p><b>{MEMBER.name}</b>, {MEMBER.email}, {MEMBER.phone}</p>
-              <p>{MEMBER.plan}, ₹{MEMBER.amount} per year. Status: {MEMBER.status}</p>
-              <p>Member ID {MEMBER.memberId}, joined {MEMBER.joined}. 8 referrals, 2 pending approval.</p>
-            </div>
           )}
         </section>
       </div>

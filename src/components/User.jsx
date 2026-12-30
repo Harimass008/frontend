@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { MotionConfig, motion } from "motion/react";
+import { GoogleOAuthProvider, GoogleLogin } from "@react-oauth/google";
 import AnimatedButton from "./ui/AnimatedButton";
 import { useLang } from "../i18n/context";
 import { translateText } from "../i18n/translator";
@@ -8,6 +9,7 @@ import logo from "../assets/logo.png";
 
 const NEXT_PAGE = "/dashboard";
 const API_BASE = "/api";
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 const USE_MOCK = true; // set false once the backend is ready
 const MOCK = { email: "demo@lemoravanam.com", password: "Demo@1234" }; // dev only
 
@@ -66,8 +68,23 @@ const css = `
 @keyframes uf-glow { 50% { opacity: .15; translate: 18px -26px } }
 .uf-leaf { position:absolute; top:0; width:18px; height:11px; border-radius:100% 0; animation: uf-fall linear infinite }
 .uf-fly  { position:absolute; width:5px; height:5px; border-radius:99px; background:#fde082; box-shadow:0 0 14px 4px rgba(253,224,130,.6); animation: uf-glow 5s ease-in-out infinite }
-@media (prefers-reduced-motion: reduce) { .uf-leaf { display:none } .uf-fly { animation:none } }
+.uf-rip { position:absolute; width:20px; height:20px; margin:-10px; border-radius:50%; pointer-events:none; border:2px solid #fdf0cd; box-shadow:0 0 14px #e5bb72, inset 0 0 14px #e5bb72; animation: uf-rip 1.4s ease-out forwards }
+@keyframes uf-rip { to { transform:scale(28); opacity:0 } }
+@media (prefers-reduced-motion: reduce) { .uf-leaf, .uf-rip { display:none } .uf-fly { animation:none } }
 `;
+
+// Water ripple where the glass card is touched
+const ripple = (e) => {
+  const card = e.currentTarget;
+  const box = card.getBoundingClientRect();
+  const ring = document.createElement("i");
+  ring.className = "uf-rip";
+  ring.setAttribute("aria-hidden", "true");
+  ring.style.left = `${e.clientX - box.left}px`;
+  ring.style.top = `${e.clientY - box.top}px`;
+  ring.onanimationend = () => ring.remove();
+  card.appendChild(ring);
+};
 
 const LINK = "text-[#e5bb72] underline underline-offset-4 hover:text-white focus-visible:outline-2 focus-visible:outline-[#e5bb72] disabled:opacity-60";
 
@@ -89,6 +106,53 @@ function Forest() {
       {Array.from({ length: 18 }, (_, i) => (
         <span key={`f${i}`} className="uf-fly" style={{ left: `${(i * 57) % 100}%`, top: `${40 + ((i * 29) % 55)}%`, animationDelay: `-${i * 0.6}s` }} />
       ))}
+    </div>
+  );
+}
+
+/* "or" divider + Google's official button */
+function GoogleAuth({ tab, lang, disabled, onCredential, onError }) {
+  const box = useRef(null);
+  const [width, setWidth] = useState(0);
+
+  // Google's button needs a pixel width (max 400), so follow the card's width
+  useEffect(() => {
+    const watch = new ResizeObserver(([entry]) => setWidth(Math.min(400, Math.floor(entry.contentRect.width))));
+    watch.observe(box.current);
+    return () => watch.disconnect();
+  }, []);
+
+  // No client ID: test button in dev, nothing in production
+  if (!GOOGLE_CLIENT_ID && !import.meta.env.DEV) return null;
+
+  return (
+    <div className="mt-5">
+      <div className="flex items-center gap-3 text-sm text-[#f2ecdd]/70">
+        <span className="h-px flex-1 bg-[#e5bb72]/30" />
+        or
+        <span className="h-px flex-1 bg-[#e5bb72]/30" />
+      </div>
+      <div ref={box} inert={disabled} className={`mt-4 flex min-h-11 justify-center [color-scheme:light] ${disabled ? "opacity-60" : ""}`}>
+        {!GOOGLE_CLIENT_ID ? (
+          <button type="button" onClick={() => onCredential("mock-credential")} className="h-11 w-full rounded-full border border-[#e5bb72]/50 text-sm">
+            Google sign-in (test mode)
+          </button>
+        ) : (
+          width > 0 && (
+            <GoogleOAuthProvider key={lang} clientId={GOOGLE_CLIENT_ID} locale={lang}>
+              <GoogleLogin
+                onSuccess={(res) => onCredential(res.credential)}
+                onError={() => onError("Google sign-in failed. Please try again.")}
+                text={tab === "register" ? "signup_with" : "signin_with"}
+                theme="filled_black"
+                shape="pill"
+                size="large"
+                width={width}
+              />
+            </GoogleOAuthProvider>
+          )
+        )}
+      </div>
     </div>
   );
 }
@@ -123,6 +187,26 @@ export default function User() {
     setData((d) => ({ ...d, password: next === "login" && USE_MOCK ? MOCK.password : "", confirmPassword: "" }));
   };
 
+  const openDashboard = () => {
+    setSuccess("Success. Opening your dashboard…");
+    setTimeout(() => navigate(NEXT_PAGE), 600);
+  };
+
+  const onGoogle = async (credential) => {
+    if (busy) return;
+    setSuccess("");
+    setError("");
+    setErrors({});
+    setBusy(true);
+    try {
+      await callApi("/auth/google", { credential, remember });
+    } catch (err) {
+      setBusy(false);
+      return setError(err.message);
+    }
+    openDashboard();
+  };
+
   const onSubmit = async (e) => {
     e.preventDefault();
     if (busy) return;
@@ -151,8 +235,7 @@ export default function User() {
       setBusy(false);
       return setSuccess("If this email is registered, a password reset link has been sent.");
     }
-    setSuccess("Success. Opening your dashboard…");
-    setTimeout(() => navigate(NEXT_PAGE), 600);
+    openDashboard();
   };
 
   return (
@@ -167,7 +250,7 @@ export default function User() {
               className="max-h-[22vh] w-40 object-contain drop-shadow-[0_0_30px_rgba(229,187,114,.55)] md:max-h-[50vh] md:w-72" />
           </motion.div>
 
-          <div className="mx-auto w-full min-w-0 max-w-md rounded-[3rem_0.75rem] border border-[#e5bb72]/30 bg-[#0a1c1e]/70 p-5 shadow-2xl backdrop-blur-xl sm:p-9">
+          <div onPointerDown={ripple} className="relative mx-auto w-full min-w-0 max-w-md overflow-hidden rounded-[3rem_0.75rem] border border-white/25 bg-white/10 p-5 shadow-[inset_0_1px_20px_rgba(255,255,255,.13),0_20px_50px_rgba(0,0,0,.5)] backdrop-blur-xl sm:p-9">
             <h1 className="break-words text-3xl font-bold text-[#fdf0cd] sm:text-4xl" style={{ fontFamily: "'Fraunces', serif" }}>
               {translateText(title, lang)}
             </h1>
@@ -229,6 +312,10 @@ export default function User() {
                 {busy ? "Please wait…" : button}
               </AnimatedButton>
             </form>
+
+            {/* google login */}
+
+            {tab !== "forgot" && <GoogleAuth tab={tab} lang={lang} disabled={busy} onCredential={onGoogle} onError={setError} />}
 
             <div className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm">
               {tab === "login" ? (

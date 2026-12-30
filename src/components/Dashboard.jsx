@@ -8,7 +8,7 @@ import AnimatedButton from "./ui/AnimatedButton";
 
 const PLAN = { name: "Lemora Premium Membership", amount: 999, period: "/ year" };
 const REFERRAL_PAGE = "/referral";
-const VERIFY_PAGE = "/access-code-verification";
+const VERIFY_PAGE = "/wellness-needs";
 
 const BENEFITS = [
   "Access to product information",
@@ -129,7 +129,7 @@ export default function Dashboard() {
     status === "loading" ? "Please wait…" : `Pay ₹${PLAN.amount.toLocaleString("en-IN")}`;
 
   return (
-    <main className="isolate relative min-h-screen w-full overflow-x-clip text-stone-200">
+    <main className="dashboard-main isolate relative min-h-screen w-full overflow-x-clip text-stone-200">
       <DashboardBackground bloom={agreed} />
       <style>{CSS}</style>
 
