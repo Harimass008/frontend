@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "../i18n/context";
 import AnimatedButton from "./ui/AnimatedButton";
+import SuccessBurst from "./ui/SuccessBurst";
+import { KeyRound, Leaf, ShieldCheck } from "lucide-react";
 
 const CODE_LENGTH = 6;
 const RESEND_SECONDS = 30;
@@ -29,11 +31,12 @@ const CSS = `
 .av input:disabled { background:#c4e88a }
 .av :focus-visible { outline:3px solid #f2a900; outline-offset:3px }
 .av-resend { margin-top:16px !important }
-.av-link { min-height:48px; padding:0 8px; background:none; border:0; color:#fff; font:700 16px 'Anek Latin',system-ui,sans-serif; text-decoration:underline; text-underline-offset:4px; cursor:pointer }
+.av-link { display:inline-flex; align-items:center; justify-content:center; max-width:100%; min-height:48px; padding:0 10px; background:none; border:0; color:#fff; text-align:center; vertical-align:middle; font:700 16px 'Anek Latin',system-ui,sans-serif; text-decoration:underline; text-underline-offset:4px; cursor:pointer }
 .av-link:disabled { opacity:.65; text-decoration:none; cursor:not-allowed }
 .av-msg { min-height:24px; font-weight:700; color:#ffe08a }
 .av-msg.err { color:#ffc2c2 }
-.av-done { margin-top:4px !important; color:#e4f7c4; font-weight:700 }
+.av-done { margin-top:4px !important; color:#e4f7c4; font-weight:700; animation:av-done-in .45s cubic-bezier(.2,.8,.2,1) both }
+@keyframes av-done-in { from { opacity:0; transform:translateY(8px) scale(.96) } }
 .av-go { width:100%; max-width:320px; min-height:56px; margin-top:12px; border:0; border-radius:99px; background:#f2a900; color:#10231a; font:800 18px 'Anek Latin',system-ui,sans-serif; cursor:pointer }
 .av-go:disabled { opacity:.7; cursor:not-allowed }
 .av-foot { font-size:14px; opacity:.85 }
@@ -54,7 +57,7 @@ const CSS = `
 .av-slot:nth-child(6) input:disabled { animation-delay:.4s }
 @keyframes av-pop { 50% { scale:1.15 } }
 @keyframes av-pulse { 50% { scale:1.2 } }
-@media (prefers-reduced-motion: reduce) { .av input { animation:none !important; transition:none } }
+@media (prefers-reduced-motion: reduce) { .av input, .av-done { animation:none !important; transition:none } }
 @media (prefers-reduced-motion: reduce) { .av-leaf { transition:none } }
 .av { isolation:isolate }
 .bg-verify { position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none }
@@ -62,6 +65,32 @@ const CSS = `
 @keyframes bg-fly { 50% { opacity:.7; transform:translate(24px,-48px) } }
 @media (max-width:420px) { .bg-verify i:nth-of-type(n+13) { display:none } }
 @media (prefers-reduced-motion: reduce) { .bg-verify { display:none } }
+/* Continue the purchase-code page's forest and warm-gold visual language. */
+.av { padding:100px 20px 88px; background:radial-gradient(ellipse at 15% 20%,#284b353d,transparent 55%),linear-gradient(125deg,#071b17,#102b23 58%,#071713); color:#f4ead4; font-family:system-ui,"Nirmala UI",sans-serif; text-align:left }
+.av-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:clamp(32px,6vw,88px); width:100%; max-width:1120px; margin:auto }
+.av-intro { max-width:520px }
+.av-eyebrow { display:flex; align-items:center; gap:10px; color:#ddc28b; font-size:.85rem; font-weight:600; letter-spacing:.12em }
+.av-intro h1 { margin:24px 0 18px; font-family:Georgia,"Nirmala UI",serif; font-size:clamp(2rem,4.5vw,3.6rem); font-weight:500; line-height:1.15; letter-spacing:-.025em }
+.av-intro>p { color:#b9c9ba; font-size:1rem; line-height:1.8; max-width:42ch }
+.av-trust { display:flex; align-items:flex-start; gap:12px; margin-top:28px; color:#d9c493; font-size:.9rem; line-height:1.6 }
+.av-trust svg,.av-eyebrow svg { flex-shrink:0 }
+.av-main { max-width:none; margin:0; padding:clamp(20px,3vw,36px); border:1px solid #d9c28c40; border-radius:24px; background:linear-gradient(135deg,#284538aa,#102b23ee); box-shadow:0 24px 60px #0004,inset 0 1px #fff1 }
+.av-key { display:grid; place-items:center; width:52px; height:52px; margin-bottom:20px; border:1px solid #ddc28b55; border-radius:14px; color:#ddc28b; background:#ddc28b0d }
+.av-main h2 { margin:0; color:#fff1d1; font-family:Georgia,"Nirmala UI",serif; font-size:clamp(1.5rem,3vw,2rem); line-height:1.3; font-weight:500 }
+.av-help { max-width:none; margin:12px 0 0!important; color:#bac9bb; font-size:.95rem; line-height:1.7 }
+.av-boxes { gap:8px; margin-top:24px }
+.av-boxes::before { background:#d9c28c55; height:2px }
+.av-leaf { width:32px }
+.av input { min-width:0; min-height:48px; height:clamp(48px,5vw,64px); aspect-ratio:auto; border-radius:12px; background:#071b16; border-color:#c8c6a342; color:#fff1d1; font-size:clamp(22px,3vw,30px) }
+.av input:focus { border-color:#e5c591; box-shadow:0 0 0 3px #e5c59126,0 0 18px #e5c59124 }
+.av-resend { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:0 4px; color:#b9c9ba; font-size:.9rem; text-align:center }
+.av-link { color:#efd6a1; font-family:inherit; font-size:.9rem }
+.av-msg,.av-done { font-size:.9rem; line-height:1.6; text-align:center }
+.av .av-go { max-width:100%; min-height:54px; border-radius:12px; padding:14px 16px; background:linear-gradient(110deg,#ccac72,#f2d9a5,#d5b57d); font:600 1rem/1.5 system-ui,"Nirmala UI",sans-serif; text-transform:none; letter-spacing:.02em; color:#172a20 }
+.av-foot { display:block; margin:24px 0 0!important; text-align:center; font-size:.85rem; color:#b9c9ba }
+html.lang-ta .av-intro h1,html.lang-ta .av-main h2 { font-family:"Noto Sans Tamil","Nirmala UI",sans-serif; line-height:1.5; letter-spacing:0 }
+@media(max-width:760px) { .av-layout { grid-template-columns:minmax(0,1fr); max-width:540px; gap:28px } .av { padding:88px 16px 80px } .av-intro h1 { margin-top:16px } .av-trust { margin-top:16px } }
+@media(max-width:360px) { .av-main { padding:16px } .av-boxes { gap:6px } }
 `;
 
 // Fireflies behind the access code page
@@ -219,12 +248,21 @@ export default function AccessCodeVerification({ onVerify, onResend }) {
     <main className="av">
       {BACKGROUND}
       <style>{CSS}</style>
-      <div className="av-main">
-        <h1>Verify your access code</h1>
+      <div className="av-layout">
+        <section className="av-intro" aria-labelledby="av-title">
+          <div className="av-eyebrow"><Leaf size={18} aria-hidden="true" />Lemora Vanam</div>
+          <h1 id="av-title">{lang === "ta" ? "உங்கள் நல்வாழ்வுப் பயணத்தின் அடுத்த படி." : "Your next step towards everyday wellbeing."}</h1>
+          <p>{lang === "ta" ? "உங்களுக்கு அனுப்பப்பட்ட அணுகல் குறியீட்டை உள்ளிட்டு உங்கள் பயணத்தைத் தொடரவும்." : "Enter the access code shared with you to continue your wellness journey."}</p>
+          <div className="av-trust"><ShieldCheck size={22} aria-hidden="true" /><span>{lang === "ta" ? "உங்கள் குறியீட்டை யாருடனும் பகிர வேண்டாம்." : "Keep your access code private. Never share it with anyone."}</span></div>
+        </section>
+      <section className="av-main" aria-labelledby="av-form-title">
+        <div className="av-key"><KeyRound size={24} aria-hidden="true" /></div>
+        <h2 id="av-form-title">Verify your access code</h2>
         <p className="av-help">Enter the 6-digit code sent to your registered WhatsApp number and email address.</p>
 
         <form onSubmit={handleSubmit} noValidate>
           <div ref={row} className="av-boxes" role="group" aria-label="6-digit verification code">
+            {isVerified && <SuccessBurst className="text-[#c4e88a]" count={12} />}
             {code.map((digit, index) => (
               <div key={index} className="av-slot">
                 <svg className={`av-leaf ${digit ? "on" : ""}`} viewBox="-6 -58 44 58" aria-hidden="true">
@@ -275,6 +313,7 @@ export default function AccessCodeVerification({ onVerify, onResend }) {
             {isSubmitting ? "Verifying..." : isVerified ? "Verified" : "Verify and continue"}
           </AnimatedButton>
         </form>
+      </section>
       </div>
 
       <p className="av-foot">Secure and private, just for you</p>

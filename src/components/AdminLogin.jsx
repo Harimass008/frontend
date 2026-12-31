@@ -12,6 +12,10 @@ export const isAdminLoggedIn = () => {
   try { return sessionStorage.getItem(AUTH_KEY) === "1"; } catch { return false; }
 };
 
+export const clearAdminSession = () => {
+  try { sessionStorage.removeItem(AUTH_KEY); } catch { /* ignore */ }
+};
+
 export function RequireAdmin({ children }) {
   return isAdminLoggedIn() ? children : <Navigate to="/adminlogin" replace />;
 }
@@ -310,7 +314,7 @@ export default function AdminLogin() {
                         Password
                         <input name="password" type={show ? "text" : "password"} defaultValue={ADMIN_CREDENTIALS.password} autoComplete="current-password" required className={field} />
                       </label>
-                      <button type="button" onClick={() => setShow(!show)} aria-pressed={show} className="absolute bottom-1 right-1 h-10 rounded-lg px-3 text-xs font-semibold text-[#e5bb72] hover:bg-white/10">
+                      <button type="button" onClick={() => setShow(!show)} aria-pressed={show} className="absolute bottom-1 right-1 inline-flex h-11 min-w-11 items-center justify-center rounded-lg px-3 text-center text-xs font-semibold leading-none text-[#e5bb72] hover:bg-white/10">
                         {show ? "Hide" : "Show"}
                       </button>
                     </motion.div>

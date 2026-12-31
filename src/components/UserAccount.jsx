@@ -1,4 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { useNavigate } from "react-router-dom";
+import { googleLogout } from "@react-oauth/google";
+import { signOut } from "../data/auth";
+import { useLang } from "../i18n/context";
+import { translateText } from "../i18n/translator";
 import { emptyAddress, formatAddress, loadAddresses, saveAddresses } from "../data/delivery";
 import { getMemberPdf, listMemberPdfs, removeMemberPdf, saveMemberPdf } from "../data/memberDocuments";
 
@@ -19,13 +25,14 @@ body { display:block }
 .lv h1 { font-size:36px; font-weight:800; margin-bottom:20px; padding-bottom:4px; background:linear-gradient(90deg,#fff 30%,var(--mid)); -webkit-background-clip:text; background-clip:text; color:transparent }
 
 .lv-nav { display:flex; flex-wrap:wrap; gap:0 28px }
-.lv-nav button { min-height:44px; padding:0; background:none; border:0; border-bottom:2px solid transparent; color:#fff; font:500 16px 'Figtree','Noto Sans Tamil','Nirmala UI','Latha',system-ui,sans-serif; text-transform:capitalize; cursor:pointer }
-.lv-nav button[aria-current="page"] { border-bottom-color:var(--mid); font-weight:800 }
+.lv-nav button { position:relative; display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 2px; background:none; border:0; border-bottom:2px solid transparent; color:#fff; text-align:center; font:500 16px 'Figtree','Noto Sans Tamil','Nirmala UI','Latha',system-ui,sans-serif; text-transform:capitalize; cursor:pointer }
+.lv-nav button[aria-current="page"] { border-bottom-color:transparent; font-weight:800 }
+.lv-tab-ink { position:absolute; left:0; right:0; bottom:0; height:2px; border-radius:2px; background:var(--mid) }
 .lv-panel { padding:20px 4px; color:var(--ink) }
 .lv-panel h2 { font-size:44px; font-weight:400; letter-spacing:-.02em; text-transform:capitalize }
 .lv-msg { min-height:25px; margin:4px 0 12px !important; font-weight:700; color:var(--mid) }
 
-.lv-btn { min-height:48px; padding:0 20px; border-radius:99px; border:2px solid var(--ink); background:transparent; color:var(--ink); font:700 15px 'Figtree','Noto Sans Tamil','Nirmala UI','Latha',system-ui,sans-serif; cursor:pointer; transition:transform .15s, box-shadow .2s }
+.lv-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; max-width:100%; min-height:48px; padding:8px 20px; border-radius:99px; border:2px solid var(--ink); background:transparent; color:var(--ink); text-align:center; line-height:1.3; font:700 15px 'Figtree','Noto Sans Tamil','Nirmala UI','Latha',system-ui,sans-serif; cursor:pointer; transition:transform .15s, box-shadow .2s }
 .lv-btn:hover { text-decoration:underline; transform:translateY(-1px); box-shadow:0 6px 18px color-mix(in srgb, var(--mid) 30%, transparent) }
 .lv-btn.lv-primary { background:var(--mid); border-color:var(--mid); color:var(--bg) }
 .lv-btn.lv-sun { background:var(--sun); border-color:var(--sun); color:var(--bg) }
@@ -37,7 +44,7 @@ body { display:block }
 
 .lv-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; padding:14px 0; border-bottom:1px solid var(--line) }
 .lv-row:hover { border-color:var(--mid) }
-.lv-actions { display:flex; flex-wrap:wrap; gap:8px }
+.lv-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
 .lv-note { color:var(--soft); font-size:14px }
 .lv-ok { color:var(--mid); font-weight:700 }
 .lv-wait { color:var(--sun); font-weight:700 }
@@ -49,12 +56,12 @@ body { display:block }
 .lv-check { display:flex; align-items:center; gap:10px; min-height:48px }
 .lv-check input { width:20px; height:20px; accent-color:var(--mid) }
 .lv-wide { grid-column:1/-1 }
-.lv-drop { display:flex; flex-direction:column; align-items:center; gap:8px; margin-bottom:12px; padding:32px 16px; text-align:center; border:2px dashed var(--mid); border-radius:20px; background:color-mix(in srgb, var(--mid) 12%, transparent); cursor:pointer; transition:background .2s, transform .2s }
-.lv-drop:hover, .lv-drop.lv-over { background:color-mix(in srgb, var(--mid) 24%, transparent) }
+.lv-drop { display:flex; flex-direction:column; align-items:center; gap:8px; margin-bottom:12px; padding:32px 16px; text-align:center; border:2px dashed var(--mid); border-radius:20px; background:color-mix(in srgb, var(--mid) 12%, transparent); cursor:pointer; transition:background .2s, transform .2s, box-shadow .2s }
+.lv-drop:hover, .lv-drop.lv-over { background:color-mix(in srgb, var(--mid) 24%, transparent); box-shadow:0 0 30px color-mix(in srgb, var(--mid) 18%, transparent) }
 .lv-drop.lv-over { border-style:solid; border-color:var(--sun); transform:scale(1.02) }
 .lv-drop svg { color:var(--mid) }
 .lv-drop b { font-size:22px }
-.lv-pick { display:inline-flex; align-items:center; min-height:48px; padding:0 28px; border-radius:99px; background:var(--sun); color:var(--bg); font-weight:800 }
+.lv-pick { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:0 28px; border-radius:99px; background:var(--sun); color:var(--bg); text-align:center; font-weight:800 }
 .lv-drop input { position:absolute; width:1px; height:1px; opacity:0 }
 .lv-drop:focus-within { outline:3px solid var(--sun); outline-offset:2px }
 .lv-file { flex:1; min-width:180px; overflow-wrap:anywhere }
@@ -94,7 +101,8 @@ body { display:block }
 .lv-btn:active { transform:scale(.94) }
 
 /* water ripple glass */
-.lv-panel { position:relative; overflow:hidden; margin-top:16px; padding:20px 24px; border:1px solid rgba(255,255,255,.27); border-radius:24px; background:rgba(255,255,255,.07); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:inset 0 1px 20px rgba(255,255,255,.13), 0 20px 50px rgba(0,0,0,.5) }
+.lv-panel { position:relative; overflow:hidden; margin-top:16px; padding:20px 24px; border:1px solid rgba(255,255,255,.27); border-radius:24px; background:rgba(255,255,255,.07); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:inset 0 1px 20px rgba(255,255,255,.13), 0 20px 50px rgba(0,0,0,.5); transition:border-color .3s ease, box-shadow .3s ease }
+.lv-panel:hover { border-color:rgba(255,255,255,.36); box-shadow:inset 0 1px 20px rgba(255,255,255,.16), 0 24px 60px rgba(0,0,0,.55), 0 0 34px color-mix(in srgb, var(--mid) 16%, transparent) }
 .lv-rip { position:absolute; width:20px; height:20px; margin:-10px; border-radius:50%; pointer-events:none; border:2px solid var(--lite); box-shadow:0 0 14px var(--mid), inset 0 0 14px var(--mid); animation:lv-rip 1.4s ease-out forwards }
 @keyframes lv-rip { to { transform:scale(28); opacity:0 } }
 @media (prefers-reduced-motion: reduce) { .lv-rip { display:none } }
@@ -105,7 +113,7 @@ body { display:block }
   .lv-nav button { font-size:15px }
 }
 @media (max-width:480px) { .lv { padding:72px 16px 32px } }
-@media (prefers-reduced-motion: reduce) { .bg-account i, .lv-panel, .lv-row, .lv-timeline li, .lv-stat, .lv-stat::before { animation:none } .lv-btn, .lv-row, .lv-nav button { transition:none } .lv-row:hover, .lv-timeline li:hover, .lv-nav button:hover { transform:none } }
+@media (prefers-reduced-motion: reduce) { .bg-account i, .lv-panel, .lv-row, .lv-timeline li, .lv-stat, .lv-stat::before { animation:none } .lv-btn, .lv-row, .lv-nav button, .lv-panel, .lv-drop { transition:none } .lv-row:hover, .lv-timeline li:hover, .lv-nav button:hover { transform:none } }
 `;
 
 const MEMBER = {
@@ -288,6 +296,22 @@ const ripple = (e) => {
 };
 
 export default function UserAccount() {
+  const navigate = useNavigate();
+  const { lang } = useLang();
+  const t = (text) => translateText(text, lang);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const logout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await signOut();
+      googleLogout();
+      navigate("/user", { replace: true });
+    } catch {
+      setMsg("Could not log out. Please try again.");
+      setLoggingOut(false);
+    }
+  };
   const [tab, setTab] = useState("overview");
   const [addresses, setAddresses] = useState(loadAddresses);
   const [draft, setDraft] = useState(null);
@@ -296,6 +320,7 @@ export default function UserAccount() {
   const [msg, setMsg] = useState("");
   const [dragging, setDragging] = useState(false);
   const [now] = useState(Date.now);
+  const reduce = useReducedMotion();
 
   useEffect(() => {
     listMemberPdfs().then(setPdfs).catch(() => setMsg("Could not load saved PDFs."));
@@ -399,10 +424,24 @@ export default function UserAccount() {
       <Globe3D />
       <style>{CSS}</style>
       <div className="lv-wrap">
-        <h1>Vanakkam, {MEMBER.name.split(" ")[0]}</h1>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h1>Vanakkam, {MEMBER.name.split(" ")[0]}</h1>
+          <button type="button" className="lv-btn" onClick={logout} disabled={loggingOut} aria-busy={loggingOut}>
+            {t(loggingOut ? "Logging out…" : "Log out")}
+          </button>
+        </div>
         <nav className="lv-nav" aria-label="Account sections">
           {TABS.map((t) => (
-            <button key={t} type="button" aria-current={tab === t ? "page" : undefined} onClick={() => open(t)}>{t}</button>
+            <button key={t} type="button" aria-current={tab === t ? "page" : undefined} onClick={() => open(t)}>
+              {t}
+              {tab === t && (
+                <motion.span
+                  layoutId="lv-tab-ink"
+                  className="lv-tab-ink"
+                  transition={{ duration: reduce ? 0 : 0.28, ease: [0.2, 0.8, 0.2, 1] }}
+                />
+              )}
+            </button>
           ))}
         </nav>
 

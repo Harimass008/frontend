@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { motion } from "motion/react";
 
 const BrandText = "Lemora Vanam";
+const MotionLink = motion.create(Link);
 
 export default function TopBar({
   // Core
@@ -15,8 +16,6 @@ export default function TopBar({
   showBack = false,
   onBackClick,
   backLabel = "Back",
-  // Profile
-  onProfileClick,
   // Layout
   className = "",
 }) {
@@ -27,6 +26,9 @@ export default function TopBar({
           <img
             src={logo}
             alt=""
+            width="64"
+            height="64"
+            decoding="async"
             className="h-16 w-16 object-contain"
           />
         </Link>
@@ -38,7 +40,7 @@ export default function TopBar({
         {showDashboard && (
           <Link
             to="/dashboard"
-            className="inline-flex min-h-11 items-center rounded-full border border-white/20 bg-black/30 px-4 text-sm font-semibold text-amber-100 transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e5bb72]"
+            className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-full border border-white/20 bg-black/30 px-4 text-center text-sm font-semibold text-amber-100 transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e5bb72]"
           >
             Dashboard
           </Link>
@@ -47,7 +49,7 @@ export default function TopBar({
           <button
             type="button"
             onClick={onBackClick}
-            className="inline-flex min-h-10 items-center gap-1 rounded-full border border-white/15 bg-black/30 px-3 text-sm text-amber-100 transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e5bb72]"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-black/30 px-4 text-center text-sm text-amber-100 transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e5bb72]"
           >
             <ArrowLeft size={16} aria-hidden="true" />
             {backLabel}
@@ -55,17 +57,24 @@ export default function TopBar({
         )}
       </div>
       {showProfile && (
-        <motion.button
-          type="button"
-          onClick={onProfileClick}
+        <MotionLink
+          to="/account"
           aria-label="Open profile"
           title="Open profile"
           whileHover={{ scale: 1.06 }}
           whileTap={{ scale: 0.94 }}
-          className="h-16 w-16 shrink-0 overflow-hidden rounded-full border-0 bg-transparent transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e5bb72]"
+          className="block h-16 w-16 shrink-0 overflow-hidden rounded-full border-0 bg-transparent transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e5bb72]"
         >
-          <img src={profilePhoto} alt="" className="h-full w-full rounded-full object-cover" />
-        </motion.button>
+          <img
+            src={profilePhoto}
+            alt=""
+            width="192"
+            height="288"
+            decoding="async"
+            loading="eager"
+            className="h-full w-full rounded-full object-cover object-center [image-rendering:auto]"
+          />
+        </MotionLink>
       )}
     </header>
   );

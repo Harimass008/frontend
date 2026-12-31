@@ -5,6 +5,7 @@ import { ArrowLeft, Check } from "lucide-react";
 import AnimatedButton from "./ui/AnimatedButton";
 import { useLang } from "../i18n/context";
 import { translateText } from "../i18n/translator";
+import { conditionsForGender, normalizeGender, readJourneyGender } from "../data/journey";
 
 const BRAND = "Lemora Vanam";
 const ROUTES = { back: "/wellness-needs", next: "/product-detail" };
@@ -40,6 +41,7 @@ const isAnswered = (q, a) => {
 };
 
 const applyPick = (a, id, value) => {
+  if (id === "gender") return { ...a, gender: value, healthConditions: conditionsForGender(a.healthConditions, value) };
   if (id !== "healthConditions") return { ...a, [id]: value };
   const list = a.healthConditions;
   if (list.includes(value)) return { ...a, [id]: list.filter((i) => i !== value) };
@@ -47,7 +49,7 @@ const applyPick = (a, id, value) => {
 };
 
 const buildPayload = (a) => {
-  const payload = { ...a, otherHealthConditionText: a.healthConditions.includes(OTHER) ? a.otherHealthConditionText.trim() : "" };
+  const payload = { ...a, healthConditions: conditionsForGender(a.healthConditions, a.gender), otherHealthConditionText: a.healthConditions.includes(OTHER) ? a.otherHealthConditionText.trim() : "" };
   if (a.healthConditions.includes(NO_ISSUES)) SKIP_WHEN_HEALTHY.forEach((id) => (payload[id] = ""));
   return payload;
 };
@@ -59,10 +61,12 @@ async function submitWellness(payload) {
 
 function useWellnessForm() {
   const navigate = useNavigate();
-  const referralCode = useLocation().state?.referralCode;
+  const { state } = useLocation();
+  const referralCode = state?.referralCode;
+  const [journeyGender] = useState(() => normalizeGender(state?.gender) || readJourneyGender());
   const otherRef = useRef(null);
   const timer = useRef(null);
-  const [answers, setAnswers] = useState(initialAnswers);
+  const [answers, setAnswers] = useState(() => ({ ...initialAnswers(), gender: journeyGender }));
   const [errors, setErrors] = useState({});
   const [done, setDone] = useState(false);
   const [submitError, setSubmitError] = useState("");
@@ -79,7 +83,10 @@ function useWellnessForm() {
     clear("healthConditions");
   }, [clear]);
 
-  const visible = QUESTIONS.filter((q) => !(answers.healthConditions.includes(NO_ISSUES) && SKIP_WHEN_HEALTHY.includes(q.id)));
+  const visible = QUESTIONS
+    .filter(q => !(q.id === "gender" && journeyGender))
+    .filter(q => !(answers.healthConditions.includes(NO_ISSUES) && SKIP_WHEN_HEALTHY.includes(q.id)))
+    .map(q => q.id === "healthConditions" ? { ...q, options: conditionsForGender(q.options, answers.gender) } : q);
   const count = visible.filter((q) => isAnswered(q, answers)).length;
   const back = () => navigate(ROUTES.back, { state: { referralCode } });
 
@@ -330,7 +337,7 @@ function StepDots({ questions, answers }) {
       {questions.map((q, i) => (
         <button key={q.id} type="button" title={q.q} aria-label={`Question ${i + 1}: ${q.q}`}
           onClick={() => document.getElementById(`card-${q.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}
-          className={`group grid h-7 w-7 place-items-center rounded-full ${FOCUS}`}>
+          className={`group grid h-10 w-10 place-items-center rounded-full ${FOCUS}`}>
           <span className={`h-2.5 w-2.5 rounded-full transition-transform group-hover:scale-150 ${isAnswered(q, answers) ? "bg-[#cdf28f] shadow-[0_0_8px_#8fd46a]" : "bg-white/35"}`} />
         </button>
       ))}
@@ -348,7 +355,7 @@ function ActionBar({ count, total, done, lang, onBack, onNext }) {
           <div className="h-full bg-gradient-to-r from-[#8fd46a] to-[#ffe29a] shadow-[0_0_12px_#ffe29a] transition-[width] duration-500" style={{ width: `${total ? (count / total) * 100 : 0}%` }} />
         </div>
         <div className="flex items-center justify-between gap-2 p-2.5 sm:gap-3 sm:p-3">
-          <button type="button" onClick={onBack} className={`flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-white/25 px-3 text-sm hover:bg-white/10 sm:px-5 ${FOCUS}`}>
+          <button type="button" onClick={onBack} className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-white/25 px-3 text-center text-sm hover:bg-white/10 sm:px-5 ${FOCUS}`}>
             <ArrowLeft size={16} />
             Back
           </button>

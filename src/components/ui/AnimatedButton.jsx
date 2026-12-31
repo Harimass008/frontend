@@ -1,4 +1,4 @@
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { ArrowRight } from "lucide-react";
 
 const VARIANTS = {
@@ -20,21 +20,23 @@ export default function AnimatedButton({
   ...props
 }) {
   const content = children ?? label;
+  const reduce = useReducedMotion();
 
   return (
     <motion.button
+      data-own-motion
       type="button"
       onClick={onClick}
       initial="rest"
       animate="rest"
-      whileHover="hover"
-      whileFocus="hover"
-      whileTap={{ scale: 0.96 }}
+      whileHover={reduce ? undefined : "hover"}
+      whileFocus={reduce ? undefined : "hover"}
+      whileTap={reduce ? undefined : { scale: 0.96 }}
       variants={{
         rest: { scale: 1 },
         hover: { scale: 1.05, transition: { type: "spring", stiffness: 300, damping: 20 } },
       }}
-      className={`relative inline-flex items-center justify-center gap-3 rounded-full px-8 py-3 text-sm font-semibold uppercase tracking-[0.18em] shadow-[0_10px_30px_-12px_rgba(229,187,114,.7)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e5bb72] ${VARIANTS[variant]} ${className}`}
+      className={`relative inline-flex min-h-11 max-w-full items-center justify-center gap-3 rounded-full px-8 py-3 text-center text-sm font-semibold uppercase tracking-[0.18em] shadow-[0_10px_30px_-12px_rgba(229,187,114,.7)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e5bb72] ${VARIANTS[variant]} ${className}`}
       {...props}
     >
       {/* spark dots that pop on hover */}
@@ -51,12 +53,12 @@ export default function AnimatedButton({
         />
       ))}
 
-      <span className="relative">{content}</span>
+      <span className="relative min-w-0">{content}</span>
 
       {withArrow && (
         <motion.span
           aria-hidden="true"
-          className="relative grid place-items-center"
+          className="relative grid shrink-0 place-items-center"
           variants={{ rest: { x: 0 }, hover: { x: 4 } }}
         >
           <ArrowRight size={18} />

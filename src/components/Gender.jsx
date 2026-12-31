@@ -1,11 +1,12 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { forwardRef, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion, AnimatePresence, MotionConfig, useMotionValue, useSpring, useTransform, useReducedMotion } from "motion/react";
+import { motion, MotionConfig, useReducedMotion } from "motion/react";
 import { Check, Leaf, RotateCcw } from "lucide-react";
 import male from "../assets/Male.png";
 import female from "../assets/Female.png";
 import AnimatedButton from "./ui/AnimatedButton";
 import { useLang } from "../i18n/context";
+import { saveJourneyGender } from "../data/journey";
 
 const NEXT_PAGE = "/user";
 const LEAVE_MS = 450;
@@ -13,9 +14,66 @@ const BG = "#0a1c1e";
 const SERIF = "font-['Fraunces',Georgia,serif]";
 const EASE = [0.2, 0.8, 0.2, 1];
 
+const CARD_EASE = "ease-[cubic-bezier(0.2,0.8,0.2,1)]";
+
+/**
+ * One arch-framed choice. A toggle button: state is exposed with aria-pressed,
+ * and the card never unmounts when the other one is chosen.
+ */
+const IllustratedChoiceCard = forwardRef(function IllustratedChoiceCard(
+  { img, tint, label, ariaLabel, line, status, selected, quiet, disabled, tracked, onSelect },
+  ref,
+) {
+  return (
+    <button
+      ref={ref}
+      type="button"
+      aria-pressed={selected}
+      aria-label={ariaLabel}
+      disabled={disabled}
+      onClick={onSelect}
+      className={`group flex min-w-0 flex-col items-center rounded-[999px_999px_1rem_1rem] text-center transition-transform duration-300 ${CARD_EASE} focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-[#f1ead7] enabled:cursor-pointer disabled:cursor-wait motion-reduce:transition-none ${
+        selected ? "-translate-y-1.5 motion-reduce:translate-y-0" : "enabled:hover:-translate-y-1 motion-reduce:enabled:hover:translate-y-0"
+      }`}
+    >
+      <span
+        className={`relative block h-[clamp(170px,calc(100svh_-_460px),290px)] sm:h-[clamp(170px,calc(100svh_-_460px),380px)] w-full overflow-hidden rounded-[999px_999px_1.5rem_1.5rem] bg-[#0d2a27] transition-[border-color,box-shadow] duration-300 group-disabled:border-dashed motion-reduce:transition-none ${
+          selected
+            ? "border-[3px] border-[#e9b95a] shadow-[0_0_34px_rgba(233,185,90,0.4)]"
+            : "border-2 border-[#e9b95a]/45 group-enabled:group-hover:border-[#e9b95a]"
+        }`}
+      >
+        {/* selection reveal */}
+        <span
+          aria-hidden="true"
+          className={`absolute inset-0 origin-bottom transition-transform duration-500 ${CARD_EASE} motion-reduce:transition-none ${selected ? "scale-y-100" : "scale-y-[0.28]"}`}
+          style={{ background: `linear-gradient(to top, ${tint}66, transparent)` }}
+        />
+        <img
+          src={img}
+          alt=""
+          draggable={false}
+          decoding="async"
+          className={`absolute inset-x-0 bottom-0 h-[calc(100%-52px)] w-full object-contain object-bottom px-2 transition-opacity duration-300 motion-reduce:transition-none ${quiet ? "opacity-60" : ""}`}
+        />
+        <span aria-hidden="true" className="pointer-events-none absolute inset-[7px] rounded-[999px_999px_1.1rem_1.1rem] border border-[#e9b95a]/30" />
+        <span
+          aria-hidden="true"
+          className={`absolute left-1/2 top-3.5 flex size-8 -translate-x-1/2 items-center justify-center rounded-full bg-[#e9b95a] text-[#0a1c1e] transition-[opacity,scale] duration-300 motion-reduce:transition-none ${selected ? "scale-100 opacity-100" : "scale-[0.6] opacity-0"}`}
+        >
+          <Check size={18} strokeWidth={3.5} />
+        </span>
+      </span>
+      <span className={`mt-3 text-xl font-bold sm:text-3xl ${SERIF}`}>{label}</span>
+      <span className={`mt-0.5 text-xs leading-normal text-[#b9c9a3] sm:text-base ${SERIF} ${tracked ? "italic" : ""}`}>{line}</span>
+      <span className={`mt-1.5 max-w-full text-xs font-bold text-[#e9b95a] [overflow-wrap:anywhere] ${tracked ? "tracking-[0.2em]" : ""}`}>{status}</span>
+    </button>
+  );
+});
+
 const OPTIONS = [
-  { id: "male", img: male, tint: "#a8d684", shape: "rounded-[999px_999px_2rem_2rem]" },
-  { id: "female", img: female, tint: "#f7cd73", shape: "rounded-[999px_999px_2rem_2rem]" },
+  { id: "male", img: male, tint: "#a8d684" },
+  { id: "female", img: female, tint: "#f7cd73" },
 ];
 
 const COPY = {
@@ -81,17 +139,12 @@ export default function Gender() {
   const reduce = useReducedMotion();
   const timer = useRef(0);
   const [chosen, setChosen] = useState(null);
-  const [hover, setHover] = useState(null);
+  const cards = useRef({});
   const [leaving, setLeaving] = useState(false);
   const ta = lang === "ta";
   const t = COPY[ta ? "ta" : "en"];
   const track = (cls) => (ta ? "" : cls);
   const leaveMs = reduce ? 0 : LEAVE_MS;
-
-  /* mouse parallax for the figures */
-  const mx = useMotionValue(0);
-  const x = useTransform(useSpring(mx, { stiffness: 60, damping: 18 }), [-1, 1], [14, -14]);
-  const move = (e) => e.pointerType === "mouse" && !reduce && mx.set((e.clientX / window.innerWidth - 0.5) * 2);
 
   useEffect(() => {
     if (!document.getElementById("lv-fonts")) {
@@ -112,23 +165,25 @@ export default function Gender() {
 
   const next = () => {
     if (!chosen || leaving) return;
+    saveJourneyGender(chosen);
     setLeaving(true);
     timer.current = setTimeout(() => navigate(`${NEXT_PAGE}?gender=${chosen}`, { state: { gender: chosen } }), leaveMs);
   };
 
+  /* "Choose again" removes itself, so hand focus back to the card that was chosen */
   const reset = () => {
+    cards.current[chosen]?.focus();
     setChosen(null);
-    setHover(null);
   };
 
   return (
     <MotionConfig reducedMotion="user">
-      <main onPointerMove={move} style={{ transitionDuration: `${leaveMs}ms` }}
-        className={`relative isolate flex min-h-[100svh] w-full flex-col items-center justify-center overflow-hidden px-4 py-6 text-center text-[#f1ead7] transition-opacity ${leaving ? "opacity-0" : "opacity-100"}`}>
+      <main style={{ transitionDuration: `${leaveMs}ms` }}
+        className={`relative isolate flex min-h-[100dvh] w-full min-w-0 max-w-full flex-col items-center justify-center overflow-x-clip px-4 py-6 text-center text-[#f1ead7] transition-opacity ${leaving ? "opacity-0" : "opacity-100"}`}>
         <style>{CSS}</style>
         <Forest />
 
-        <motion.header initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE }} className="mt-14 sm:mt-8">
+        <motion.header initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE }} className="mt-14 max-w-full sm:mt-8">
           <p className={`flex items-center justify-center gap-2 text-xs font-semibold tracking-[0.3em] text-[#b9c9a3]`}>
             <Leaf size={13} aria-hidden="true" /> LEMORA VANAM
           </p>
@@ -136,49 +191,35 @@ export default function Gender() {
           <p className={`mx-auto mt-2 max-w-md text-sm text-[#b9c9a3] sm:text-base ${SERIF} ${ta ? "" : "italic"}`}>{t.subtitle}</p>
         </motion.header>
 
-        {/* two forest doorways; the chosen one glides to the centre */}
-        <div role="group" aria-label={t.group} className="relative mt-4 flex w-full max-w-2xl items-stretch justify-center gap-3 sm:mt-6 sm:gap-10">
-          <AnimatePresence mode="popLayout" initial={false}>
-            {OPTIONS.filter((o) => !chosen || o.id === chosen).map(({ id, img, tint, shape }) => {
-              const active = chosen === id;
-              const lit = active || hover === id;
-              return (
-                <motion.button key={id} layout type="button" aria-pressed={active} aria-label={t.aria[id]}
-                  onClick={() => setChosen(id)}
-                  onPointerEnter={() => setHover(id)} onPointerLeave={() => setHover(null)}
-                  onFocus={(e) => e.currentTarget.matches(":focus-visible") && setHover(id)} onBlur={() => setHover(null)}
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: hover && !chosen && !lit ? 0.55 : 1, scale: 1, y: lit ? -8 : 0 }}
-                  exit={{ opacity: 0, scale: 0.6, rotate: id === "male" ? -8 : 8 }}
-                  transition={{ duration: 0.6, ease: EASE }}
-                  className="flex w-1/2 max-w-[17rem] flex-col items-center focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-[#e9b95a]"
-                >
-                  <span className={`relative block h-[clamp(120px,calc(100svh_-_500px),480px)] w-full overflow-hidden border-2 bg-[#0a1c1e]/60 transition-[border-color,box-shadow] duration-500 sm:h-[clamp(200px,calc(100svh_-_420px),480px)] ${shape} ${lit ? "border-[#e9b95a] shadow-[0_0_45px_rgba(233,185,90,.45)]" : "border-[#e9b95a]/30"}`}>
-                    <motion.span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-full origin-bottom" initial={false}
-                      animate={{ scaleY: lit ? 1 : 0.3 }} transition={{ duration: 0.8, ease: EASE }}
-                      style={{ background: `linear-gradient(to top, ${tint}66, transparent)` }} />
-                    <motion.img src={img} alt="" draggable={false} style={{ x }} animate={{ scale: lit ? 1.06 : 1 }}
-                      className="absolute inset-x-0 bottom-0 h-[92%] w-full origin-bottom object-contain object-bottom" />
-                  </span>
-                  <span className={`mt-3 text-xl font-bold sm:mt-4 sm:text-3xl ${SERIF}`}>{t.label[id]}</span>
-                  <span className={`mt-1 text-xs text-[#b9c9a3] sm:text-base ${SERIF} ${ta ? "" : "italic"}`}>{t.line[id]}</span>
-                  <span className={`mt-2 flex items-center gap-1.5 text-xs font-semibold text-[#e9b95a] ${track("tracking-[0.25em]")}`}>
-                    {active && <Check size={13} aria-hidden="true" />}{active ? t.selected : t.select}
-                  </span>
-                </motion.button>
-              );
-            })}
-          </AnimatePresence>
+        {/* two forest doorways; both stay in place so the choice can be switched directly */}
+        <div role="group" aria-label={t.group} className="mt-6 grid w-full max-w-[40rem] [@media(max-height:500px)]:max-w-[30rem] grid-cols-2 items-start gap-3 sm:gap-12">
+          {OPTIONS.map(({ id, img, tint }) => (
+            <IllustratedChoiceCard
+              key={id}
+              ref={(node) => { cards.current[id] = node; }}
+              img={img}
+              tint={tint}
+              label={t.label[id]}
+              ariaLabel={t.aria[id]}
+              line={t.line[id]}
+              status={chosen === id ? t.selected : t.select}
+              selected={chosen === id}
+              quiet={Boolean(chosen) && chosen !== id}
+              disabled={leaving}
+              tracked={!ta}
+              onSelect={() => setChosen(id)}
+            />
+          ))}
         </div>
 
-        <div aria-live="polite" className="mt-3 flex min-h-[72px] w-full flex-col items-center gap-2 sm:mt-5 sm:min-h-[96px] sm:gap-3">
+        <div aria-live="polite" className="mt-4 flex min-h-[108px] w-full flex-col items-center gap-2">
           {chosen ? (
-            <motion.div key={chosen} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="flex w-full flex-col items-center gap-3">
+            <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="flex w-full flex-col items-center gap-3">
               <AnimatedButton type="button" onClick={next} disabled={leaving} withArrow
-                className={`min-h-12 w-full max-w-[18rem] self-start flex-wrap gap-2 px-3 py-2 text-center text-xs leading-snug text-[#1a2a1c] sm:min-h-14 sm:w-fit sm:self-center sm:px-12 sm:py-3 sm:text-sm ${ta ? "normal-case tracking-normal" : track("tracking-[0.18em]")}`}>
+                className={`min-h-12 w-full max-w-[18rem] self-center flex-wrap gap-2 px-3 py-2 text-center text-xs leading-snug text-[#1a2a1c] sm:min-h-14 sm:w-fit sm:max-w-full sm:px-12 sm:py-3 sm:text-sm ${ta ? "normal-case tracking-normal" : track("tracking-[0.18em]")}`}>
                 {t.cont[chosen]}
               </AnimatedButton>
-              <button type="button" onClick={reset} disabled={leaving} className="flex items-center gap-1.5 text-xs text-[#b9c9a3] underline underline-offset-4 hover:text-[#f1ead7] focus-visible:outline-2 focus-visible:outline-[#e9b95a]">
+              <button type="button" onClick={reset} disabled={leaving} className="flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-center text-sm text-[#b9c9a3] underline underline-offset-4 hover:text-[#f1ead7] focus-visible:outline-2 focus-visible:outline-[#e9b95a]">
                 <RotateCcw size={12} aria-hidden="true" /> {t.again}
               </button>
             </motion.div>

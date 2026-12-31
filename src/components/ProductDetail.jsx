@@ -12,7 +12,7 @@ import { splitGraphemes, translateText } from "../i18n/translator";
 /* ============================ Settings ============================ */
 
 const NEXT_PAGE = "/recommendation"; // "Continue" opens this page
-const PRODUCT_NAME = "[Official Product Name]";
+const PRODUCT_NAME = "Lemora Vanam";
 
 /* scale: image chinnadha therinja 1.2 / 1.35, perusa irundha 0.9 */
 const STORIES = [
@@ -61,6 +61,12 @@ const css = `
 .ol { color: transparent; -webkit-text-stroke: 1.5px rgba(241,234,215,.6) }
 /* Short / landscape screens: keep the scroll stages and the final screen inside one viewport */
 @media (max-height: 540px) and (max-width: 1023px) {
+  .pd-hotspots {
+    --pd-hotspot-herbal: 0%;
+    --pd-hotspot-fibre: 0%;
+    --pd-hotspot-protein: 100%;
+    --pd-hotspot-balance: 100%;
+  }
   .pd-stage-grid { padding-top: 0.5rem; padding-bottom: 0.5rem; gap: 0.25rem; }
   .pd-frame { height: 31svh; }
   .pd-title-slot { height: 2.5rem; }
@@ -190,7 +196,7 @@ function IngredientHotspots() {
     const current = INGREDIENTS.find((item) => item.id === active);
 
     return (
-        <div className="absolute inset-0 z-30 hidden sm:block">
+        <div className="pd-hotspots absolute inset-0 z-30 hidden sm:block">
             <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full text-[#e9b95a]" fill="none">
                 {current && (
                     <motion.path
@@ -214,15 +220,13 @@ function IngredientHotspots() {
                     <motion.button
                         key={item.id}
                         type="button"
+                        data-own-motion
                         aria-label={`${item.label}: ${item.note}`}
                         aria-expanded={open}
                         onClick={() => setActive(open ? null : item.id)}
-                        onPointerDown={(e) => e.preventDefault()}
-                        whileHover={{ scale: 1.2 }}
-                        whileTap={{ scale: 0.92 }}
-                        className={`absolute z-30 grid h-9 w-9 place-items-center rounded-full border transition-colors duration-300 ${FOCUS} ${open ? "border-[#e9b95a] bg-[#e9b95a] text-[#1a2a1c] shadow-[0_0_16px_rgba(233,185,90,.6)]" : "border-[#e9b95a]/60 bg-[#0f1d16]/70 text-[#e9b95a] backdrop-blur"
+                        className={`absolute z-30 grid h-9 w-9 place-items-center rounded-full border transition-colors duration-300 before:absolute before:-inset-1 before:rounded-full before:content-[''] ${FOCUS} ${open ? "border-[#e9b95a] bg-[#e9b95a] text-[#1a2a1c] shadow-[0_0_16px_rgba(233,185,90,.6)]" : "border-[#e9b95a]/60 bg-[#0f1d16]/70 text-[#e9b95a] backdrop-blur"
                             }`}
-                        style={{ left: `${item.x}%`, top: `${item.y}%`, x: "-50%", y: "-50%" }}
+                        style={{ left: `${item.x}%`, top: `var(--pd-hotspot-${item.id}, ${item.y}%)`, x: "-50%", y: "-50%" }}
                     >
                         <item.Icon size={15} aria-hidden="true" />
                     </motion.button>
@@ -301,8 +305,8 @@ function ProductShowcase({ image, alt, reduce }) {
                         />
                     </div>
 
-                    <IngredientHotspots />
                 </motion.div>
+                <IngredientHotspots />
             </div>
         </motion.div>
     );
@@ -513,7 +517,7 @@ function Stories({ scrollerRef, reduce }) {
                             aria-selected={i === active}
                             aria-label={s.title}
                             onClick={() => goTo(i)}
-                            className={`relative flex h-8 w-6 items-center justify-center ${FOCUS}`}
+                            className={`relative flex h-11 w-10 items-center justify-center ${FOCUS}`}
                         >
                             {i === active ? (
                                 <motion.span
@@ -565,7 +569,7 @@ export default function ProductDetail() {
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.7, delay: 0.1 }}
-                    className="mx-auto flex max-w-6xl flex-wrap items-start justify-between gap-3 px-5 pt-3 sm:px-8 sm:pt-4 lg:px-10"
+                    className="mx-auto flex max-w-6xl flex-wrap items-start justify-between gap-3 px-5 pt-20 sm:px-8 lg:px-10"
                 >
                     <div className="flex items-center gap-3">
                     </div>

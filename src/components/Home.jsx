@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AnimatePresence, MotionConfig, motion, useScroll } from "motion/react";
-import { Baby, Briefcase, GraduationCap, Sun } from "lucide-react";
+import { MotionConfig, motion, useScroll } from "motion/react";
+import { Baby, Briefcase, GraduationCap, Menu, Sun, X } from "lucide-react";
 import Logo from "./ui/Logo";
 import AnimatedButton from "./ui/AnimatedButton";
 import EmptySpaceDesign from "./ui/EmptySpaceDesign";
@@ -9,11 +9,11 @@ import { useLang } from "../i18n/context";
 import { translateText } from "../i18n/translator";
 
 const NEXT_PAGE = "/gen";
-const LOAD_MS = 2600;
 const EASE = [0.2, 0.8, 0.2, 1];
 const SERIF = "font-['Fraunces',serif]";
+const NAV_LABEL = "text-[11px] font-semibold uppercase tracking-[0.08em] text-[#e5bb72] sm:text-xs sm:tracking-[0.25em]";
 const LABEL = "text-xs font-semibold uppercase tracking-[0.25em] text-[#e5bb72]";
-const WRAP = "relative mx-auto max-w-5xl px-5 py-24 md:px-12";
+const WRAP = "relative mx-auto w-full min-w-0 max-w-5xl px-5 py-24 md:px-12";
 
 const STAGES = [
   ["Little ones", "Roots of health.", "Gentle, wholesome nutrition that helps young minds and bodies grow strong."],
@@ -34,8 +34,15 @@ const LIST = [
 const CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,400&display=swap');
 html { scroll-behavior: smooth }
+/* Hide the document scrollbar only while Home is mounted; keep native scrolling. */
+html:has(.hm-page), body:has(.hm-page) { scrollbar-width:none; }
+html:has(.hm-page)::-webkit-scrollbar, body:has(.hm-page)::-webkit-scrollbar { display:none; width:0; height:0; }
+.hm-page { min-width:0; max-width:100%; min-height:100dvh; }
+.hm-page :where(h1,h2,p,a,button,footer span) { overflow-wrap:anywhere; }
+.hm-page :where(header,nav,section,article) { min-width:0; max-width:100%; }
+.hm-page #join button { max-width:100%; white-space:normal; }
 @keyframes hm-foil { to { background-position: 100% 50% } }
-.hm-title { background: linear-gradient(100deg,#e5bb72,#fdf0cd,#a9c98a,#fdf0cd,#e5bb72); background-size:250% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; animation: hm-foil 6s ease-in-out infinite alternate }
+.hm-title { background: linear-gradient(100deg,#ffe2a3,#fffaf0,#d9edbd,#fffaf0,#ffd88a); background-size:250% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; filter: drop-shadow(0 1px 2px rgba(2,10,12,.95)) drop-shadow(0 0 14px rgba(2,10,12,.75)); animation: hm-foil 6s ease-in-out infinite alternate }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto } .hm-title { animation:none } }
 `;
 
@@ -245,77 +252,79 @@ function Background() {
   return <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none fixed left-0 top-0 -z-10 h-[100lvh] w-full bg-[#0a1c1e]" />;
 }
 
-function Loader() {
-  return (
-    <motion.div
-      role="status"
-      aria-label="Loading"
-      className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-8 bg-[#0a1c1e]"
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.7 }}
-    >
-      <motion.div
-        initial={{ scale: 0.08, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: 2.2, ease: EASE }}
-      >
-        <Logo
-          size="xl"
-          className="h-[min(30vh,50vw)] w-auto drop-shadow-[0_0_30px_rgba(229,187,114,.6)]"
-        />
-      </motion.div>
-      <span className="h-px w-40 bg-[#e5bb72]/20">
-        <motion.span
-          className="block h-full origin-left bg-[#e5bb72]"
-          initial={{ scaleX: 0 }}
-          animate={{ scaleX: 1 }}
-          transition={{ duration: LOAD_MS / 1000 }}
-        />
-      </span>
-    </motion.div>
-  );
-}
-
 /* Leaf-style CTA replaced by the reusable AnimatedButton component (see ./ui/AnimatedButton) */
 
 export default function Home() {
   const navigate = useNavigate();
   const { lang } = useLang();
   const t = (s) => translateText(s, lang);
-  const [loading, setLoading] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
   const { scrollYProgress } = useScroll();
   const lineRef = useRef(null);
   /* timeline line grows while this block scrolls past */
   const { scrollYProgress: lineProgress } = useScroll({ target: lineRef, offset: ["start 75%", "end 60%"] });
 
   useEffect(() => {
-    const id = setTimeout(() => setLoading(false), LOAD_MS);
-    return () => clearTimeout(id);
-  }, []);
+    if (!menuOpen) return;
+    const onKey = (e) => { if (e.key === "Escape") setMenuOpen(false); };
+    const onResize = () => { if (window.innerWidth >= 640) setMenuOpen(false); };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [menuOpen]);
 
   const enter = (delay) => ({
     initial: { opacity: 0, y: 24 },
-    animate: loading ? { opacity: 0, y: 24 } : { opacity: 1, y: 0 },
+    animate: { opacity: 1, y: 0 },
     transition: { duration: 0.9, delay, ease: EASE },
   });
 
   return (
     <MotionConfig reducedMotion="user">
       <style>{CSS}</style>
-      <AnimatePresence>{loading && <Loader />}</AnimatePresence>
 
-      <main className="relative isolate w-full text-[#f2ecdd] [overflow-x:clip]">
+      <main className="hm-page relative isolate w-full text-[#f2ecdd] [overflow-x:clip]">
         <EmptySpaceDesign />
         <Background />
         <motion.div aria-hidden="true" className="fixed inset-x-0 top-0 z-[60] h-[2px] origin-left bg-[#e5bb72]" style={{ scaleX: scrollYProgress }} />
 
-        <header className="absolute inset-x-0 top-0 z-50 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-5 md:px-12">
-          
-          <nav aria-label="Page sections" className="ml-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-1 pl-16 sm:gap-x-8">
+        <header className="absolute inset-x-0 top-0 z-50 flex items-center justify-between gap-x-4 px-4 py-4 sm:px-5 sm:py-5 md:px-12">
+          <nav aria-label="Page sections" className="ml-auto hidden min-w-0 items-center justify-end gap-x-8 sm:flex md:gap-x-10">
             {["why", "journey", "vision", "join"].map((id) => (
-              <a key={id} href={`#${id}`} className={`${LABEL} hover:text-[#fff6dc]`}>{t(id[0].toUpperCase() + id.slice(1))}</a>
+              <a key={id} href={`#${id}`} className={`${NAV_LABEL} inline-flex min-h-11 shrink-0 items-center justify-center rounded-full px-1.5 text-center transition-colors hover:text-[#fff6dc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e5bb72]`}>{t(id[0].toUpperCase() + id.slice(1))}</a>
             ))}
           </nav>
+          <button
+            type="button"
+            aria-label={t(menuOpen ? "Close menu" : "Open menu")}
+            aria-expanded={menuOpen}
+            aria-controls="home-mobile-menu"
+            onClick={() => setMenuOpen((open) => !open)}
+            className="ml-auto inline-grid h-11 w-11 shrink-0 place-items-center rounded-full border border-[#e5bb72]/35 bg-[#06191a]/60 text-[#e5bb72] backdrop-blur-md transition-colors hover:text-[#fff6dc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e5bb72] sm:hidden"
+          >
+            {menuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+          </button>
+          {menuOpen && (
+            <nav
+              id="home-mobile-menu"
+              aria-label="Page sections"
+              className="absolute right-4 top-[4.25rem] z-50 flex min-w-[11rem] max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-2xl border border-[#e5bb72]/30 bg-[#051817]/95 px-2 py-2 shadow-[0_18px_45px_rgba(0,0,0,.55)] backdrop-blur-md sm:hidden"
+            >
+              {["why", "journey", "vision", "join"].map((id) => (
+                <a
+                  key={id}
+                  href={`#${id}`}
+                  onClick={() => setMenuOpen(false)}
+                  className={`${LABEL} inline-flex min-h-11 items-center justify-start rounded-xl px-4 text-left transition-colors hover:bg-[#e5bb72]/10 hover:text-[#fff6dc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e5bb72]`}
+                >
+                  {t(id[0].toUpperCase() + id.slice(1))}
+                </a>
+              ))}
+            </nav>
+          )}
         </header>
 
         {/* HERO: centred logo */}
@@ -332,7 +341,7 @@ export default function Home() {
           <motion.p {...enter(0.5)} className={`relative text-xl italic md:text-2xl ${SERIF}`}>
             {t("Nourishment for Every Generation")}
           </motion.p>
-          <motion.a {...enter(0.8)} href="#why" className={`relative mt-8 ${LABEL}`}>{t("Scroll to explore")}</motion.a>
+          <motion.a {...enter(0.8)} href="#why" className={`relative mt-6 inline-flex min-h-11 items-center justify-center rounded-full px-3 text-center ${LABEL} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e5bb72]`}>{t("Scroll to explore")}</motion.a>
         </section>
 
         <section id="why" className={WRAP}>
@@ -398,7 +407,7 @@ export default function Home() {
               {t("Nourishment for Every Generation")}
             </h2>
             {/* main call to action */}
-            <AnimatedButton label={t("Begin Your Family Wellness")} onClick={() => navigate(NEXT_PAGE)} />
+            <AnimatedButton label={t("Begin Your Family Wellness")} onClick={() => navigate(NEXT_PAGE)} className="mt-6 px-5 py-3 text-center text-xs leading-snug sm:mt-8 sm:px-8 sm:text-sm" />
             <p className={`mt-6 italic text-[#cfe1d7] ${SERIF}`}>{t("Takes less than a minute")}</p>
           </motion.div>
 
@@ -407,7 +416,7 @@ export default function Home() {
             <div className="flex flex-wrap items-center justify-between gap-4">
               <span className={LABEL}>© Lemora Vanam</span>
               <span className={LABEL}>Ancient • Mystery • Nature</span>
-              <a href="#top" className={`${LABEL} hover:text-[#fff6dc]`}>Back to top ↑</a>
+              <a href="#top" className={`${LABEL} inline-flex min-h-11 items-center justify-center rounded-full px-2 text-center transition-colors hover:text-[#fff6dc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e5bb72]`}>Back to top ↑</a>
             </div>
           </footer>
         </section>

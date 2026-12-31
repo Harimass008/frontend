@@ -1,7 +1,8 @@
 import React, { memo, useDeferredValue, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Ban, Check, Clock, Hourglass, Search, ShieldCheck, Ticket, UserRound, X } from "lucide-react";
+import { Ban, Check, Clock, Hourglass, LogOut, Search, ShieldCheck, Ticket, X } from "lucide-react";
 import logo from "../assets/logo.png"; // unga logo path
+import { clearAdminSession } from "./AdminLogin";
 
 const member = (n, name, email, plan, status, joined, referrals) =>
   ({ id: `LV-2026-0${n}`, name, email, plan, status, joined, referrals });
@@ -76,7 +77,7 @@ const Backdrop = memo(function Backdrop() {
 });
 
 const card = "rounded-2xl border border-[#f4efe3]/15 bg-[#051a16]/70 backdrop-blur-sm";
-const btn = "inline-flex items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition hover:brightness-125 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f5b83d]";
+const btn = "inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-2 text-center text-xs leading-none transition hover:brightness-125 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f5b83d]";
 
 export default function AdminConsole() {
   const navigate = useNavigate();
@@ -136,13 +137,17 @@ export default function AdminConsole() {
       <Backdrop />
 
       <aside className="space-y-7 border-b border-[#f4efe3]/15 p-6 pt-16 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:border-b-0 lg:border-r">
-        <div className="flex justify-between">
-          {/* <button type="button" onClick={() => navigate("/dashboard")} className={`${btn} border-transparent`}>
-            <ArrowLeft className="h-3.5 w-3.5" /> Dashboard
-          </button> */}
-          {/* <button type="button" onClick={() => navigate("/account")} className={`${btn} border-transparent`}>
-            <UserRound className="h-3.5 w-3.5" /> Account
-          </button> */}
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => {
+              clearAdminSession();
+              navigate("/adminlogin", { replace: true });
+            }}
+            className={`${btn} border-[#f5b83d]/50 text-[#f5b83d]`}
+          >
+            <LogOut className="h-3.5 w-3.5" /> Logout
+          </button>
         </div>
 
         <div className="flex items-center gap-3">
@@ -166,7 +171,7 @@ export default function AdminConsole() {
             const Icon = TONE[s].icon;
             return (
               <li key={s}>
-                <button type="button" aria-pressed={filter === s} onClick={() => setFilter(filter === s ? "All" : s)} className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-[#f4efe3]/10 ${filter === s ? "bg-[#f4efe3]/15" : ""}`}>
+                <button type="button" aria-pressed={filter === s} onClick={() => setFilter(filter === s ? "All" : s)} className={`flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm hover:bg-[#f4efe3]/10 ${filter === s ? "bg-[#f4efe3]/15" : ""}`}>
                   <Icon className="h-4 w-4" style={{ color: TONE[s].color }} />
                   {s}
                   <span className="ml-auto text-xs">{count(s)}</span>
@@ -203,7 +208,7 @@ export default function AdminConsole() {
                 <h3 className="av-serif mt-2 text-xl">{current.name}</h3>
                 <p className="text-xs text-[#f4efe3]/65">{current.email}</p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => resolve(current, true)} className={`${btn} border-[#f5b83d] bg-[#f5b83d] font-semibold text-[#051a16]`}>
                   <Check className="h-3.5 w-3.5" /> Approve
                 </button>
@@ -239,7 +244,7 @@ export default function AdminConsole() {
                   <Icon className="h-3.5 w-3.5" /> {m.status}
                 </span>
                 <span className="text-xs">{m.referrals} referrals</span>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   {m.status !== "Active" && (
                     <button type="button" onClick={() => setStatus(m.id, "Active")} className={`${btn} border-[#5bc79b]/50 text-emerald-200`}>
                       <Check className="h-3.5 w-3.5" /> Activate
@@ -259,7 +264,7 @@ export default function AdminConsole() {
       </main>
 
       {toast && (
-        <div role="status" className="av-in fixed bottom-6 right-6 z-50 rounded-full border border-[#f5b83d]/50 bg-[#051a16] px-4 py-2.5 text-xs">
+        <div role="status" className="av-in fixed bottom-20 right-4 z-50 max-w-[calc(100vw-2rem)] rounded-full border border-[#f5b83d]/50 bg-[#051a16] px-4 py-2.5 text-center text-xs sm:right-6">
           {toast}
         </div>
       )}

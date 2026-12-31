@@ -1,5 +1,95 @@
 @import "tailwindcss";
 
+/* Keep native scrolling available without visible scrollbar tracks,
+   including nested panels, dialogs, and form controls. */
+html,
+body,
+* {
+  scrollbar-width: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Shared responsive alignment guard. These rules only constrain overflowing
+   children; they do not alter component colours, spacing, or visual styling. */
+html,
+body,
+#root {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+main,
+section,
+article,
+form,
+header,
+footer,
+nav,
+div {
+  min-width: 0;
+}
+
+img,
+svg,
+canvas,
+video {
+  max-width: 100%;
+}
+
+@layer base {
+  button,
+  input,
+  textarea,
+  select {
+    max-width: 100%;
+  }
+}
+
+/* Reusable success leaf burst (see components/ui/SuccessBurst.jsx) */
+.success-burst i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 10px;
+  height: 7px;
+  border-radius: 100% 0;
+  background: currentColor;
+  opacity: 0;
+  animation: success-leaf 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) var(--burst-delay, 0ms) forwards;
+}
+
+@keyframes success-leaf {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--burst-angle)) translateX(0) scale(0.4);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--burst-angle)) translateX(var(--burst-distance, 72px)) scale(1) rotate(140deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .success-burst {
+    display: none;
+  }
+}
+
 /* =====================================================
    LEMORA VANAM - TAILWIND CSS V4 THEME
 ===================================================== */
@@ -418,6 +508,47 @@
   }
 }
 
+/* Keep the established layouts aligned on narrow phones and short landscape
+   screens. Content can still scroll vertically when it is taller than the
+   viewport. */
+@media (max-width: 640px) {
+  #root > div > div {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  main {
+    max-width: 100%;
+  }
+
+  main:not(.fixed) {
+    margin-inline: 0;
+  }
+
+  .hm-page > header nav {
+    padding-left: 0;
+  }
+
+  .dashboard-main > div,
+  .av-root > main {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  h1,
+  h2,
+  h3,
+  p,
+  label,
+  button,
+  a,
+  span,
+  dt,
+  dd {
+    overflow-wrap: anywhere;
+  }
+}
+
 /* =====================================================
    TEXT MOTION / GLOW EFFECTS
    Reusable effect layer added across all components.
@@ -678,4 +809,43 @@ html.lang-ta [class*="leading-["] {
    instead of pushing cards, headings or controls past the viewport. */
 html.lang-ta #root :is(h1, h2, h3, h4, h5, h6, p, li, dd, dt, label, button, a, span, strong, b, small) {
   overflow-wrap: anywhere;
+}
+
+/* Readable supporting text across routes; display headings retain their scale. */
+#root :is(.text-xs, .text-\[10px\], .text-\[11px\], .text-\[12px\]) {
+  font-size: .875rem;
+  line-height: 1.5;
+}
+#root :is(.pc-helper, .pc-card-footer, .pc-badge, .pc-footer, .pc-topnote,
+  .pc-eyebrow, .vn-note, .vn-tag, .vn-step-icon, .uf-strength-text,
+  .uf-google-separator, .uf-field-error, .uf-caps) {
+  font-size: .875rem;
+  line-height: 1.6;
+}
+#root :is(.pc-card-copy, .pc-steps p, .pc-list li, .pc-info div,
+  .pc-details-copy, .vn-subtitle, .vn-visual-copy, .lv-note) {
+  font-size: 1rem;
+  line-height: 1.7;
+}
+#root :is(.pc label, .pc-tabs button, .pc-edit, .pc-steps b,
+  .vn label, .vn-msg, .vn li, .lv-btn, .uf-link) {
+  font-size: .9375rem;
+  line-height: 1.5;
+}
+#root :is(.pc-go, .rf-btn, .uf-submit, .uf-google-test) {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+#root button svg {
+  flex-shrink: 0;
+}
+html.lang-ta #root :is(button, label, p, li) {
+  line-height: 1.65;
+}
+/* Longer navigation labels wrap below the logo on narrow screens. */
+@media (max-width:640px) {
+  .hm-page > header nav {
+    padding-left: 64px;
+    column-gap: 12px;
+  }
 }

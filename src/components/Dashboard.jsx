@@ -32,9 +32,14 @@ const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outli
 
 const CSS = `
 @keyframes logo-in { from { opacity: 0; transform: rotateY(-180deg) } to { opacity: 1; transform: none } }
-.db-card { animation: db-glow 5s ease-in-out infinite; }
-.db-item { transition: transform .2s ease, border-color .2s ease; }
-.db-item:hover { transform: translateX(6px); border-color: rgba(232,184,74,.55); }
+.db-card { animation: db-glow 5s ease-in-out infinite; transition: transform .3s ease, border-color .3s ease; }
+.db-card:hover { transform: translateY(-3px); border-color: rgba(232,184,74,.55); }
+.db-item { transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
+.db-item:hover { transform: translateX(6px); border-color: rgba(232,184,74,.55); box-shadow: 0 8px 24px rgba(0,0,0,.25), 0 0 20px rgba(232,184,74,.12); }
+.db-agree { transition: border-color .2s ease, box-shadow .2s ease; }
+.db-agree:focus-within { box-shadow: 0 0 0 3px rgba(232,184,74,.22), 0 0 20px rgba(232,184,74,.16); }
+.db-error { animation: db-error-in .25s ease both; }
+@keyframes db-error-in { from { opacity: 0; transform: translateY(-4px); } }
 .db-price { background: linear-gradient(100deg, #e8b84a 30%, #fff3c4 50%, #e8b84a 70%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: db-shine 5s linear infinite; }
 @keyframes db-glow { 0%, 100% { box-shadow: 0 0 20px rgba(232,184,74,.12) } 50% { box-shadow: 0 0 45px rgba(232,184,74,.3) } }
 @keyframes db-shine { from { background-position: 120% 0 } to { background-position: -130% 0 } }
@@ -45,7 +50,9 @@ const CSS = `
 @keyframes tr-pop { from { opacity: 0; transform: scale(0) } to { opacity: 1; transform: scale(1) } }
 @keyframes tr-sway { from { transform: rotate(-.6deg) } to { transform: rotate(.6deg) } }
 @media (prefers-reduced-motion: reduce) {
-  .logo-in, .db-card, .db-price, .tr-branch, .tr-pop, .tr-sway { animation: none !important }
+  .logo-in, .db-card, .db-price, .tr-branch, .tr-pop, .tr-sway, .db-error { animation: none !important }
+  .db-card, .db-item, .db-agree { transition: none !important }
+  .db-card:hover, .db-item:hover { transform: none !important; }
 }
 `;
 
@@ -105,6 +112,7 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const { lang } = useLang();
   const timer = useRef(0);
+  const agreeRef = useRef(null);
   const [agreed, setAgreed] = useState(false);
   const [needAgree, setNeedAgree] = useState(false);
   const [status, setStatus] = useState("idle"); // idle | loading
@@ -118,6 +126,12 @@ export default function Dashboard() {
     if (status !== "idle") return;
     if (!agreed) {
       setNeedAgree(true);
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        agreeRef.current?.animate?.(
+          [0, -10, 10, -7, 7, -3, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+          { duration: 450, easing: "ease-out" },
+        );
+      }
       return;
     }
     // Replace with your actual payment API; navigate only after payment succeeds.
@@ -146,7 +160,7 @@ export default function Dashboard() {
           <h2 className="mt-6 text-base font-semibold text-[#f5e7c8]">Your membership includes</h2>
           <ul className="mt-3 space-y-2.5">
             {BENEFITS.map((text) => (
-              <li key={text} className="db-item flex items-start gap-3 rounded-xl border border-white/10 bg-[#0e211b]/70 px-3.5 py-2.5 text-sm leading-6">
+              <li key={text} data-reveal className="db-item flex items-start gap-3 rounded-xl border border-white/10 bg-[#0e211b]/70 px-3.5 py-2.5 text-sm leading-6">
                 <span aria-hidden="true" className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#e8b84a]/15 text-xs text-[#e8b84a]">✓</span>
                 {text}
               </li>
@@ -172,7 +186,7 @@ export default function Dashboard() {
             </ul>
           </div>
 
-          <label className={`mt-6 flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm ${needAgree ? "border-red-400" : "border-white/10"}`}>
+          <label ref={agreeRef} className={`db-agree mt-6 flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm ${needAgree ? "border-red-400" : "border-white/10"}`}>
             <input
               type="checkbox"
               checked={agreed}
@@ -187,7 +201,7 @@ export default function Dashboard() {
             I have read and agree to the Terms &amp; Conditions.
           </label>
           {needAgree && (
-            <p id="agree-err" role="alert" className="mt-2 text-sm text-red-300">Accept the Terms &amp; Conditions to continue.</p>
+            <p id="agree-err" role="alert" className="db-error mt-2 text-sm text-red-300">Accept the Terms &amp; Conditions to continue.</p>
           )}
 
           <AnimatedButton
@@ -204,7 +218,7 @@ export default function Dashboard() {
           <button
             type="button"
             onClick={() => navigate(REFERRAL_PAGE)}
-            className={`mx-auto mt-3 block min-h-[44px] px-3 text-sm text-[#ffe9b0] underline underline-offset-4 ${FOCUS}`}
+            className={`mx-auto mt-3 flex min-h-11 w-fit max-w-full items-center justify-center rounded-full px-4 text-center text-sm text-[#ffe9b0] underline underline-offset-4 ${FOCUS}`}
           >
             Enter referral code
           </button>

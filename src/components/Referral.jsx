@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLang } from "../i18n/context";
 import logo from "../assets/logo.png";
+import { ArrowRight, Gift, Leaf, Share2, Users, ShieldCheck } from "lucide-react";
+import SuccessBurst from "./ui/SuccessBurst";
 
 const WELLNESS_GOALS_PATH = "/wellness-needs";
 // TEMP: test codes until the backend is ready. Delete when the real API is connected.
@@ -27,7 +29,7 @@ const COPY = {
       empty: "Type your referral code to continue.",
       format: "A code has 4 to 20 letters or numbers.",
       invalid: "This code was not found. Check it and try again.",
-      success: "Code verified. Opening your product page…",
+      success: "Code verified. Opening your wellness journey…",
       failed: "Could not verify right now. Please try again.",
     },
   },
@@ -49,7 +51,7 @@ const COPY = {
       empty: "தொடர உங்கள் பரிந்துரைக் குறியீட்டை உள்ளிடவும்.",
       format: "குறியீட்டில் 4 முதல் 20 எழுத்துகள் அல்லது எண்கள் இருக்க வேண்டும்.",
       invalid: "இந்தக் குறியீடு கிடைக்கவில்லை. சரிபார்த்து மீண்டும் முயற்சிக்கவும்.",
-      success: "குறியீடு சரிபார்க்கப்பட்டது. உங்கள் தயாரிப்பு பக்கத்தைத் திறக்கிறது…",
+      success: "குறியீடு சரிபார்க்கப்பட்டது. உங்கள் நல்வாழ்வுப் பயணத்தைத் திறக்கிறது…",
       failed: "இப்போது சரிபார்க்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
     },
   },
@@ -66,7 +68,7 @@ async function verifyCode(code) {
 
 const css = `
 @import url("https://fonts.googleapis.com/css2?family=Anek+Tamil:wght@400;600&family=Fraunces:opsz,wght@9..144,600&display=swap");
-.vn{position:relative;min-height:100dvh;box-sizing:border-box;display:grid;grid-template-rows:42vh auto;
+ .vn{position:relative;min-height:100dvh;box-sizing:border-box;display:grid;grid-template-rows:42vh auto;
   background:radial-gradient(ellipse at 70% 40%,#1d5560,#0b2530 55%,#06141c);color:#f4efe0;font-family:'Anek Tamil','Nirmala UI',sans-serif}
 .vn canvas{width:100%;height:100%;display:block}
 .vn-tree{position:relative;min-height:0}
@@ -90,7 +92,64 @@ const css = `
 .vn ol{list-style:none;padding:0;margin:2rem 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;font-size:.95rem}
 .vn li{border-top:1px solid rgba(255,200,87,.5);padding-top:.6rem}
 .vn li b{display:block;color:#ffc857}
-@media(min-width:850px){.vn{grid-template-columns:1fr 1.2fr;grid-template-rows:1fr}.vn-panel{grid-row:1;padding:2rem 0 2rem 3rem}.vn-tree{grid-column:2;grid-row:1}}
+.vn{isolation:isolate;width:100%;max-width:100%;overflow-x:clip;display:flex;align-items:center;
+  padding:6.5rem max(1.25rem,env(safe-area-inset-left)) 4rem;
+  background:radial-gradient(ellipse at 78% 35%,#294a333d,transparent 55%),linear-gradient(125deg,#071b17,#102b23 58%,#071713);}
+.vn *{box-sizing:border-box;min-width:0}
+.vn::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.12;
+  background-image:radial-gradient(#d5c59e 1px,transparent 1px);background-size:28px 28px;mask-image:linear-gradient(90deg,transparent,#000)}
+.vn-layout{position:relative;width:100%;max-width:1160px;margin:auto;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(2rem,5vw,5rem)}
+.vn-panel{width:100%;max-width:none;padding:0;align-self:auto;justify-self:auto}
+.vn-brand{font-size:.8rem;letter-spacing:.18em;text-transform:uppercase;color:#ddc28b;gap:.75rem}
+.vn-brand img{width:44px;height:44px}
+.vn h1{font-size:clamp(2.4rem,4.7vw,4.5rem);letter-spacing:-.035em;margin:1.5rem 0 1rem;max-width:10ch;color:#fff6df}
+.vn-ta h1{max-width:100%;letter-spacing:0}
+.vn-subtitle{max-width:29rem;font-size:1rem;color:#b4c6b9;line-height:1.75!important}
+.vn-form{margin-top:2rem;padding:clamp(1.25rem,3vw,2rem);border:1px solid #d9c28c33;border-radius:1.5rem;
+  background:linear-gradient(135deg,#284538aa,#102b23dd);box-shadow:0 24px 60px #0003,inset 0 1px #fff1;
+  transition:border-color .3s ease,box-shadow .3s ease,transform .3s ease}
+.vn-form:hover{border-color:#d9c28c66;box-shadow:0 26px 70px #0004,0 0 34px #e5bb7220,inset 0 1px #fff1;transform:translateY(-2px)}
+.vn label{margin:0 0 .75rem;font-size:.85rem;font-weight:600;color:#e6d7b8}
+.vn-input-wrap{display:flex;align-items:center;gap:1rem;padding:0 1rem;border:1px solid #d9c28c55;border-radius:.75rem;background:#071c18;color:#d8bd83;transition:border-color .2s ease,box-shadow .2s ease}
+.vn-input-wrap:focus-within{border-color:#e8cc8f;box-shadow:0 0 0 3px #e8cc8f26,0 0 22px #e8cc8f24}
+.vn-input-wrap svg{flex-shrink:0}
+.vn input{min-width:0;border:0;font:600 clamp(1rem,2vw,1.4rem)/1.5 sans-serif;padding:1rem 0;letter-spacing:.1em}
+.vn input:focus-visible{border:0;outline:none}
+.vn-input-wrap:has([aria-invalid="true"]){border-color:#ff9c8c}
+.vn-msg{min-height:2.25rem;font-size:.8rem;line-height:1.5}
+.vn button{display:flex;align-items:center;justify-content:center;gap:.75rem;border-radius:.75rem;
+  background:linear-gradient(115deg,#caa76c,#f0d8a0,#d5b478);font-size:1rem;padding:.85rem 1rem;
+  box-shadow:0 7px 24px #0002;transition:transform .2s,filter .2s}
+.vn button:not(:disabled):hover{transform:translateY(-2px);filter:brightness(1.08)}
+.vn button.rf-done{animation:rf-done .55s cubic-bezier(.2,.8,.2,1) both;box-shadow:0 0 0 0 #ffc85755,0 10px 30px #ffc85733}
+@keyframes rf-done{0%{transform:scale(.97)}55%{transform:scale(1.03)}100%{transform:scale(1)}}
+.vn-msg:not(:empty){animation:rf-msg-in .28s ease both}
+@keyframes rf-msg-in{from{opacity:0;transform:translateY(-4px)}}
+.vn button svg{flex-shrink:0}
+.vn-note{display:flex;align-items:center;justify-content:center;gap:.45rem;color:#aabead;font-size:.72rem;margin-top:1rem!important}
+.vn-note svg{flex-shrink:0}
+.vn-visual{position:relative;text-align:center;min-width:0}
+.vn-visual::before{content:"";position:absolute;inset:8% 0 18%;border:1px solid #d9c28c22;border-radius:50%;pointer-events:none}
+.vn-tree{height:clamp(280px,47vh,490px);position:relative;background:radial-gradient(ellipse at 50% 70%,#b7d68b16,transparent 65%)}
+.vn-tag{display:inline-flex;align-items:center;gap:.5rem;border:1px solid #d9c28c33;border-radius:99px;padding:.5rem .9rem;font-size:.7rem;color:#e3cca0;letter-spacing:.08em;background:#112c24}
+.vn-caption{font:500 clamp(1.5rem,2.8vw,2.25rem)/1.3 'Fraunces','Anek Tamil',serif;color:#f2e6c9;margin:.5rem 0!important;opacity:1!important}
+.vn-visual-copy{font-size:.85rem;color:#aabead;max-width:23rem;margin:auto!important}
+.vn ol{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;gap:0;border-top:1px solid #d9c28c2b;padding-top:1.75rem}
+.vn li{border:0;padding:0 1.5rem;display:flex;align-items:flex-start;gap:.9rem;color:#aabead;font-size:.8rem;line-height:1.6}
+.vn li:first-child{padding-left:0}.vn li+li{border-left:1px solid #d9c28c2b}
+.vn li b{color:#e7d4ae;font-size:.95rem;margin-bottom:.25rem}
+.vn-step-icon{display:grid;place-items:center;flex-shrink:0;width:42px;height:42px;border:1px solid #d9c28c33;border-radius:12px;color:#ddc28b;background:#d9c28c09}
+.vn :where(p,h1,span,b){overflow-wrap:anywhere}
+@keyframes vn-enter{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.vn-panel,.vn-visual{animation:vn-enter .8s ease both}.vn-visual{animation-delay:.15s}
+@media(max-width:849px){
+  .vn{padding-top:5.5rem}.vn-layout{grid-template-columns:minmax(0,1fr);max-width:560px;gap:2.25rem}
+  .vn h1{max-width:none;font-size:clamp(2.2rem,8vw,3.5rem)}
+  .vn-tree{height:300px}.vn-visual{grid-row:2}.vn ol{grid-row:3}
+  .vn li{padding:0 .6rem;flex-direction:column;gap:.6rem}
+}
+@media(max-width:380px){.vn ol{grid-template-columns:1fr;gap:1rem}.vn li,.vn li+li{padding:0;border:0;flex-direction:row}}
+@media(prefers-reduced-motion:reduce){.vn-panel,.vn-visual{animation:none}.vn button,.vn-form,.vn-input-wrap{transition:none}.vn-form:hover{transform:none}.vn button.rf-done,.vn-msg:not(:empty){animation:none}}
 `;
 
 /* 3D tree that grows with the code. grow: 0..1, done: fruits light up. */
@@ -229,7 +288,8 @@ export default function Referral() {
   const alive = useRef(true);
   const navigate = useNavigate();
   const { lang } = useLang();
-  const t = COPY[lang];
+  const t = COPY[lang] || COPY.en;
+  const tamil = lang === "ta";
 
   const [code, setCode] = useState(DEMO_CODES[0]);
   const [status, setStatus] = useState("idle"); // idle | loading | done
@@ -252,6 +312,12 @@ export default function Referral() {
   const fail = (key) => {
     setStatus("idle");
     setNotice({ key, error: true });
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      inputRef.current?.closest(".vn-input-wrap")?.animate?.(
+        [0, -10, 10, -7, 7, -3, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+        { duration: 450, easing: "ease-out" },
+      );
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -282,18 +348,18 @@ export default function Referral() {
   return (
     <main data-i18n-managed className={`vn ${lang === "ta" ? "vn-ta" : ""}`}>
       <style>{css}</style>
-      <div className="vn-tree">
-        <Tree grow={Math.min(code.length / 10, 1)} done={status === "done"} />
-      </div>
+      <div className="vn-layout">
       <div className="vn-panel">
         <div className="vn-brand">
-        {/* <img src={logo} alt="" /> */}
+        <img src={logo} alt="" />
         {t.brand}
         </div>
         <h1>{t.title}</h1>
-        <p>{t.subtitle}</p>
-        <form onSubmit={handleSubmit} noValidate>
+        <p className="vn-subtitle">{t.subtitle}</p>
+        <form className="vn-form" onSubmit={handleSubmit} noValidate aria-busy={status === "loading"}>
           <label htmlFor="referral-code">{t.codeLabel}</label>
+          <div className="vn-input-wrap">
+          <Gift size={21} aria-hidden="true" />
           <input
             ref={inputRef}
             id="referral-code"
@@ -310,18 +376,33 @@ export default function Referral() {
             spellCheck={false}
             disabled={status !== "idle"}
             aria-invalid={notice?.error || undefined}
+            aria-describedby="referral-message"
           />
-          <div className={`vn-msg rf-msg ${notice?.error ? "err" : ""}`} aria-live="polite">
+          </div>
+          <div id="referral-message" className={`vn-msg rf-msg ${notice?.error ? "err" : ""}`} aria-live="polite">
             {notice && t.notice[notice.key]}
           </div>
-          <button type="submit" className="rf-btn" disabled={status !== "idle"}>
+          <button type="submit" className={`rf-btn${status === "done" ? " rf-done" : ""}`} disabled={status !== "idle"}>
             {status === "idle" ? t.submit : status === "loading" ? `${t.verifying}…` : `✓ ${t.verified}`}
+            <ArrowRight size={18} aria-hidden="true" />
           </button>
+          <p className="vn-note"><ShieldCheck size={15} aria-hidden="true" />{tamil ? "நல்வாழ்வை நோக்கிய உங்கள் அடுத்த படி" : "Your next step towards shared wellbeing"}</p>
         </form>
+      </div>
+      <div className="vn-visual">
+        <span className="vn-tag"><Leaf size={14} aria-hidden="true" />{tamil ? "ஒன்றாக வளர்வோம்" : "ROOTED IN CONNECTION"}</span>
+        <div className="vn-tree">
+          <Tree grow={Math.min(code.length / 10, 1)} done={status === "done"} />
+          {status === "done" && <SuccessBurst className="text-[#ffc857]" count={12} />}
+        </div>
+        <p className="vn-caption">{tamil ? "நல்வாழ்வு பகிரும்போது வளரும்." : "Good things grow together."}</p>
+        <p className="vn-visual-copy">{tamil ? "ஒரு நண்பர். ஒரு அழைப்பு. ஆரோக்கியமான நாளை." : "One friend. One invitation. A healthier tomorrow."}</p>
+      </div>
         <ol>
-          {t.steps.map((s) => (
-            <li key={s.title}><b>{s.title}</b>{s.text}</li>
-          ))}
+          {t.steps.map((s, i) => {
+            const Icon = [Share2, Users, Gift][i];
+            return <li key={s.title} data-reveal><span className="vn-step-icon"><Icon size={20} aria-hidden="true" /></span><div><b>{s.title}</b>{s.text}</div></li>;
+          })}
         </ol>
       </div>
     </main>
