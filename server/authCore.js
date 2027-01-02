@@ -124,7 +124,7 @@ function withErrors(handler) {
     .then(() => handler(request))
     .catch((error) => {
       const message = error?.message === "AUTH_SECRET is not configured."
-        ? "Authentication service is not configured."
+        ? "Authentication service is not configured. Set AUTH_SECRET in the deployment environment and redeploy."
         : "Something went wrong. Please try again.";
       return json(500, { message });
     });
