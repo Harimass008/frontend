@@ -162,22 +162,22 @@ function Backdrop({ reduce }) {
 const AnimatedText = memo(function AnimatedText({ text, start = 0.05 }) {
     const { lang } = useLang();
     const display = translateText(text, lang);
-    let n = 0;
-    const words = String(display).split(" ");
+    const words = String(display).split(" ").map((word) => splitGraphemes(word));
+    const offsets = words.map((_, wi) => words.slice(0, wi).reduce((sum, chars) => sum + chars.length, 0));
     return (
         <>
             <span className="sr-only">{display}</span>
             <span aria-hidden="true">
-                {words.map((word, wi) => (
+                {words.map((chars, wi) => (
                     <React.Fragment key={wi}>
                         <span className="inline-block whitespace-nowrap">
-                            {splitGraphemes(word).map((ch, ci) => (
+                            {chars.map((ch, ci) => (
                                 <motion.span
                                     key={ci}
                                     className="inline-block"
                                     initial={{ opacity: 0, y: 18 }}
                                     animate={{ opacity: 1, y: 0 }}
-                                    transition={{ duration: 0.5, ease: EASE, delay: start + n++ * 0.015 }}
+                                    transition={{ duration: 0.5, ease: EASE, delay: start + (offsets[wi] + ci) * 0.015 }}
                                 >
                                     {ch}
                                 </motion.span>

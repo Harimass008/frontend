@@ -2,7 +2,7 @@ import React, { memo, useDeferredValue, useEffect, useRef, useState } from "reac
 import { useNavigate } from "react-router-dom";
 import { Ban, Check, Clock, Hourglass, LogOut, Search, ShieldCheck, Ticket, X } from "lucide-react";
 import logo from "../assets/logo.png"; // unga logo path
-import { clearAdminSession } from "./AdminLogin";
+import { logoutAdmin } from "../data/adminSession";
 
 const member = (n, name, email, plan, status, joined, referrals) =>
   ({ id: `LV-2026-0${n}`, name, email, plan, status, joined, referrals });
@@ -122,11 +122,11 @@ export default function AdminConsole() {
   ];
 
   // status dial segments
-  let used = 0;
-  const dial = STATUSES.map((s) => {
-    const from = used;
-    used += (count(s) / members.length) * 100;
-    return `${TONE[s].color} ${from}% ${used}%`;
+  const totalMembers = members.length || 1;
+  const dial = STATUSES.map((s, index) => {
+    const from = STATUSES.slice(0, index).reduce((sum, prev) => sum + (count(prev) / totalMembers) * 100, 0);
+    const to = from + (count(s) / totalMembers) * 100;
+    return `${TONE[s].color} ${from}% ${to}%`;
   }).join(",");
 
   const current = requests[0];
@@ -140,9 +140,13 @@ export default function AdminConsole() {
         <div className="flex justify-end">
           <button
             type="button"
-            onClick={() => {
-              clearAdminSession();
-              navigate("/adminlogin", { replace: true });
+            onClick={async () => {
+              try {
+                await logoutAdmin();
+                navigate("/adminlogin", { replace: true });
+              } catch (err) {
+                notify(err.message || "Could not log out. Please try again.");
+              }
             }}
             className={`${btn} border-[#f5b83d]/50 text-[#f5b83d]`}
           >

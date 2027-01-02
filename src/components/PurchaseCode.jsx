@@ -44,10 +44,10 @@ const CSS = `
 .pc h1{font:500 clamp(2.4rem,4.5vw,4.4rem)/1.08 'Fraunces',Georgia,serif;letter-spacing:-.045em;margin:1.1rem 0;max-width:13ch}
 .pc h1 em{font-weight:400;color:#dbc28f}
 .pc-intro{max-width:29rem;color:var(--pc-muted);font-size:.95rem;line-height:1.8}
-.pc-showcase{position:relative;display:grid;place-items:center;height:clamp(240px,31vw,340px);margin-top:1rem}
-.pc-showcase::before{content:"";position:absolute;width:min(90%,320px);aspect-ratio:1;border-radius:50%;border:1px solid #d4c18f24;background:radial-gradient(ellipse,#91b6741a,transparent 70%)}
-.pc-showcase::after{content:"";position:absolute;bottom:8%;width:65%;height:20px;border-radius:50%;background:#0007;filter:blur(12px)}
-.pc-showcase img{position:relative;z-index:1;width:auto;max-width:78%;height:88%;object-fit:contain;filter:drop-shadow(0 18px 20px #0006)}
+.pc-showcase{position:relative;display:grid;place-items:center;width:min(90%,320px);aspect-ratio:1;margin:1rem auto 0}
+.pc-showcase::before{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid #d4c18f24;background:radial-gradient(ellipse,#91b6741a,transparent 70%)}
+.pc-showcase::after{content:"";position:absolute;bottom:2%;left:50%;transform:translateX(-50%);width:65%;height:20px;border-radius:50%;background:#0007;filter:blur(12px)}
+.pc-showcase img{position:relative;z-index:1;top:-6.8%;width:86%;height:86%;max-width:86%;object-fit:contain;filter:drop-shadow(0 18px 20px #0006)}
 .pc-product-label{display:flex;justify-content:center;align-items:center;gap:.65rem;font-size:.65rem;letter-spacing:.17em;text-transform:uppercase;color:var(--pc-muted)}
 .pc-product-label::before,.pc-product-label::after{content:"";height:1px;width:32px;background:#d4c18f33}
 .pc-panel{position:relative;border:1px solid #ddc28c38;border-radius:24px;padding:clamp(1.25rem,3vw,2.25rem);
@@ -112,10 +112,10 @@ const CSS = `
 .pc-footer{text-align:center;font-size:.7rem;color:#91a796;letter-spacing:.035em;padding-top:3rem}
 .pc-ta :where(h1,h2){font-family:"Noto Sans Tamil","Nirmala UI",sans-serif;line-height:1.5;letter-spacing:0}
 .pc-ta h1{max-width:none;font-size:clamp(1.8rem,3vw,3rem)}
-@media(max-width:760px){.pc-hero{grid-template-columns:minmax(0,1fr);gap:2rem;padding:2rem 0}.pc h1{max-width:19ch}.pc-showcase{height:240px}
+@media(max-width:760px){.pc-hero{grid-template-columns:minmax(0,1fr);gap:2rem;padding:2rem 0}.pc h1{max-width:19ch}
  .pc-details{grid-template-columns:minmax(0,1fr);gap:1.5rem}.pc-steps{grid-template-columns:minmax(0,1fr);gap:1.25rem}
  .pc-topnote{font-size:.65rem}.pc{padding-top:5rem}}
-@media(max-width:380px){.pc-panel{padding:1.1rem}.pc-topline{align-items:flex-start}.pc-showcase{height:210px}}
+@media(max-width:380px){.pc-panel{padding:1.1rem}.pc-topline{align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){.pc-panel,.pc-input-shell,.pc-steps li,.pc-step-number,.pc-tabs button{transition:none}.pc-panel:hover,.pc-steps li:hover{transform:none}.pc-error,.pc-success,.pc-success>svg{animation:none}}
 `;
 

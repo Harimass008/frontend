@@ -6,7 +6,7 @@ import AnimatedButton from "./ui/AnimatedButton";
 
 /* ============================ Settings ============================ */
 
-const PLAN = { name: "Lemora Premium Membership", amount: 999, period: "/ year" };
+const PLAN = { name: "Lemora Premium Membership", amount: 999, period: "one-time" };
 const REFERRAL_PAGE = "/referral";
 const VERIFY_PAGE = "/wellness-needs";
 
@@ -53,6 +53,10 @@ const CSS = `
   .logo-in, .db-card, .db-price, .tr-branch, .tr-pop, .tr-sway, .db-error { animation: none !important }
   .db-card, .db-item, .db-agree { transition: none !important }
   .db-card:hover, .db-item:hover { transform: none !important; }
+}
+.db-grid { padding-top: calc(4rem + max(1rem, env(safe-area-inset-top, 0px)) + 1rem); }
+@media (min-width: 640px) {
+  .db-grid { padding-top: calc(4rem + max(1.5rem, env(safe-area-inset-top, 0px)) + 1rem); }
 }
 `;
 
@@ -147,7 +151,7 @@ export default function Dashboard() {
       <DashboardBackground bloom={agreed} />
       <style>{CSS}</style>
 
-      <div className="mx-auto grid min-h-screen w-full max-w-6xl items-center gap-8 px-4 py-8 sm:px-6 lg:grid-cols-2 lg:gap-16">
+      <div className="db-grid mx-auto grid min-h-screen w-full max-w-6xl items-center gap-8 px-4 pb-8 sm:px-6 lg:grid-cols-2 lg:gap-16">
         {/* LEFT: what you get */}
         <section className="min-w-0">
           <h1 className="mt-16 max-w-md font-cinzel text-[30px] font-bold leading-tight text-[#f5e7c8] sm:text-4xl xl:text-5xl">

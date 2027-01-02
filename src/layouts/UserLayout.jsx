@@ -8,7 +8,7 @@ export function PublicLayout() {
     <>
       <TopBar
         showBrand={false}
-        className="fixed inset-x-0 top-0 z-[80] px-4 pt-2 sm:px-6"
+        className="lv-page-topbar fixed inset-x-0 top-0 z-[80]"
       />
       <Outlet />
     </>
@@ -30,7 +30,7 @@ export default function UserLayout() {
         showBack={pathname === "/referral"}
         onBackClick={() => navigate("/dashboard")}
         backLabel={lang === "ta" ? "டாஷ்போர்டு" : "Dashboard"}
-        className="fixed inset-x-0 top-0 z-[80] px-4 pt-2 sm:px-6"
+        className="lv-page-topbar fixed inset-x-0 top-0 z-[80]"
       />
       <Outlet />
     </>

@@ -32,7 +32,7 @@ export function loadAddresses() {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return DEFAULT_ADDRESSES;
 
-    return parsed;
+    return parsed.filter((item) => item && typeof item === "object" && !Array.isArray(item));
   } catch {
     return DEFAULT_ADDRESSES;
   }

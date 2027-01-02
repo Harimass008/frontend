@@ -7,7 +7,7 @@ import { useLang } from "../i18n/context";
 import { translateText } from "../i18n/translator";
 import logo from "../assets/Logo-mark.png";
 import { validateSignupField as validate } from "../data/validation";
-import { callApi, markSignedIn, MOCK, USE_MOCK } from "../data/auth";
+import { callApi, loginUser, loginWithGoogle, MOCK, USE_MOCK } from "../data/auth";
 
 const NEXT_PAGE = "/dashboard";
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
@@ -398,7 +398,6 @@ export default function User() {
   };
 
   const openDashboard = () => {
-    markSignedIn();
     setSuccess("Success. Opening your dashboard…");
     flat();
     setEntering(true);
@@ -412,7 +411,7 @@ export default function User() {
     setErrors({});
     setBusy(true);
     try {
-      await callApi("/auth/google", { credential, remember });
+      await loginWithGoogle({ credential, remember });
     } catch (err) {
       setBusy(false);
       return setError(err.message);
@@ -442,7 +441,8 @@ export default function User() {
 
     setBusy(true);
     try {
-      await callApi(path, body);
+      if (tab === "login") await loginUser({ email, password: data.password, remember });
+      else await callApi(path, body);
     } catch (err) {
       setBusy(false);
       setTries(n => n + 1);

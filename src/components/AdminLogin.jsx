@@ -3,21 +3,24 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { MotionConfig, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
 import AnimatedButton from "./ui/AnimatedButton";
 import logo from "../assets/logo.png";
+import { checkAdminSession, loginAdmin } from "../data/adminSession";
 
-// Client-side check only: anyone can read or bypass this. Move it to your server.
+// Demo defaults for the login form; credentials are verified on the server.
 const ADMIN_CREDENTIALS = { username: "admin", password: "admin123" };
-const AUTH_KEY = "lv_admin_auth";
-
-export const isAdminLoggedIn = () => {
-  try { return sessionStorage.getItem(AUTH_KEY) === "1"; } catch { return false; }
-};
-
-export const clearAdminSession = () => {
-  try { sessionStorage.removeItem(AUTH_KEY); } catch { /* ignore */ }
-};
 
 export function RequireAdmin({ children }) {
-  return isAdminLoggedIn() ? children : <Navigate to="/adminlogin" replace />;
+  const [status, setStatus] = useState("checking");
+
+  useEffect(() => {
+    let active = true;
+    checkAdminSession().then((ok) => {
+      if (active) setStatus(ok ? "allowed" : "denied");
+    });
+    return () => { active = false; };
+  }, []);
+
+  if (status === "checking") return null;
+  return status === "allowed" ? children : <Navigate to="/adminlogin" replace />;
 }
 
 const css = `
@@ -247,17 +250,19 @@ export default function AdminLogin() {
     glass.current?.appendChild(ring);
   };
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     if (busy) return;
     const { username, password } = Object.fromEntries(new FormData(e.currentTarget));
-    if (username !== ADMIN_CREDENTIALS.username || password !== ADMIN_CREDENTIALS.password) {
-      setTries((n) => n + 1);
-      return setError("Invalid username or password.");
-    }
     setError("");
     setBusy(true);
-    try { sessionStorage.setItem(AUTH_KEY, "1"); } catch { /* ignore */ }
+    try {
+      await loginAdmin({ username, password });
+    } catch (err) {
+      setBusy(false);
+      setTries((n) => n + 1);
+      return setError(err.message || "Invalid username or password.");
+    }
     // success: rush into the forest, then open the admin page
     warp.current = !still;
     timer.current = setTimeout(() => navigate("/admin", { replace: true }), still ? 0 : 1300);

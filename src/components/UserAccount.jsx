@@ -17,7 +17,7 @@ body { display:block }
 #root { text-align:left }
 
 .lv { --ink:#f1f5f9; --line:rgba(255,255,255,.14); --soft:#a8b3bd; --red:#fda4af;
-  isolation:isolate; width:100%; max-width:100%; min-height:100vh; min-height:100dvh; padding:72px 24px 40px; background:var(--bg); color:#fff; font:400 16px/1.55 'Figtree','Noto Sans Tamil','Nirmala UI','Latha',system-ui,sans-serif }
+  isolation:isolate; width:100%; max-width:100%; min-height:100vh; min-height:100dvh; padding:calc(4rem + max(1rem, env(safe-area-inset-top, 0px)) + 1rem) 24px 40px; background:var(--bg); color:#fff; font:400 16px/1.55 'Figtree','Noto Sans Tamil','Nirmala UI','Latha',system-ui,sans-serif }
 .lv *, .lv *::before, .lv *::after { box-sizing:border-box }
 .lv h1, .lv h2, .lv p, .lv ol { margin:0; padding:0 }
 .lv h1, .lv h2 { line-height:1.15 }
@@ -112,7 +112,8 @@ body { display:block }
   .lv-nav { gap:0 16px }
   .lv-nav button { font-size:15px }
 }
-@media (max-width:480px) { .lv { padding:72px 16px 32px } }
+@media (max-width:480px) { .lv { padding:calc(4rem + max(1rem, env(safe-area-inset-top, 0px)) + 1rem) 16px 32px } }
+@media (min-width:640px) { .lv { padding-top:calc(4rem + max(1.5rem, env(safe-area-inset-top, 0px)) + 1rem) } }
 @media (prefers-reduced-motion: reduce) { .bg-account i, .lv-panel, .lv-row, .lv-timeline li, .lv-stat, .lv-stat::before { animation:none } .lv-btn, .lv-row, .lv-nav button, .lv-panel, .lv-drop { transition:none } .lv-row:hover, .lv-timeline li:hover, .lv-nav button:hover { transform:none } }
 `;
 
@@ -142,7 +143,9 @@ function loadActivity() {
     const saved = window.localStorage.getItem(ACTIVITY_STORAGE_KEY);
     if (!saved) return fallback;
     const parsed = JSON.parse(saved);
-    return Array.isArray(parsed) ? parsed : fallback;
+    return Array.isArray(parsed)
+      ? parsed.filter((item) => item && typeof item === "object" && !Array.isArray(item))
+      : fallback;
   } catch {
     return fallback;
   }
@@ -464,7 +467,7 @@ export default function UserAccount() {
               <button type="button" className="lv-btn" style={{ marginTop: 12 }} onClick={() => open("delivery")}>Manage addresses</button>
               <div className="lv-member-info">
                 <p><b>{MEMBER.name}</b>, {MEMBER.email}, {MEMBER.phone}</p>
-                <p>{MEMBER.plan}, ₹{MEMBER.amount} per year. Status: {MEMBER.status}</p>
+                <p>{MEMBER.plan}, ₹{MEMBER.amount} one-time. Status: {MEMBER.status}</p>
                 <p>Member ID {MEMBER.memberId}, joined {MEMBER.joined}. 8 referrals, 2 pending approval.</p>
               </div>
             </div>

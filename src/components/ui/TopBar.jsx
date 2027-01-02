@@ -49,10 +49,10 @@ export default function TopBar({
           <button
             type="button"
             onClick={onBackClick}
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-black/30 px-4 text-center text-sm text-amber-100 transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e5bb72]"
+            className="inline-flex min-h-11 min-w-0 max-w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-black/30 px-2 text-center text-sm text-amber-100 transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e5bb72] sm:px-4"
           >
             <ArrowLeft size={16} aria-hidden="true" />
-            {backLabel}
+            <span className="truncate">{backLabel}</span>
           </button>
         )}
       </div>

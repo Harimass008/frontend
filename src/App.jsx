@@ -23,7 +23,7 @@ function App() {
   const routeElement = useRoutes(appRoutes, location);
 
   return (
-    <div className="min-h-[100dvh] w-full max-w-full overflow-x-clip">
+    <div className="lv-app-shell min-h-[100dvh] w-full max-w-full overflow-x-clip">
       <PageLoader
         key={location.pathname}
         pathname={location.pathname}
@@ -32,17 +32,17 @@ function App() {
         <motion.div
           ref={pageRef}
           key={location.pathname}
-          className="min-h-[100dvh] w-full min-w-0"
+          className="lv-page-surface min-h-[100dvh] w-full min-w-0"
           style={{ transformOrigin: "50% 0%" }}
           initial={{ opacity: reduce ? 1 : 0 }}
           animate={{
             opacity: 1,
-            transition: { duration: reduce ? 0 : 0.18, ease: [0.2, 0.8, 0.2, 1] },
+            transition: { duration: reduce ? 0 : 0.24, ease: [0.2, 0.8, 0.2, 1] },
             transitionEnd: { transform: "none" },
           }}
           exit={{
             opacity: reduce ? 1 : 0,
-            transition: { duration: reduce ? 0 : 0.12, ease: "easeIn" },
+            transition: { duration: reduce ? 0 : 0.16, ease: "easeIn" },
           }}
         >
           <ScrollToTop pathname={location.pathname} />

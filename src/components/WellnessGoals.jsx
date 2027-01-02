@@ -120,6 +120,7 @@ function useCanvas(draw) {
   const ref = useRef(null);
   const paint = useRef(draw);
   const reduce = useReducedMotion();
+  const reducedDraw = reduce ? draw : null;
   useEffect(() => { paint.current = draw; });
   useEffect(() => {
     const canvas = ref.current;
@@ -147,7 +148,7 @@ function useCanvas(draw) {
       watch.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [reduce, reduce ? draw : null]);
+  }, [reduce, reducedDraw]);
   return ref;
 }
 

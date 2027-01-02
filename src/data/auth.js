@@ -1,21 +1,48 @@
-import { api } from "../api/api.js";
 import { clearJourneyGender } from "./journey";
 
-export const USE_MOCK = true; // Login/forgot/google/logout are still mocked; register uses the backend.
+export const USE_MOCK = true; // Forgot-password and Google test mode stay mocked; session auth is server-verified.
 export const MOCK = { email: "demo@lemoravanam.com", password: "Demo@1234" };
-const SESSION_KEY = "lemora:user-session";
+const LEGACY_SESSION_KEY = "lemora:user-session";
+
+async function authRequest(path, { body } = {}) {
+  let response;
+  try {
+    response = await fetch(`/api${path}`, {
+      method: "POST",
+      credentials: "include",
+      cache: "no-store",
+      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new Error("Cannot reach the server. Please try again.");
+  }
+  const isJson = (response.headers.get("content-type") || "").includes("application/json");
+  const data = await response.json().catch(() => ({}));
+  if (!isJson) {
+    throw new Error("Authentication service is not available right now.");
+  }
+  if (!response.ok) {
+    const fallback = response.status === 401 ? "Invalid email or password." : "Something went wrong. Please try again.";
+    const message = typeof data?.message === "string" && data.message.trim() ? data.message : fallback;
+    throw new Error(message);
+  }
+  return data;
+}
 
 export async function registerUser(payload = {}) {
   const consents = payload.consents || {};
-  return api.post("/auth/register", {
-    full_name: String(payload.full_name ?? payload.name ?? "").trim(),
-    phone: String(payload.phone ?? "").trim(),
-    email: String(payload.email ?? "").trim().toLowerCase(),
-    password: String(payload.password ?? ""),
-    consents: {
-      terms: Boolean(consents.terms ?? true),
-      privacy: Boolean(consents.privacy ?? true),
-      ...(typeof consents.whatsapp === "boolean" ? { whatsapp: consents.whatsapp } : {}),
+  return authRequest("/auth/register", {
+    body: {
+      full_name: String(payload.full_name ?? payload.name ?? "").trim(),
+      phone: String(payload.phone ?? "").trim(),
+      email: String(payload.email ?? "").trim().toLowerCase(),
+      password: String(payload.password ?? ""),
+      consents: {
+        terms: Boolean(consents.terms ?? true),
+        privacy: Boolean(consents.privacy ?? true),
+        ...(typeof consents.whatsapp === "boolean" ? { whatsapp: consents.whatsapp } : {}),
+      },
     },
   });
 }
@@ -24,9 +51,8 @@ export async function callApi(path, body) {
   if (path === "/register") return registerUser(body);
   if (USE_MOCK) {
     await new Promise(resolve => setTimeout(resolve, 250));
-    if (path === "/login" && (body.email !== MOCK.email || body.password !== MOCK.password))
-      throw new Error("Invalid email or password.");
-    return;
+    if (path === "/forgot-password") return { ok: true };
+    throw new Error("This action is not available right now.");
   }
   let response;
   try {
@@ -45,17 +71,34 @@ export async function callApi(path, body) {
   }
 }
 
-export function markSignedIn() {
-  try { sessionStorage.setItem(SESSION_KEY, "1"); } catch { /* storage can be unavailable */ }
+export function loginUser({ email, password, remember = false }) {
+  return authRequest("/auth/login", { body: { email, password, remember } });
 }
 
-export function isSignedIn() {
-  try { return sessionStorage.getItem(SESSION_KEY) === "1"; } catch { return false; }
+export function loginWithGoogle({ credential, remember = false }) {
+  return authRequest("/auth/google", { body: { credential, remember } });
+}
+
+export async function checkUserSession() {
+  try {
+    const response = await fetch("/api/auth/session", {
+      method: "GET",
+      credentials: "include",
+      cache: "no-store",
+    });
+    if (!response.ok) return false;
+    const data = await response.json().catch(() => ({}));
+    return data?.authenticated === true;
+  } catch {
+    return false;
+  }
 }
 
 export async function signOut() {
-  // Revoke the server cookie before leaving when a backend is enabled.
-  await callApi("/logout", {});
-  try { sessionStorage.removeItem(SESSION_KEY); } catch { /* storage can be unavailable */ }
-  clearJourneyGender();
+  try {
+    await authRequest("/auth/logout", { body: {} });
+  } finally {
+    try { sessionStorage.removeItem(LEGACY_SESSION_KEY); } catch { /* storage can be unavailable */ }
+    clearJourneyGender();
+  }
 }

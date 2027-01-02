@@ -179,7 +179,7 @@ export default function Gender() {
   return (
     <MotionConfig reducedMotion="user">
       <main style={{ transitionDuration: `${leaveMs}ms` }}
-        className={`relative isolate flex min-h-[100dvh] w-full min-w-0 max-w-full flex-col items-center justify-center overflow-x-clip px-4 py-6 text-center text-[#f1ead7] transition-opacity ${leaving ? "opacity-0" : "opacity-100"}`}>
+        className={`relative isolate flex min-h-[100dvh] w-full min-w-0 max-w-full flex-col items-center justify-center overflow-x-clip px-4 pb-6 pt-8 sm:pt-20 text-center text-[#f1ead7] transition-opacity ${leaving ? "opacity-0" : "opacity-100"}`}>
         <style>{CSS}</style>
         <Forest />
 
